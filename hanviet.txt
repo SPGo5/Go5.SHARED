@@ -1,0 +1,104 @@
+# Kosame DSS dictionary:  term | Han Viet | English
+# - Edit on GitHub, no code change needed. An empty field is simply skipped on screen.
+# - The term is matched on its Chinese characters only (emoji and spaces are ignored).
+# - If a term is not listed, the app tries to build the Han Viet from the single characters below (English stays empty).
+
+# ---- single characters (fallback) ----
+甲 | Giáp |
+乙 | Ất |
+丙 | Bính |
+丁 | Đinh |
+戊 | Mậu |
+己 | Kỉ |
+庚 | Canh |
+辛 | Tân |
+壬 | Nhâm |
+癸 | Quí |
+子 | Tí |
+丑 | Sửu |
+寅 | Dần |
+卯 | Mão |
+辰 | Thìn |
+巳 | Tị |
+午 | Ngọ |
+未 | Mùi |
+申 | Thân |
+酉 | Dậu |
+戌 | Tuất |
+亥 | Hợi |
+
+# ---- 60 stem-branch pairs (Year / Month / Day labels) ----
+甲子 | Giáp Tí |
+乙丑 | Ất Sửu |
+丙寅 | Bính Dần |
+丁卯 | Đinh Mão |
+戊辰 | Mậu Thìn |
+己巳 | Kỉ Tị |
+庚午 | Canh Ngọ |
+辛未 | Tân Mùi |
+壬申 | Nhâm Thân |
+癸酉 | Quí Dậu |
+甲戌 | Giáp Tuất |
+乙亥 | Ất Hợi |
+丙子 | Bính Tí |
+丁丑 | Đinh Sửu |
+戊寅 | Mậu Dần |
+己卯 | Kỉ Mão |
+庚辰 | Canh Thìn |
+辛巳 | Tân Tị |
+壬午 | Nhâm Ngọ |
+癸未 | Quí Mùi |
+甲申 | Giáp Thân |
+乙酉 | Ất Dậu |
+丙戌 | Bính Tuất |
+丁亥 | Đinh Hợi |
+戊子 | Mậu Tí |
+己丑 | Kỉ Sửu |
+庚寅 | Canh Dần |
+辛卯 | Tân Mão |
+壬辰 | Nhâm Thìn |
+癸巳 | Quí Tị |
+甲午 | Giáp Ngọ |
+乙未 | Ất Mùi |
+丙申 | Bính Thân |
+丁酉 | Đinh Dậu |
+戊戌 | Mậu Tuất |
+己亥 | Kỉ Hợi |
+庚子 | Canh Tí |
+辛丑 | Tân Sửu |
+壬寅 | Nhâm Dần |
+癸卯 | Quí Mão |
+甲辰 | Giáp Thìn |
+乙巳 | Ất Tị |
+丙午 | Bính Ngọ |
+丁未 | Đinh Mùi |
+戊申 | Mậu Thân |
+己酉 | Kỉ Dậu |
+庚戌 | Canh Tuất |
+辛亥 | Tân Hợi |
+壬子 | Nhâm Tí |
+癸丑 | Quí Sửu |
+甲寅 | Giáp Dần |
+乙卯 | Ất Mão |
+丙辰 | Bính Thìn |
+丁巳 | Đinh Tị |
+戊午 | Mậu Ngọ |
+己未 | Kỉ Mùi |
+庚申 | Canh Thân |
+辛酉 | Tân Dậu |
+壬戌 | Nhâm Tuất |
+癸亥 | Quí Hợi |
+
+# ---- 12DO ----
+建 | Kiến | Establish
+除 | Trừ | Remove
+滿 | Mãn | Full
+平 | Bình | Balance
+定 | Định | Stable
+執 | Chấp | Persist
+破 | Phá | Destroy
+危 | Nguy | Danger
+成 | Thành | Success
+收 | Thu | Receive
+開 | Khai | Open
+閉 | Bế | Close
