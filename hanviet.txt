@@ -4,90 +4,90 @@
 # - If a term is not listed, the app tries to build the Han Viet from the single characters below (English stays empty).
 
 # ---- single characters (fallback) ----
-甲 | Giáp |
-乙 | Ất |
-丙 | Bính |
-丁 | Đinh |
-戊 | Mậu |
-己 | Kỉ |
-庚 | Canh |
-辛 | Tân |
-壬 | Nhâm |
-癸 | Quí |
-子 | Tí |
-丑 | Sửu |
-寅 | Dần |
-卯 | Mão |
-辰 | Thìn |
-巳 | Tị |
-午 | Ngọ |
-未 | Mùi |
-申 | Thân |
-酉 | Dậu |
-戌 | Tuất |
-亥 | Hợi |
+甲 | Giáp | Jiǎ
+乙 | Ất | Yǐ
+丙 | Bính | Bǐng
+丁 | Đinh | Dīng
+戊 | Mậu | Wù
+己 | Kỉ | Jǐ
+庚 | Canh | Gēng
+辛 | Tân | Xīn
+壬 | Nhâm | Rén
+癸 | Quí | Guǐ
+子 | Tí | Zǐ
+丑 | Sửu | Chǒu
+寅 | Dần | Yín
+卯 | Mão | Mǎo
+辰 | Thìn | Chén
+巳 | Tị | Sì
+午 | Ngọ | Wǔ
+未 | Mùi | Wèi
+申 | Thân | Shēn
+酉 | Dậu | Yǒu
+戌 | Tuất | Xū
+亥 | Hợi | Hài
 
 # ---- 60 stem-branch pairs (Year / Month / Day labels) ----
-甲子 | Giáp Tí |
-乙丑 | Ất Sửu |
-丙寅 | Bính Dần |
-丁卯 | Đinh Mão |
-戊辰 | Mậu Thìn |
-己巳 | Kỉ Tị |
-庚午 | Canh Ngọ |
-辛未 | Tân Mùi |
-壬申 | Nhâm Thân |
-癸酉 | Quí Dậu |
-甲戌 | Giáp Tuất |
-乙亥 | Ất Hợi |
-丙子 | Bính Tí |
-丁丑 | Đinh Sửu |
-戊寅 | Mậu Dần |
-己卯 | Kỉ Mão |
-庚辰 | Canh Thìn |
-辛巳 | Tân Tị |
-壬午 | Nhâm Ngọ |
-癸未 | Quí Mùi |
-甲申 | Giáp Thân |
-乙酉 | Ất Dậu |
-丙戌 | Bính Tuất |
-丁亥 | Đinh Hợi |
-戊子 | Mậu Tí |
-己丑 | Kỉ Sửu |
-庚寅 | Canh Dần |
-辛卯 | Tân Mão |
-壬辰 | Nhâm Thìn |
-癸巳 | Quí Tị |
-甲午 | Giáp Ngọ |
-乙未 | Ất Mùi |
-丙申 | Bính Thân |
-丁酉 | Đinh Dậu |
-戊戌 | Mậu Tuất |
-己亥 | Kỉ Hợi |
-庚子 | Canh Tí |
-辛丑 | Tân Sửu |
-壬寅 | Nhâm Dần |
-癸卯 | Quí Mão |
-甲辰 | Giáp Thìn |
-乙巳 | Ất Tị |
-丙午 | Bính Ngọ |
-丁未 | Đinh Mùi |
-戊申 | Mậu Thân |
-己酉 | Kỉ Dậu |
-庚戌 | Canh Tuất |
-辛亥 | Tân Hợi |
-壬子 | Nhâm Tí |
-癸丑 | Quí Sửu |
-甲寅 | Giáp Dần |
-乙卯 | Ất Mão |
-丙辰 | Bính Thìn |
-丁巳 | Đinh Tị |
-戊午 | Mậu Ngọ |
-己未 | Kỉ Mùi |
-庚申 | Canh Thân |
-辛酉 | Tân Dậu |
-壬戌 | Nhâm Tuất |
-癸亥 | Quí Hợi |
+甲子 | Giáp Tí | Jiǎ Zǐ
+乙丑 | Ất Sửu | Yǐ Chǒu
+丙寅 | Bính Dần | Bǐng Yín
+丁卯 | Đinh Mão | Dīng Mǎo
+戊辰 | Mậu Thìn | Wù Chén
+己巳 | Kỉ Tị | Jǐ Sì
+庚午 | Canh Ngọ | Gēng Wǔ
+辛未 | Tân Mùi | Xīn Wèi
+壬申 | Nhâm Thân | Rén Shēn
+癸酉 | Quí Dậu | Guǐ Yǒu
+甲戌 | Giáp Tuất | Jiǎ Xū
+乙亥 | Ất Hợi | Yǐ Hài
+丙子 | Bính Tí | Bǐng Zǐ
+丁丑 | Đinh Sửu | Dīng Chǒu
+戊寅 | Mậu Dần | Wù Yín
+己卯 | Kỉ Mão | Jǐ Mǎo
+庚辰 | Canh Thìn | Gēng Chén
+辛巳 | Tân Tị | Xīn Sì
+壬午 | Nhâm Ngọ | Rén Wǔ
+癸未 | Quí Mùi | Guǐ Wèi
+甲申 | Giáp Thân | Jiǎ Shēn
+乙酉 | Ất Dậu | Yǐ Yǒu
+丙戌 | Bính Tuất | Bǐng Xū
+丁亥 | Đinh Hợi | Dīng Hài
+戊子 | Mậu Tí | Wù Zǐ
+己丑 | Kỉ Sửu | Jǐ Chǒu
+庚寅 | Canh Dần | Gēng Yín
+辛卯 | Tân Mão | Xīn Mǎo
+壬辰 | Nhâm Thìn | Rén Chén
+癸巳 | Quí Tị | Guǐ Sì
+甲午 | Giáp Ngọ | Jiǎ Wǔ
+乙未 | Ất Mùi | Yǐ Wèi
+丙申 | Bính Thân | Bǐng Shēn
+丁酉 | Đinh Dậu | Dīng Yǒu
+戊戌 | Mậu Tuất | Wù Xū
+己亥 | Kỉ Hợi | Jǐ Hài
+庚子 | Canh Tí | Gēng Zǐ
+辛丑 | Tân Sửu | Xīn Chǒu
+壬寅 | Nhâm Dần | Rén Yín
+癸卯 | Quí Mão | Guǐ Mǎo
+甲辰 | Giáp Thìn | Jiǎ Chén
+乙巳 | Ất Tị | Yǐ Sì
+丙午 | Bính Ngọ | Bǐng Wǔ
+丁未 | Đinh Mùi | Dīng Wèi
+戊申 | Mậu Thân | Wù Shēn
+己酉 | Kỉ Dậu | Jǐ Yǒu
+庚戌 | Canh Tuất | Gēng Xū
+辛亥 | Tân Hợi | Xīn Hài
+壬子 | Nhâm Tí | Rén Zǐ
+癸丑 | Quí Sửu | Guǐ Chǒu
+甲寅 | Giáp Dần | Jiǎ Yín
+乙卯 | Ất Mão | Yǐ Mǎo
+丙辰 | Bính Thìn | Bǐng Chén
+丁巳 | Đinh Tị | Dīng Sì
+戊午 | Mậu Ngọ | Wù Wǔ
+己未 | Kỉ Mùi | Jǐ Wèi
+庚申 | Canh Thân | Gēng Shēn
+辛酉 | Tân Dậu | Xīn Yǒu
+壬戌 | Nhâm Tuất | Rén Xū
+癸亥 | Quí Hợi | Guǐ Hài
 
 # ---- 12DO ----
 建 | Kiến | Establish
