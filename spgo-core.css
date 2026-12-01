@@ -120,11 +120,18 @@ button:active, a.card:active, [onclick]:active {
   --color-screen-border: #4455AA;
   --color-screen-glow:   rgba(68,85,170,0.45);
 
+  /* ── Design tokens: result box (same shade as the main-screen cards) ── */
+  --color-result-bg:     var(--dim);
+  --color-result-border: var(--border);
+
   /* ── Design tokens: typography ── */
   --font-name1:          'Cinzel', serif;
   --font-name2:          'Grey Qo', cursive;
   --color-name2:         #e0b0ff;
   --font-oracle:         'Corinthia', cursive;
+  --font-han:            'Klee One', 'Ma Shan Zheng', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* all Chinese text */
+  --color-gloss-hv:      rgba(255,255,255,0.55);   /* Han Viet line under Chinese */
+  --color-gloss-en:      rgba(255,255,255,0.38);   /* English line under Chinese */
   --color-ext-name1:     #9900ff;
 
   /* ── Design tokens: bottom-edge gap (stamp / footer) — same on every screen ── */
@@ -316,6 +323,23 @@ html, body {
 .card.card-hub    .card-desc, .card.card-portal .card-desc, .card.card-tool .card-desc    { color: rgba(255,255,255,0.75); }
 .card.card-ext    .card-desc    { color: rgba(80,0,120,0.85); }
 .card.card-hub    .card-icon img, .card.card-portal .card-icon img, .card.card-tool .card-icon img { filter: brightness(1.1); }
+
+/* CHINESE TEXT + GLOSS — universal.
+   <div class="han-gloss"><div class="han">丙午</div><div class="han-gloss-hv">Bính Ngọ</div><div class="han-gloss-en">Bingwu</div></div>
+   Skip any gloss line that is empty. Font and colours come from the --font-han / --color-gloss-* tokens in :root. */
+.han { font-family: var(--font-han); }
+.han-gloss { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; line-height: 1.25; }
+.han-gloss-hv { font-family: 'Crimson Pro', serif; font-size: 12px; color: var(--color-gloss-hv); }
+.han-gloss-en { font-family: 'Crimson Pro', serif; font-size: 11px; color: var(--color-gloss-en); }
+
+/* RESULT BOX — universal container for result lists/panels.
+   Same shade as .card (main-screen buttons). Edit the --color-result-* tokens in :root to change it everywhere. */
+.result-box {
+  background: var(--color-result-bg);
+  border: 1px solid var(--color-result-border);
+  border-radius: 16px;
+  padding: 14px 18px;
+}
 
 /* INNER SCREEN HEADER */
 .inner-header {
