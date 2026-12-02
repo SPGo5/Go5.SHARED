@@ -135,6 +135,9 @@ button:active, a.card:active, [onclick]:active {
   --font-han-2:          'Iansui', 'Klee One', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* 2nd Chinese font (e.g. 12DO) */
   --color-warning:       #ff3b3b;                  /* bright warning red */
   --color-ext-name1:     #9900ff;
+  --color-light-bg:      #f0efe9;                  /* light boxes / light buttons (not pure white) */
+  --color-light-text:    var(--navy);              /* text on light boxes / buttons */
+  --color-today:         var(--color-screen-border);   /* "Today" highlight: muted blue close to the background */
 
   /* ── Design tokens: bottom-edge gap (stamp / footer) — same on every screen ── */
   --stamp-gap:           12px;
@@ -333,6 +336,39 @@ html, body {
 .han2 { font-family: var(--font-han-2); }
 /* WARNING TEXT — important notices. Put the warning sign in its own span so it is never italic. */
 .warning-text { color: var(--color-warning); font-weight: 600; text-shadow: 0 0 8px rgba(255,59,59,0.45); }
+/* CRISP GLOW — tight, strong glow right at the edge of the letters (coloured text on a dark background).
+   .glow-crisp for coloured text, .glow-crisp-dark for black text (stronger white halo). */
+.glow-crisp      { text-shadow: 0 0 1px #fff, 0 0 3px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,0.45); }
+.glow-crisp-dark { text-shadow: 0 0 1px #fff, 0 0 2px #fff, 0 0 4px #fff, 0 0 8px rgba(255,255,255,0.5); }
+
+/* LIGHT BOX / LIGHT BUTTON — pop-ups and option buttons. Colours come from --color-light-bg / --color-light-text. */
+.light-box { background: var(--color-light-bg) !important; color: var(--color-light-text) !important; color-scheme: light; }
+.btn-light {
+  -webkit-appearance: none; appearance: none; color-scheme: light;
+  width: 100%; padding: 14px 12px; border-radius: 12px;
+  font-family: 'Crimson Pro', serif; font-size: 19px; font-weight: 600;
+  background: var(--color-light-bg) !important; color: var(--color-light-text) !important;
+  border: 1px solid rgba(0,0,115,0.25); box-shadow: 0 2px 8px rgba(0,0,0,0.25); cursor: pointer;
+}
+.btn-light:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* APP BRAND — title (Chinese-style font), logo, sub-title. Same order and fonts on EVERY screen.
+   <div class="brand brand--md"><div class="brand-title">Kosame DSS</div><img class="brand-logo" src="…"><div class="brand-sub">DS (iii) Ajisai</div></div>
+   Sizes: brand--lg (splash), brand--md (login, main), brand--sm (inner screens). Logo glow colour: set --brand-glow (r,g,b) on :root. */
+.brand { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; }
+.brand-title { font-family: var(--font-han); font-size: 30px; line-height: 1.15; color: #f5f0e8; text-shadow: 0 0 8px rgba(255,245,80,0.8); }
+.brand-logo {
+  width: auto; object-fit: contain; height: 110px; margin: 12px 0 10px;
+  filter: drop-shadow(0 0 8px rgba(var(--brand-glow,204,255,0),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow,204,255,0),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow,204,255,0),0.25));
+}
+.brand-sub { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.2em; color: #e0b0ff; }
+.brand--lg .brand-title { font-size: 48px; text-shadow: 0 0 8px rgba(255,245,80,0.9), 0 0 30px rgba(255,243,100,0.6); }
+.brand--lg .brand-logo  { height: 190px; margin: 20px 0 16px; }
+.brand--lg .brand-sub   { font-size: 14px; }
+.brand--sm .brand-title { font-size: 24px; }
+.brand--sm .brand-logo  { height: 56px; margin: 8px 0 6px; }
+.brand--sm .brand-sub   { font-size: 10px; }
+
 .han-gloss { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; line-height: 1.25; }
 .han-gloss-hv { font-family: 'Crimson Pro', serif; font-size: 12px; color: var(--color-gloss-hv); }
 .han-gloss-en { font-family: 'Crimson Pro', serif; font-size: 11px; color: var(--color-gloss-en); }
@@ -398,6 +434,8 @@ html, body {
   background: rgba(255,255,255,0.08);
   margin: 8px 0;
 }
+/* Major divider — clear break between big parts of a screen */
+.section-divider--major { background: rgba(255,255,255,0.2); margin: 24px 0; }
 
 /* COLLAPSIBLE TOOLS SECTION */
 .tools-section {
