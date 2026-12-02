@@ -138,6 +138,7 @@ button:active, a.card:active, [onclick]:active {
   --color-light-bg:      #f0efe9;                  /* light boxes / light buttons (not pure white) */
   --color-light-text:    var(--navy);              /* text on light boxes / buttons */
   --color-today:         var(--color-screen-border);   /* "Today" highlight: muted blue close to the background */
+  --brand-glow:          203,255,192;              /* portal logo glow = #CBFFC0 (r,g,b). GYO overrides it locally. */
 
   /* ── Design tokens: bottom-edge gap (stamp / footer) — same on every screen ── */
   --stamp-gap:           12px;
@@ -354,20 +355,20 @@ html, body {
 
 /* APP BRAND — title (Chinese-style font), logo, sub-title. Same order and fonts on EVERY screen.
    <div class="brand brand--md"><div class="brand-title">Kosame DSS</div><img class="brand-logo" src="…"><div class="brand-sub">DS (iii) Ajisai</div></div>
-   Sizes: brand--lg (splash), brand--md (login, main), brand--sm (inner screens). Logo glow colour: set --brand-glow (r,g,b) on :root. */
+   Sizes: brand--lg (splash), brand--md (login, main), brand--sm (inner screens). Logo glow colour: --brand-glow (r,g,b) in :root, #CBFFC0 for portals. */
 .brand { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; }
 .brand-title { font-family: var(--font-han); font-size: 30px; line-height: 1.15; color: #f5f0e8; text-shadow: 0 0 8px rgba(255,245,80,0.8); }
 .brand-logo {
   width: auto; object-fit: contain; height: 110px; margin: 12px 0 10px;
-  filter: drop-shadow(0 0 8px rgba(var(--brand-glow,204,255,0),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow,204,255,0),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow,204,255,0),0.25));
+  filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow),0.25));
 }
 .brand-sub { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.2em; color: #e0b0ff; }
 .brand--lg .brand-title { font-size: 48px; text-shadow: 0 0 8px rgba(255,245,80,0.9), 0 0 30px rgba(255,243,100,0.6); }
 .brand--lg .brand-logo  { height: 190px; margin: 20px 0 16px; }
 .brand--lg .brand-sub   { font-size: 14px; }
-.brand--sm .brand-title { font-size: 24px; }
-.brand--sm .brand-logo  { height: 56px; margin: 8px 0 6px; }
-.brand--sm .brand-sub   { font-size: 10px; }
+.brand--sm .brand-title { font-size: 16px; }
+.brand--sm .brand-logo  { height: 37px; margin: 6px 0 4px; }
+.brand--sm .brand-sub   { font-size: 8px; }
 
 .han-gloss { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; line-height: 1.25; }
 .han-gloss-hv { font-family: 'Crimson Pro', serif; font-size: 12px; color: var(--color-gloss-hv); }
@@ -686,6 +687,20 @@ html, body {
   0%,100% { opacity: 1; }
   50%      { opacity: 0.3; }
 }
+
+/* BUSY OVERLAY — universal "something is running" screen: dims the page, centred glowing text with running dots.
+   Markup (once per page):  <div id="x" class="sp-busy"><div class="sp-busy-text">Searching</div></div>
+   Show / hide by adding / removing the class "show". Glow colour = --brand-glow (#CBFFC0 for portals). Do not type the dots. */
+.sp-busy { display: none; position: fixed; inset: 0; z-index: 99996; background: rgba(0,0,30,0.78); align-items: center; justify-content: center; flex-direction: column; }
+.sp-busy.show { display: flex; }
+.sp-busy-text {
+  font-family: 'IM Fell English', serif; font-style: italic; font-size: 30px;
+  color: rgb(var(--brand-glow));
+  text-shadow: 0 0 6px rgba(var(--brand-glow),0.95), 0 0 20px rgba(var(--brand-glow),0.6), 0 0 44px rgba(var(--brand-glow),0.35);
+  animation: spBusyPulse 1.4s ease-in-out infinite;
+}
+.sp-busy-text::after { content: ''; display: inline-block; width: 1.3em; text-align: left; animation: dotsAnim 1.2s steps(4,end) infinite; }
+@keyframes spBusyPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
 .fcs-container { border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.12); margin-bottom:16px; background:rgba(255,255,255,0.04); }
 .fcs-section-label { font-family:'Cinzel',serif; font-size:13px; letter-spacing:0.15em; color:#ffffff; text-transform:uppercase; text-align:center; margin-bottom:12px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1); }
 .fcs-row { display:flex; flex-direction:row; align-items:stretch; gap:0; margin-bottom:0; border-radius:0; overflow:hidden; border:none; border-bottom:1px solid rgba(255,255,255,0.06); background:transparent; }
