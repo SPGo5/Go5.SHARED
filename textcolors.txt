@@ -1,7 +1,7 @@
 # Kosame DSS text colours:  term | colour
 # - If a name or label CONTAINS the term, it gets that colour (and a faint white glow). Top to bottom, first match wins.
 # - Applies to star names, 12DO and the Chinese date labels, wherever they appear.
-中宮 | #000000
+宮 | #000000
 Y.G. | #ff5f15
 轉 | #ff0000
 廢 | #ff0000
