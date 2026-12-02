@@ -102,3 +102,9 @@
 收 | Thu | Receive
 開 | Khai | Open
 閉 | Bế | Close
+
+# ---- star names in the list (FULL name as in the spreadsheet | Han Viet | English) ----
+(λ) 楊公 Y.G. 🍂 | Dương Công kị (nhật) | Yang Gong Must-Avoid
+(σ) 轉 🌋 quake 「+4C」 | Chuyển Sát | Rotating sha
+虎㊥宫1 🐅 | Bạch hổ nhập trung cung | White tiger entering central palace
+🈷️破1 💥 | Nguyệt Phá | Date-month clash
