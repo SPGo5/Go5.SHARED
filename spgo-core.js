@@ -1,720 +1,756 @@
-// ============================================================
-// SPGo Shared Core — spgo-core.js
-// Loaded by all SPGo portals via jsDelivr
-// Contains: state, GAS connection, login, profile pic, navigation
-// ============================================================
-
-// ============================================================
-// STATE
-// ============================================================
-let currentUser = null;
-let currentUserName = 'Guest';
-let currentFsSubscriber = false;
-let currentHasPortal = false;
-let currentHasBara = false;
-let currentTier = 0; // 1, 2, or 3 (0 = none/guest)
-let isGuest = false;
-let mapInstance = null;
-let drawMode = false;
-let drawnLine = null;
-let drawCanvas = null;
-let drawCtx = null;
-let mapStartPt = null;
-let mapCurrentPt = null;
-let isDrawing = false;
-let currentTrueBearing = null;
-let currentMapLatLng = null; // center of map
-let currentPeriodForRuler = null;
-let kwSelectedMethod = 'quantum';
-let kwIsDrawing = false;
-let kwHistory = [];
-
-// ============================================================
-// LOGIN — Direct OAuth redirect (no library, guaranteed to work)
-// ============================================================
-// ============================================================
-// UNIFIED JSONP helper for ALL GAS calls (avoids CORS issues)
-// ============================================================
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzA4RwYNLcv60HWAHOh2gQgeCfuOWAb0kyqP7BaiujKI5hylDQKEc4Cu6QtTs77PA7FnQ/exec';
-
-function gasJsonp(params, onSuccess, onError, timeoutMs) {
-  const cbName = 'gasCB_' + Date.now() + '_' + Math.floor(Math.random()*9999);
-  const script = document.createElement('script');
-  const url = GAS_URL + '?' + params + '&callback=' + cbName;
-  const timer = setTimeout(() => {
-    cleanup();
-    if (onError) onError('Timeout');
-  }, timeoutMs || 15000);
-  function cleanup() {
-    clearTimeout(timer);
-    delete window[cbName];
-    if (script.parentNode) script.parentNode.removeChild(script);
-  }
-  window[cbName] = function(data) { cleanup(); onSuccess(data); };
-  script.onerror = function() { cleanup(); if (onError) onError('Script load failed'); };
-  document.head.appendChild(script);
-  script.src = url;
-}
-const GOOGLE_CLIENT_ID = '427989206862-svhf1cote22nhdhkq68ff14446upp2m4.apps.googleusercontent.com';
-
-// On page load — check if returning from Google OAuth redirect
-// (runs after all functions are defined)
-function checkOAuthReturn() {
-  if (window.location.hash && window.location.hash.includes('access_token')) {
-    if ('caches' in window) {
-      caches.keys().then(function(cacheNames) {
-        cacheNames.forEach(function(cacheName) { caches.delete(cacheName); });
-      });
-    }
-  }
-  try {
-    // Check for saved login in localStorage (max 30 days)
-    const saved = localStorage.getItem('go_saved_user');
-    if (saved && !window.location.hash.includes('access_token')) {
-      const s = JSON.parse(saved);
-      const age = Date.now() - (s.savedAt || 0);
-      if (age < 30 * 24 * 3600 * 1000 && s.user && s.email) {
-        // Restore session immediately so user isn't logged out
-        currentUser = s.user;
-        currentUserName = s.name || s.user;
-        currentFsSubscriber = !!s.fs;
-        currentHasPortal = !!s.portal;
-        currentHasBara = !!s.hasBara;
-        currentTier = s.tier || 0;
-        isGuest = false;
-        activatePortal();
-        goTo('screen-B0');
-        // Re-fetch from GAS in background to refresh name/portal/tier
-        gasJsonp('action=validateEmail&email=' + encodeURIComponent(s.email), function(data) {
-          if (data.valid) {
-            currentUserName = data.name || currentUser;
-            currentFsSubscriber = data.fsSubscriber === true;
-            currentHasPortal = data.hasPortal === true;
-            currentHasBara = data.hasBara === true;
-            currentTier = data.tier || 0;
-            // Update cache with fresh data
-            try {
-              localStorage.setItem('go_saved_user', JSON.stringify({
-                user: currentUser, name: currentUserName,
-                fs: currentFsSubscriber, portal: currentHasPortal,
-                hasBara: currentHasBara, tier: currentTier,
-                email: s.email, savedAt: Date.now()
-              }));
-            } catch(e) {}
-            activatePortal();
-          }
-        }, null);
-        return;
-      } else {
-        localStorage.removeItem('go_saved_user');
-      }
-    }
-    const hash = window.location.hash;
-    if (!hash || !hash.includes('access_token')) return;
-    const params = new URLSearchParams(hash.replace('#', ''));
-    const token = params.get('access_token');
-    if (token) {
-      // IMPORTANT: save the token to sessionStorage BEFORE clearing the hash.
-      // Mobile Chrome can interrupt async flows mid-flight; keeping the token
-      // in sessionStorage means it survives even if the page briefly reloads.
-      try { sessionStorage.setItem('go_pending_token', token); } catch(e) {}
-      // Only now is it safe to clean up the URL hash.
-      history.replaceState({}, '', window.location.pathname);
-      validateWithToken(token);
-    }
-  } catch(e) {}
+/* Global touch feedback — every button gets a press feel */
+button:active, a.card:active, [onclick]:active {
+  opacity: 0.75 !important;
+  transform: scale(0.96) !important;
+  transition: opacity 0.08s, transform 0.08s !important;
 }
 
-async function validateWithToken(token) {
-  // Show verifying state — portals override showVerifying() for their own screen
-  if (typeof showVerifying === 'function') showVerifying();
-  else {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    const verifyScreen = document.getElementById('screen-B0-verify');
-    if (verifyScreen) verifyScreen.classList.add('active');
-  }
-
-  try {
-    const infoResp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: { Authorization: 'Bearer ' + token }
-    });
-    const userInfo = await infoResp.json();
-    const email = userInfo.email;
-
-    if (!email) {
-      goTo('screen-B0-login');
-      showLoginError('Could not get your email from Google. Please try again.');
-      return;
-    }
-
-    // JSONP to avoid CORS with GAS
-    gasJsonp('action=validateEmail&email=' + encodeURIComponent(email), function(data) {
-      if (data.valid) {
-        currentUser = data.idCode || email;
-        currentUserName = data.name || data.idCode || email;
-        currentFsSubscriber = data.fsSubscriber === true;
-        currentHasPortal = data.hasPortal === true;
-        currentHasBara = data.hasBara === true;
-        currentTier = data.tier || 0;
-        isGuest = false;
-        try {
-          localStorage.setItem('go_saved_user', JSON.stringify({
-            user: currentUser, name: currentUserName,
-            fs: currentFsSubscriber, portal: currentHasPortal,
-            hasBara: currentHasBara, tier: currentTier,
-            email: email, savedAt: Date.now()
-          }));
-          // Token safely committed — clear the sessionStorage safety net
-          sessionStorage.removeItem('go_pending_token');
-        } catch(e) {}
-        activatePortal();
-        goTo('screen-B0');
-      } else {
-        goTo('screen-B0-login');
-        showLoginError('Your account (' + email + ') is not registered. Please contact your administrator.');
-      }
-    }, function() {
-      goTo('screen-B0-login');
-      showLoginError('Connection error. Check your internet and try again.');
-    });
-  } catch(e) {
-    goTo('screen-B0-login');
-    showLoginError('Connection error. Check your internet and try again.');
-  }
+/* Profile pic top-right */
+#profile-corner {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#profile-corner img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(0,191,255,0.5);
+  box-shadow: 0 0 10px rgba(0,191,255,0.3);
+}
+#profile-corner img.flower-pic {
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  object-fit: contain;
+  box-shadow: none;
+  filter: drop-shadow(0 0 6px rgba(0,191,255,0.7)) drop-shadow(0 0 14px rgba(0,191,255,0.4));
+  width: 42px;
+  height: 42px;
+}
+#profile-corner-code {
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgba(0,191,255,0.7);
+  margin-top: 3px;
+  max-width: 50px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-function showVerifying() {
-  // Default for SuperPortal — portals override this
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  const verifyScreen = document.getElementById('screen-B0-verify');
-  if (verifyScreen) verifyScreen.classList.add('active');
+/* Logout popup */
+#logout-popup {
+  position: fixed;
+  top: 60px;
+  right: 10px;
+  z-index: 9999;
+  background: rgba(0,0,60,0.97);
+  border: 1px solid rgba(0,191,255,0.35);
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  min-width: 160px;
+}
+#logout-popup button {
+  background: none;
+  border: 1px solid rgba(255,80,80,0.5);
+  color: rgba(255,150,150,0.9);
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+#logout-popup button:active { opacity: 0.7; }
+
+/* ============================================================
+   RESET & VARIABLES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  /* ── Base palette ── */
+  --navy: #000073;
+  --navy-dark: #00004a;
+  --sky: #00BFFF;
+  --white: #ffffff;
+  --dim: rgba(255,255,255,0.12);
+  --dim2: rgba(255,255,255,0.06);
+  --border: rgba(0,191,255,0.25);
+  --border-dim: rgba(255,255,255,0.08);
+  --text: #ffffff;
+  --text-mid: rgba(255,255,255,0.5);
+  --text-dim: rgba(255,255,255,0.35);
+  --red: #ff0000;
+  --green: #00cc44;
+  --gold: #FFD700;
+  --pink: #F3ABB6;
+  --purple: #E0B0FF;
+  --grey-text: #D0D2CF;
+
+  /* ── Design tokens: node type colours ── */
+  --color-hub-bg:        #000073;
+  --color-hub-border:    #00BFFF;
+  --color-hub-glow:      rgba(0,191,255,0.5);
+  --color-portal-bg:     #0CDD08;
+  --color-portal-border: #09AA05;
+  --color-portal-glow:   rgba(12,221,8,0.5);
+  --color-ext-bg:        #E0B0FF;
+  --color-ext-border:    #8833CC;
+  --color-ext-glow:      rgba(136,51,204,0.5);
+  --color-tool-bg:       #00BFFF;
+  --color-tool-border:   #0090CC;
+  --color-tool-glow:     rgba(0,191,255,0.6);
+  --color-screen-bg:     #E8E8FF;
+  --color-screen-border: #4455AA;
+  --color-screen-glow:   rgba(68,85,170,0.45);
+
+  /* ── Design tokens: result box (same shade as the main-screen cards) ── */
+  --color-result-bg:     var(--dim);
+  --color-result-border: var(--border);
+
+  /* ── Design tokens: typography ── */
+  --font-name1:          'Cinzel', serif;
+  --font-name2:          'Grey Qo', cursive;
+  --color-name2:         #e0b0ff;
+  --font-oracle:         'Corinthia', cursive;
+  --font-han:            'Klee One', 'Ma Shan Zheng', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* all Chinese text */
+  --color-gloss-hv:      rgba(255,255,255,0.55);   /* Han Viet line under Chinese */
+  --color-gloss-en:      rgba(255,255,255,0.38);   /* English line under Chinese */
+  --font-han-2:          'Iansui', 'Klee One', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* 2nd Chinese font (e.g. 12DO) */
+  --color-warning:       #ff3b3b;                  /* bright warning red */
+  --color-ext-name1:     #9900ff;
+  --color-light-bg:      #f0efe9;                  /* light boxes / light buttons (not pure white) */
+  --color-light-text:    var(--navy);              /* text on light boxes / buttons */
+  --color-today:         var(--color-screen-border);   /* "Today" highlight: muted blue close to the background */
+
+  /* ── Design tokens: bottom-edge gap (stamp / footer) — same on every screen ── */
+  --stamp-gap:           12px;
+
+  /* ── Design tokens: button geometry ── */
+  --btn-radius:          10px;
+  --btn-border-linked:   2.5px;
+  --btn-border-default:  1.5px;
+  --btn-bevel:           linear-gradient(180deg,
+                           rgba(255,255,255,0.22) 0%,
+                           rgba(255,255,255,0.05) 45%,
+                           rgba(0,0,0,0.15) 100%);
 }
 
-function startGoogleLogin() {
-  // Build Google OAuth URL — implicit flow, returns access_token in hash
-  const redirectUri = window.location.origin + window.location.pathname;
-  const params = new URLSearchParams({
-    client_id: GOOGLE_CLIENT_ID,
-    redirect_uri: redirectUri,
-    response_type: 'token',
-    scope: 'email profile',
-    prompt: 'select_account'
-  });
-  // Redirect to Google — user picks account, Google redirects back with token
-  window.location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
+html, body {
+  font-family: 'Crimson Pro', Georgia, serif;
+  background: var(--navy);
+  color: var(--text);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  font-size: 16px;
 }
 
-function showLoginError(msg) {
-  const el = document.getElementById('login-error');
-  if (el) { el.textContent = msg; el.style.display = 'block'; }
+/* ============================================================
+   SCREEN SYSTEM
+   ============================================================ */
+.screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 0 20px 60px;
+  background: radial-gradient(ellipse at 50% 20%, rgba(0,191,255,0.12) 0%, transparent 65%),
+              linear-gradient(180deg, var(--navy) 0%, var(--navy-dark) 100%);
+  animation: fadeIn 0.35s ease;
+}
+.screen.active { display: flex; }
+/* Screens that end with the shared footer: the footer owns the bottom spacing,
+   so the last line sits --stamp-gap above the bottom edge (same as the splash). */
+.screen:has(> .portal-footer:last-child) { padding-bottom: 0; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes verifyPulse {
+  0%,100% { opacity:0.7; transform:scale(1); filter:drop-shadow(0 0 14px rgba(0,191,255,0.5)); }
+  50%      { opacity:1;   transform:scale(1.08); filter:drop-shadow(0 0 28px rgba(0,191,255,0.9)); }
+}
+@keyframes verifyDots {
+  0%  { content:'Verifying'; }
+  25% { content:'Verifying.'; }
+  50% { content:'Verifying..'; }
+  75% { content:'Verifying...'; }
+}
+#verify-text::after {
+  content:'';
+  animation: dotsAnim 1.2s steps(4,end) infinite;
+}
+@keyframes dotsAnim {
+  0%  { content:''; }
+  25% { content:'.'; }
+  50% { content:'..'; }
+  75% { content:'...'; }
 }
 
-const PROFILE_PIX_FOLDER = '1lqdsCGjE1-O51Y6JxGHuTdlhDvaFH-rA';
-let cachedProfilePicDataUri = null;
-let cachedProfilePicIsPersonal = false;
-
-function updateProfileCorner() {
-  const corner = document.getElementById('profile-corner');
-  const img = document.getElementById('profile-corner-img');
-  const code = document.getElementById('profile-corner-code');
-  if (!corner) return;
-  if (isGuest) {
-    corner.style.display = 'flex';
-    img.style.display = 'none';
-    code.innerHTML = 'Guest<br><span style="font-size:11px;">🆓</span>';
-    return;
-  }
-  if (!currentUser) { corner.style.display = 'none'; return; }
-  corner.style.display = 'flex';
-  const tierLabel = currentTier === 1 ? 'Tier 1 💎'
-                  : currentTier === 2 ? 'Tier 2'
-                  : currentTier === 3 ? 'Tier 3'
-                  : '';
-  code.innerHTML = currentUser + (tierLabel ? '<br><span style="font-size:8px;color:rgba(0,191,255,0.6);letter-spacing:0.05em;">' + tierLabel + '</span>' : '');
-  // Load from Drive via GAS (uses cache if already loaded this session)
-  loadProfilePic(currentUser, currentTier, function(dataUri, isPersonal) {
-    if (dataUri) {
-      img.src = dataUri;
-      img.style.display = 'block';
-      if (isPersonal) {
-        img.classList.remove('flower-pic');
-      } else {
-        img.classList.add('flower-pic');
-      }
-    } else { img.style.display = 'none'; }
-  });
+/* ============================================================
+   SHARED COMPONENTS
+   ============================================================ */
+.site-label {
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: rgba(255,255,255,0.4);
+  margin: 32px 0 20px;
+  text-align: center;
 }
 
-function ppuCheckUriTransparency(dataUri, onResult) {
-  // Load the image from data URI and check for transparent pixels
-  const testImg = new Image();
-  testImg.onload = function() {
-    const tc = document.createElement('canvas');
-    tc.width = testImg.width; tc.height = testImg.height;
-    const tctx = tc.getContext('2d', { willReadFrequently: true });
-    tctx.drawImage(testImg, 0, 0);
-    const w = testImg.width, h = testImg.height;
-    const pts = [[2,2],[w-2,2],[2,h-2],[w-2,h-2],[w/2,2],[2,h/2],[w-2,h/2],[w/2,h-2]];
-    let transparentCount = 0;
-    for (const [cx, cy] of pts) {
-      try {
-        const px = tctx.getImageData(Math.round(cx), Math.round(cy), 1, 1).data;
-        if (px[3] < 30) transparentCount++;
-      } catch(e) {}
-    }
-    onResult(transparentCount >= 4);
-  };
-  testImg.onerror = function() { onResult(false); };
-  testImg.src = dataUri;
+.logo-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.logo-wrap img {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  margin-bottom: 14px;
+  filter: drop-shadow(0 0 18px rgba(0,191,255,0.5));
+}
+.logo-title {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  letter-spacing: 0.2em;
+  color: var(--sky);
+  font-weight: 600;
+}
+.logo-sub {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: rgba(255,255,255,0.4);
+  margin-top: 8px;
+  text-align: center;
 }
 
-function loadProfilePic(idCode, tier, callback) {
-  if (cachedProfilePicDataUri) { callback(cachedProfilePicDataUri, cachedProfilePicIsPersonal); return; }
-  gasJsonp('action=getProfilePic&idCode=' + encodeURIComponent(idCode) + '&tier=' + (tier||0), function(data) {
-    if (data.data) {
-      const mime = data.mime || 'image/png';
-      const uri = 'data:' + mime + ';base64,' + data.data;
-      if (data.isPersonal) {
-        // Personal pic — check if it has transparent background
-        ppuCheckUriTransparency(uri, function(isTransparent) {
-          // isPersonal=true but transparent=treat like flower (no circle)
-          const showAsCircle = !isTransparent;
-          cachedProfilePicDataUri = uri;
-          cachedProfilePicIsPersonal = showAsCircle;
-          callback(uri, showAsCircle);
-        });
-      } else {
-        // Tier default — always flower style
-        cachedProfilePicDataUri = uri;
-        cachedProfilePicIsPersonal = false;
-        callback(uri, false);
-      }
-    } else {
-      callback(null, false);
-    }
-  }, function() { callback(null, false); });
+.screen-title {
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  letter-spacing: 0.15em;
+  color: rgba(255,255,255,0.7);
+  text-transform: uppercase;
+  text-align: center;
+  margin-bottom: 28px;
 }
 
-function toggleLogoutPopup() {
-  const popup = document.getElementById('logout-popup');
-  if (!popup) return;
-  const showing = popup.style.display === 'flex';
-  popup.style.display = showing ? 'none' : 'flex';
+/* CARDS */
+.cards {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-function doLogout() {
-  try { localStorage.removeItem('go_saved_user'); } catch(e) {}
-  document.getElementById('logout-popup').style.display = 'none';
-  document.getElementById('profile-corner').style.display = 'none';
-  currentUser = null; currentUserName = 'Guest';
-  currentFsSubscriber = false; currentHasPortal = false; isGuest = false;
-  goTo('screen-B0-login');
+.card {
+  background: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.25s, transform 0.15s;
+  -webkit-user-select: none;
+  user-select: none;
+  text-decoration: none;
+  color: inherit;
+}
+.card:active { transform: scale(0.97); background: rgba(0,191,255,0.12); border-color: var(--sky); }
+.card.grayed { opacity: 0.35; pointer-events: none; }
+.card.external { cursor: pointer; }
+
+.card-icon {
+  width: 48px;
+  flex-shrink: 0;
+  text-align: center;
+}
+.card-icon img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+.card-text { flex: 1; }
+.card-title {
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--sky);
+  margin-bottom: 3px;
+}
+.card-desc { font-size: 13px; color: rgba(255,255,255,0.5); }
+.card-desc2 { font-size: 12px; color: var(--sky); margin-top: 4px; opacity: 0.7; }
+.card-arrow { color: var(--sky); font-size: 20px; flex-shrink: 0; }
+/* ── Node-type card colours — edit here to change globally ── */
+.card-alias  { font-family: var(--font-name2); font-weight: 400; font-size: 16px; color: var(--color-name2); }
+.oracle-text { font-family: var(--font-oracle); }
+.card.card-hub    { background: var(--color-hub-bg);    border-color: var(--color-hub-border);    box-shadow: 0 2px 12px var(--color-hub-glow); }
+.card.card-portal { background: var(--color-portal-bg); border-color: var(--color-portal-border); box-shadow: 0 2px 12px var(--color-portal-glow); }
+.card.card-ext    { background: var(--color-ext-bg);    border-color: var(--color-ext-border);    box-shadow: 0 2px 12px var(--color-ext-glow); }
+.card.card-tool   { background: var(--color-tool-bg);   border-color: var(--color-tool-border);   box-shadow: 0 2px 12px var(--color-tool-glow); }
+.card.card-screen { background: var(--color-screen-bg); border-color: var(--color-screen-border); box-shadow: 0 2px 12px var(--color-screen-glow); }
+.card.card-hub    .card-title, .card.card-portal .card-title, .card.card-tool .card-title { color: #ffffff; }
+.card.card-screen .card-title  { color: #000073; }
+.card.card-screen .card-arrow  { color: rgba(0,0,115,0.6); }
+.card.card-screen .card-desc   { color: rgba(0,0,80,0.75); }
+.card.card-ext    .card-title   { color: var(--color-ext-name1); }
+.card.card-hub    .card-arrow, .card.card-portal .card-arrow, .card.card-tool .card-arrow { color: rgba(255,255,255,0.7); }
+.card.card-ext    .card-arrow   { color: var(--color-ext-border); }
+.card.card-hub    .card-desc, .card.card-portal .card-desc, .card.card-tool .card-desc    { color: rgba(255,255,255,0.75); }
+.card.card-ext    .card-desc    { color: rgba(80,0,120,0.85); }
+.card.card-hub    .card-icon img, .card.card-portal .card-icon img, .card.card-tool .card-icon img { filter: brightness(1.1); }
+
+/* CHINESE TEXT + GLOSS — universal.
+   <div class="han-gloss"><div class="han">丙午</div><div class="han-gloss-hv">Bính Ngọ</div><div class="han-gloss-en">Bingwu</div></div>
+   Skip any gloss line that is empty. Font and colours come from the --font-han / --color-gloss-* tokens in :root. */
+.han { font-family: var(--font-han); }
+.han2 { font-family: var(--font-han-2); }
+/* WARNING TEXT — important notices. Put the warning sign in its own span so it is never italic. */
+.warning-text { color: var(--color-warning); font-weight: 600; text-shadow: 0 0 8px rgba(255,59,59,0.45); }
+/* CRISP GLOW — tight, strong glow right at the edge of the letters (coloured text on a dark background).
+   .glow-crisp for coloured text, .glow-crisp-dark for black text (stronger white halo). */
+.glow-crisp      { text-shadow: 0 0 1px #fff, 0 0 3px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,0.45); }
+.glow-crisp-dark { text-shadow: 0 0 1px #fff, 0 0 2px #fff, 0 0 4px #fff, 0 0 8px rgba(255,255,255,0.5); }
+
+/* LIGHT BOX / LIGHT BUTTON — pop-ups and option buttons. Colours come from --color-light-bg / --color-light-text. */
+.light-box { background: var(--color-light-bg) !important; color: var(--color-light-text) !important; color-scheme: light; }
+.btn-light {
+  -webkit-appearance: none; appearance: none; color-scheme: light;
+  width: 100%; padding: 14px 12px; border-radius: 12px;
+  font-family: 'Crimson Pro', serif; font-size: 19px; font-weight: 600;
+  background: var(--color-light-bg) !important; color: var(--color-light-text) !important;
+  border: 1px solid rgba(0,0,115,0.25); box-shadow: 0 2px 8px rgba(0,0,0,0.25); cursor: pointer;
+}
+.btn-light:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* APP BRAND — title (Chinese-style font), logo, sub-title. Same order and fonts on EVERY screen.
+   <div class="brand brand--md"><div class="brand-title">Kosame DSS</div><img class="brand-logo" src="…"><div class="brand-sub">DS (iii) Ajisai</div></div>
+   Sizes: brand--lg (splash), brand--md (login, main), brand--sm (inner screens). Logo glow colour: set --brand-glow (r,g,b) on :root. */
+.brand { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; }
+.brand-title { font-family: var(--font-han); font-size: 30px; line-height: 1.15; color: #f5f0e8; text-shadow: 0 0 8px rgba(255,245,80,0.8); }
+.brand-logo {
+  width: auto; object-fit: contain; height: 110px; margin: 12px 0 10px;
+  filter: drop-shadow(0 0 8px rgba(var(--brand-glow,204,255,0),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow,204,255,0),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow,204,255,0),0.25));
+}
+.brand-sub { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.2em; color: #e0b0ff; }
+.brand--lg .brand-title { font-size: 48px; text-shadow: 0 0 8px rgba(255,245,80,0.9), 0 0 30px rgba(255,243,100,0.6); }
+.brand--lg .brand-logo  { height: 190px; margin: 20px 0 16px; }
+.brand--lg .brand-sub   { font-size: 14px; }
+.brand--sm .brand-title { font-size: 24px; }
+.brand--sm .brand-logo  { height: 56px; margin: 8px 0 6px; }
+.brand--sm .brand-sub   { font-size: 10px; }
+
+.han-gloss { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; line-height: 1.25; }
+.han-gloss-hv { font-family: 'Crimson Pro', serif; font-size: 12px; color: var(--color-gloss-hv); }
+.han-gloss-en { font-family: 'Crimson Pro', serif; font-size: 11px; color: var(--color-gloss-en); }
+
+/* RESULT BOX — universal container for result lists/panels.
+   Same shade as .card (main-screen buttons). Edit the --color-result-* tokens in :root to change it everywhere. */
+.result-box {
+  background: var(--color-result-bg);
+  border: 1px solid var(--color-result-border);
+  border-radius: 16px;
+  padding: 14px 18px;
 }
 
-// Close popup when clicking elsewhere
-document.addEventListener('click', function(e) {
-  const popup = document.getElementById('logout-popup');
-  const corner = document.getElementById('profile-corner');
-  if (popup && popup.style.display === 'flex' && !popup.contains(e.target) && !corner.contains(e.target)) {
-    popup.style.display = 'none';
-  }
-});
-
-// ============================================================
-// PROFILE PIC UPLOADER
-// ============================================================
-let ppuState = { scale: 1, x: 0, y: 0, dragging: false, lastX: 0, lastY: 0, naturalW: 0, naturalH: 0 };
-const PPU_SIZE = 260; // crop circle diameter in px
-
-function showProfilePicUploader() {
-  document.getElementById('logout-popup').style.display = 'none';
-  document.getElementById('ppu-step1').style.display = 'flex';
-  document.getElementById('ppu-step2').style.display = 'none';
-  document.getElementById('ppu-status').textContent = '';
-  document.getElementById('ppu-file-input').value = '';
-  document.getElementById('profile-pic-modal').style.display = 'flex';
+/* INNER SCREEN HEADER */
+.inner-header {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 0 16px;
+  margin-bottom: 24px;
+}
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--sky);
+  font-size: 26px;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  line-height: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.back-btn-label {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(0,191,255,0.75);
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 1;
+}
+.inner-title {
+  font-family: 'Cinzel', serif;
+  font-size: 20px;
+  letter-spacing: 0.15em;
+  color: rgba(255,255,255,0.9);
+  text-transform: uppercase;
+  width: 100%;
+  text-align: center;
 }
 
-function closePpuModal() {
-  document.getElementById('profile-pic-modal').style.display = 'none';
+/* SECTION DIVIDER */
+.section-divider {
+  width: 100%;
+  max-width: 420px;
+  height: 1px;
+  background: rgba(255,255,255,0.08);
+  margin: 8px 0;
+}
+/* Major divider — clear break between big parts of a screen */
+.section-divider--major { background: rgba(255,255,255,0.2); margin: 24px 0; }
+
+/* COLLAPSIBLE TOOLS SECTION */
+.tools-section {
+  width: 100%;
+  max-width: 420px;
+}
+.tools-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 10px 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tools-toggle-label {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: var(--sky);
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+.tools-toggle-arrow {
+  color: var(--sky);
+  font-size: 14px;
+  opacity: 0.7;
+  transition: transform 0.2s;
+}
+.tools-toggle-arrow.open { transform: rotate(90deg); }
+.tools-inner {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 8px;
+}
+.tools-inner.open { display: flex; }
+
+/* VISIT COUNTER */
+.visit-counter {
+  margin-top: 60px;
+  text-align: center;
+}
+.visit-label {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: rgba(255,255,255,0.35);
+}
+.visit-num {
+  font-size: 22px;
+  color: rgba(255,255,255,0.6);
+  display: block;
+  margin-top: 4px;
 }
 
-function ppuFileChosen(input) {
-  if (!input.files || !input.files[0]) return;
-  const file = input.files[0];
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const img = document.getElementById('ppu-img');
-    img.onload = function() {
-      ppuState.naturalW = img.naturalWidth;
-      ppuState.naturalH = img.naturalHeight;
-      const fitScale = Math.max(PPU_SIZE / img.naturalWidth, PPU_SIZE / img.naturalHeight);
-      ppuState.scale = fitScale;
-      ppuState.x = (PPU_SIZE - img.naturalWidth * fitScale) / 2;
-      ppuState.y = (PPU_SIZE - img.naturalHeight * fitScale) / 2;
-      ppuApplyTransform();
-      document.getElementById('ppu-step1').style.display = 'none';
-      document.getElementById('ppu-step2').style.display = 'flex';
-      // Fit button always visible in step 2
-      const fitBtn = document.getElementById('ppu-fit-btn');
-      if (fitBtn) fitBtn.style.display = 'block';
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+/* USER BADGE */
+.user-badge {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.5);
+  background: rgba(0,191,255,0.1);
+  border: 1px solid rgba(0,191,255,0.25);
+  border-radius: 20px;
+  padding: 6px 14px;
+  margin-bottom: 28px;
+  margin-top: 8px;
 }
 
-function ppuApplyTransform() {
-  const img = document.getElementById('ppu-img');
-  img.style.width = (ppuState.naturalW * ppuState.scale) + 'px';
-  img.style.height = (ppuState.naturalH * ppuState.scale) + 'px';
-  img.style.left = ppuState.x + 'px';
-  img.style.top = ppuState.y + 'px';
+/* BUTTONS */
+.btn-primary {
+  width: 75%;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--sky);
+  color: var(--navy);
+  border: none;
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn-primary:hover { opacity: 0.9; }
+.btn-primary:active { transform: scale(0.98); opacity: 0.8; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-secondary {
+  width: 75%;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(0,191,255,0.3);
+  background: transparent;
+  color: rgba(255,255,255,0.4);
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-secondary:hover { border-color: var(--sky); color: rgba(255,255,255,0.7); }
+
+/* FORM ELEMENTS */
+.dropdown-wrap {
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 16px;
+}
+.dropdown-label {
+  font-family: 'Roboto', 'Crimson Pro', sans-serif;
+  font-size: 12px;
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 6px;
+  display: block;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+.dropdown-wrap select, .search-input {
+  width: 100%;
+  height: 54px;
+  border-radius: 10px;
+  border: 2px solid rgba(0,191,255,0.3);
+  background: rgba(0,0,0,0.35);
+  color: var(--white);
+  font-size: 14px;
+  font-family: 'Crimson Pro', serif;
+  padding: 0 16px;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.dropdown-wrap select:focus, .search-input:focus { border-color: var(--sky); }
+.dropdown-wrap .chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sky);
+  pointer-events: none;
+  font-size: 14px;
+}
+.dropdown-wrap { position: relative; }
+
+/* RESULT IMAGE DISPLAY */
+.chart-result {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 20px;
+  text-align: center;
+  display: none;
+}
+.chart-result.active { display: block; }
+.chart-result img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.chart-na {
+  padding: 40px;
+  background: var(--dim2);
+  border: 1px solid var(--border-dim);
+  border-radius: 12px;
+  color: var(--text-mid);
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  letter-spacing: 0.1em;
 }
 
-function ppuZoom(delta) {
-  const oldScale = ppuState.scale;
-  ppuState.scale = Math.max(0.2, Math.min(10, ppuState.scale + delta * ppuState.scale));
-  const ratio = ppuState.scale / oldScale;
-  ppuState.x = PPU_SIZE/2 - ratio * (PPU_SIZE/2 - ppuState.x);
-  ppuState.y = PPU_SIZE/2 - ratio * (PPU_SIZE/2 - ppuState.y);
-  ppuApplyTransform();
+/* ============================================================
+   SCREEN 0 — LOGIN
+   ============================================================ */
+#screen-B0-login .id-input {
+  width: 100%;
+  max-width: 420px;
+  padding: 14px 16px;
+  border: 2px solid rgba(0,191,255,0.3);
+  border-radius: 12px;
+  font-size: 16px;
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.1em;
+  background: rgba(0,0,0,0.3);
+  color: white;
+  outline: none;
+  text-align: center;
+  text-transform: uppercase;
+  display: none;
+  margin-top: 14px;
+}
+#screen-B0-login .id-input::placeholder { color: rgba(255,255,255,0.25); }
+#screen-B0-login .id-input:focus { border-color: var(--sky); }
+#btn-go-id {
+  width: 100%;
+  max-width: 420px;
+  padding: 14px;
+  background: var(--sky);
+  color: var(--navy);
+  border: none;
+  border-radius: 12px;
+  font-family: 'Cinzel', serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  display: none;
+  margin-top: 10px;
+}
+.login-note {
+  font-size: 13px;
+  color: var(--text-mid);
+  text-align: center;
+  margin-top: 24px;
+  max-width: 320px;
+  line-height: 1.7;
 }
 
-function ppuFitObject() {
-  if (!ppuState.naturalW || !ppuState.naturalH) return;
-  // For a square image to fit inside a circle, the diagonal must fit within the circle diameter.
-  // So max safe size = PPU_SIZE / sqrt(2) with a small margin
-  const margin = 8;
-  const maxSize = (PPU_SIZE / Math.SQRT2) - margin;
-  const fitScale = Math.min(maxSize / ppuState.naturalW, maxSize / ppuState.naturalH);
-  ppuState.scale = fitScale;
-  ppuState.x = (PPU_SIZE - ppuState.naturalW * fitScale) / 2;
-  ppuState.y = (PPU_SIZE - ppuState.naturalH * fitScale) / 2;
-  ppuApplyTransform();
+/* ============================================================
+   UNIVERSAL LOADING STATE — SPGo Super Portal Design System
+   All loading/status text across the portal must use:
+   - Font: Crimson Pro, italic
+   - Color: #ccff00 (lime) while loading, rgba(255,255,255,0.5) on error
+   - Animation: haircutPulse 1.2s ease-in-out infinite
+   - Text: "Loading…" (never "Loading your charts...", "Searching...", etc.)
+   - Apply class "sp-loading" to any loading text element
+   - Apply class "sp-loading-img" to any logo image shown while loading
+   The verifying screen also follows this pattern.
+   ============================================================ */
+.sp-loading {
+  font-family: 'Crimson Pro', serif !important;
+  font-style: italic !important;
+  font-size: 15px !important;
+  color: #ccff00 !important;
+  animation: haircutPulse 1.2s ease-in-out infinite !important;
+  text-align: center;
+}
+.sp-loading-img {
+  animation: haircutGlowBlob 1.6s ease-in-out infinite !important;
 }
 
-// Drag to reposition
-(function() {
-  function setupDrag() {
-    const wrap = document.getElementById('ppu-crop-wrap');
-    if (!wrap) return;
+@keyframes haircutGlowBlob {
+  0%,100% { filter: drop-shadow(0 0 6px rgba(204,255,0,0.9)) drop-shadow(0 0 20px rgba(204,255,0,0.5)); transform: scale(1); }
+  50%      { filter: drop-shadow(0 0 18px rgba(204,255,0,1)) drop-shadow(0 0 40px rgba(204,255,0,0.7)); transform: scale(1.07); }
+}
+@keyframes haircutPulse {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+.fcs-container { border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.12); margin-bottom:16px; background:rgba(255,255,255,0.04); }
+.fcs-section-label { font-family:'Cinzel',serif; font-size:13px; letter-spacing:0.15em; color:#ffffff; text-transform:uppercase; text-align:center; margin-bottom:12px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1); }
+.fcs-row { display:flex; flex-direction:row; align-items:stretch; gap:0; margin-bottom:0; border-radius:0; overflow:hidden; border:none; border-bottom:1px solid rgba(255,255,255,0.06); background:transparent; }
+.fcs-row:last-child { border-bottom:none; }
+.fcs-emoji-box { width:64px; min-width:64px; background:transparent; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; padding:8px; gap:2px; font-size:18px; line-height:1.3; border-right:1px solid rgba(255,255,255,0.07); }
+.fcs-mr-box { flex:1; background:transparent; padding:12px 14px; display:flex; flex-direction:column; justify-content:center; gap:3px; }
+.fcs-cn { font-family:'Noto Serif TC',serif; font-size:15px; font-weight:700; color:#ff6666; line-height:1.3; }
+.fcs-vn { font-family:'Noto Serif TC',serif; font-size:13px; color:#cc88ff; line-height:1.3; }
+.fcs-en { font-family:'Roboto',sans-serif; font-size:12px; color:#ffffff; opacity:0.85; line-height:1.3; }
+.fcs-check-box { width:32px; min-width:32px; background:rgba(0,0,0,0.2); display:flex; align-items:center; justify-content:center; font-size:16px; color:#00cc44; }
 
-    // Mouse
-    wrap.addEventListener('mousedown', function(e) {
-      ppuState.dragging = true; ppuState.lastX = e.clientX; ppuState.lastY = e.clientY;
-      wrap.style.cursor = 'grabbing'; e.preventDefault();
-    });
-    document.addEventListener('mousemove', function(e) {
-      if (!ppuState.dragging) return;
-      ppuState.x += e.clientX - ppuState.lastX;
-      ppuState.y += e.clientY - ppuState.lastY;
-      ppuState.lastX = e.clientX; ppuState.lastY = e.clientY;
-      ppuApplyTransform();
-    });
-    document.addEventListener('mouseup', function() {
-      ppuState.dragging = false;
-      const wrap = document.getElementById('ppu-crop-wrap');
-      if (wrap) wrap.style.cursor = 'grab';
-    });
-
-    // Touch
-    wrap.addEventListener('touchstart', function(e) {
-      if (e.touches.length === 1) {
-        ppuState.dragging = true;
-        ppuState.lastX = e.touches[0].clientX; ppuState.lastY = e.touches[0].clientY;
-      }
-    }, {passive: true});
-    wrap.addEventListener('touchmove', function(e) {
-      if (!ppuState.dragging || e.touches.length !== 1) return;
-      ppuState.x += e.touches[0].clientX - ppuState.lastX;
-      ppuState.y += e.touches[0].clientY - ppuState.lastY;
-      ppuState.lastX = e.touches[0].clientX; ppuState.lastY = e.touches[0].clientY;
-      ppuApplyTransform(); e.preventDefault();
-    }, {passive: false});
-    wrap.addEventListener('touchend', function() { ppuState.dragging = false; });
-
-    // Scroll to zoom
-    wrap.addEventListener('wheel', function(e) {
-      e.preventDefault();
-      ppuZoom(e.deltaY < 0 ? 0.1 : -0.1);
-    }, {passive: false});
-  }
-  // Wait for DOM
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupDrag);
-  else setupDrag();
-})();
-
-function ppuDetectTransparency(img) {
-  // Draw original image at natural size onto a test canvas, check for transparent pixels
-  const testCanvas = document.createElement('canvas');
-  testCanvas.width = img.naturalWidth; testCanvas.height = img.naturalHeight;
-  const testCtx = testCanvas.getContext('2d', { willReadFrequently: true });
-  testCtx.drawImage(img, 0, 0);
-  // Sample corners of the actual image
-  const w = img.naturalWidth, h = img.naturalHeight;
-  const pts = [[2,2],[w-2,2],[2,h-2],[w-2,h-2],[w/2,2],[2,h/2],[w-2,h/2],[w/2,h-2]];
-  let transparentCount = 0;
-  for (const [cx, cy] of pts) {
-    try {
-      const pixel = testCtx.getImageData(Math.round(cx), Math.round(cy), 1, 1).data;
-      if (pixel[3] < 30) transparentCount++;
-    } catch(e) {}
-  }
-  return transparentCount >= 4;
+/* ============================================================
+   PORTAL FOOTER
+   ============================================================ */
+.portal-footer {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  padding: 28px 16px calc(var(--stamp-gap) + env(safe-area-inset-bottom, 0px));
+  margin-top: auto;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.footer-credit {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(255,255,255,0.3);
+  margin-bottom: 5px;
+}
+.footer-copy {
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.18);
 }
 
-async function ppuUpload() {
-  const statusEl = document.getElementById('ppu-status');
-  const btn = document.getElementById('ppu-upload-btn');
-  const img = document.getElementById('ppu-img');
-  if (!img.src) return;
-
-  const OUT = 400;
-  const canvas = document.createElement('canvas');
-  canvas.width = OUT; canvas.height = OUT;
-  const ctx = canvas.getContext('2d');
-
-  // Detect if image has transparent background (check original image, not crop)
-  const isTransparent = ppuDetectTransparency(img);
-
-  const scaleRatio = OUT / PPU_SIZE;
-
-  if (isTransparent) {
-    // Transparent image — draw without clipping, canvas stays transparent
-    // canvas default is transparent so no fill needed
-    ctx.drawImage(img,
-      ppuState.x * scaleRatio, ppuState.y * scaleRatio,
-      ppuState.naturalW * ppuState.scale * scaleRatio,
-      ppuState.naturalH * ppuState.scale * scaleRatio
-    );
-  } else {
-    // Solid background — clip to circle
-    ctx.beginPath(); ctx.arc(OUT/2, OUT/2, OUT/2, 0, Math.PI*2); ctx.clip();
-    ctx.drawImage(img,
-      ppuState.x * scaleRatio, ppuState.y * scaleRatio,
-      ppuState.naturalW * ppuState.scale * scaleRatio,
-      ppuState.naturalH * ppuState.scale * scaleRatio
-    );
-  }
-
-  // Transparent images use PNG to preserve alpha; solid use JPEG for size
-  let dataUrl;
-  if (isTransparent) {
-    dataUrl = canvas.toDataURL('image/png'); // preserves alpha — no black bg
-  } else {
-    let quality = 0.85;
-    do {
-      dataUrl = canvas.toDataURL('image/jpeg', quality);
-      quality -= 0.1;
-    } while (dataUrl.length > 400000 && quality > 0.3);
-  }
-
-  btn.disabled = true;
-  statusEl.textContent = 'Uploading…';
-
-  const base64 = dataUrl.split(',')[1];
-
-  try {
-    const formData = new FormData();
-    formData.append('action', 'saveProfilePic');
-    formData.append('idCode', currentUser);
-    formData.append('data', base64);
-    formData.append('isTransparent', isTransparent ? '1' : '0');
-    const response = await fetch(GAS_URL, {
-      method: 'POST',
-      body: formData
-    });
-    const res = await response.json();
-    btn.disabled = false;
-    if (res.success) {
-      statusEl.textContent = '✅ Saved! Refreshing…';
-      // Clear cache so updateProfileCorner re-fetches from GAS with isPersonal flag
-      cachedProfilePicDataUri = null;
-      cachedProfilePicIsPersonal = false;
-      setTimeout(function() {
-        updateProfileCorner();
-        closePpuModal();
-      }, 1500);
-    } else {
-      statusEl.textContent = '❌ Error: ' + (res.error || 'Upload failed');
-    }
-  } catch(err) {
-    btn.disabled = false;
-    statusEl.textContent = '❌ Connection error. Try again.';
-  }
+/* ============================================================
+   VERSION STAMP  ("Last Updated: …")
+   Filled automatically by spgo-core.js from document.lastModified.
+   Usage: <div class="version-stamp"></div>
+     inside .portal-footer          → last line of the footer
+     + class version-stamp--abs     → pinned --stamp-gap above the bottom of a position:relative container (splash)
+     + class version-stamp--inline  → right-aligned inside a flex header bar
+   ============================================================ */
+.version-stamp {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.45);
+  text-align: center;
+  margin-top: 6px;
+  pointer-events: none;
+}
+.version-stamp--abs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin-top: 0;
+  bottom: calc(var(--stamp-gap) + env(safe-area-inset-bottom, 0px));
+}
+.version-stamp--inline {
+  margin: 0 0 0 auto;
+  font-size: 9px;
+  text-align: right;
 }
 
-function showIdInput() {}
-function loginWithId() {}
-function handleGoogleLogin() {}
-function initGoogleAuth() {}
-
-// TWO — Use default profile pic (delete personal pic)
-async function useDefaultProfilePic() {
-  const popup = document.getElementById('logout-popup');
-  if (popup) popup.style.display = 'none';
-  if (!currentUser) return;
-  if (!confirm('This will remove your personal profile pic and restore the default tier image. Continue?')) return;
-  try {
-    const formData = new FormData();
-    formData.append('action', 'deleteProfilePic');
-    formData.append('idCode', currentUser);
-    const response = await fetch(GAS_URL, { method: 'POST', body: formData });
-    const res = await response.json();
-    if (res.success) {
-      cachedProfilePicDataUri = null;
-      cachedProfilePicIsPersonal = false;
-      updateProfileCorner(); // reloads from GAS — will get tier default
-    } else {
-      alert('Could not remove profile pic: ' + (res.error || 'Unknown error'));
-    }
-  } catch(err) {
-    alert('Connection error. Try again.');
-  }
-}
-
-// Guest (no-email) access has been removed from every SPGo portal.
-// Kept as an empty function so old buttons/links that still call it do nothing and cannot error.
-// Only a registered Google email (checked by the backend) can sign in.
-function guestLogin() { isGuest = false; }
-
-function getTimeGreeting() {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12) return 'Good morning';
-  if (h >= 12 && h < 17) return 'Good afternoon';
-  if (h >= 17 && h < 21) return 'Good evening';
-  return 'Good night';
-}
-
-function activatePortal() {
-  setHomeState();
-  updateProfileCorner();
-}
-
-function setHomeState() {
-  const b3 = document.getElementById('card-b3');
-  const b4 = document.getElementById('card-b4');
-  const b6 = document.getElementById('card-b6');
-
-  if (isGuest) {
-    b3.classList.add('grayed');
-    b4.classList.add('grayed');
-    b6.classList.add('grayed');
-    const _baraCard = document.getElementById('card-bara');
-    const _baraNote = document.getElementById('bara-sub-note');
-    if (_baraCard) { _baraCard.classList.add('grayed'); if (_baraNote) _baraNote.style.display = 'block'; }
-    document.getElementById('home-greeting').textContent = 'Welcome, Guest';
-  } else {
-    b3.classList.remove('grayed');
-    b4.classList.remove('grayed');
-    // Personal portal: column C = X (hasPortal)
-    if (currentHasPortal) {
-      b6.classList.remove('grayed');
-    } else {
-      b6.classList.add('grayed');
-    }
-    // Bara: column G = X (hasBara)
-    const baraCard = document.getElementById('card-bara');
-    const baraNote = document.getElementById('bara-sub-note');
-    if (baraCard) {
-      if (currentHasBara) {
-        baraCard.classList.remove('grayed');
-        if (baraNote) baraNote.style.display = 'none';
-        const baraNote2 = document.getElementById('bara-sub-note2');
-        if (baraNote2) baraNote2.style.display = 'none';
-      } else {
-        baraCard.classList.add('grayed');
-        if (baraNote) baraNote.style.display = 'block';
-        const baraNote2 = document.getElementById('bara-sub-note2');
-        if (baraNote2) baraNote2.style.display = 'block';
-      }
-    }
-    document.getElementById('home-greeting').textContent = getTimeGreeting() + ', ' + currentUserName;
-  }
-
-  // Gate fengshui tools
-  applyFsSubscriberGating();
-  // Gate tier-based features
-  applyTierGating();
-
-  // Visit counter (localStorage)
-  let visits = parseInt(localStorage.getItem('go_portal_visits') || '0') + 1;
-  localStorage.setItem('go_portal_visits', visits);
-  document.getElementById('visit-count').textContent = visits.toLocaleString() + ' visits';
-}
-
-function applyTierGating() {
-  // "See what Lot says" — grayed for Tier 3 and guests
-  const linkEl = document.getElementById('kw-lot-link');
-  const noteEl = document.getElementById('kw-tier-note');
-  const canSeeLink = !isGuest && (currentTier === 1 || currentTier === 2);
-  if (linkEl) {
-    linkEl.style.pointerEvents = canSeeLink ? 'auto' : 'none';
-    linkEl.style.opacity = canSeeLink ? '1' : '0.3';
-    linkEl.style.cursor = canSeeLink ? 'pointer' : 'default';
-  }
-  if (noteEl) noteEl.style.display = canSeeLink ? 'none' : 'block';
-}
-
-function applyFsSubscriberGating() {
-  // Cards inside B4 screen that require FS (ii) Shage subscription
-  const fsToolCards = document.querySelectorAll('.fs-tool-gated');
-  const fsNote = document.querySelectorAll('.fs-subscriber-note');
-  if (!isGuest && currentFsSubscriber) {
-    fsToolCards.forEach(el => el.classList.remove('grayed'));
-    fsNote.forEach(el => el.style.display = 'none');
-  } else {
-    fsToolCards.forEach(el => el.classList.add('grayed'));
-    fsNote.forEach(el => el.style.display = 'block');
-  }
-}
-
-function openPersonalPortal() {
-  if (!isGuest && currentUser) {
-    window.open('https://sites.google.com/view/fsvi' + currentUser.toLowerCase(), '_blank');
-  }
-}
-
-document.addEventListener('keydown', function(e) {
-  const inp = document.getElementById('idInput');
-  if (inp && inp.style.display === 'block' && e.key === 'Enter') loginWithId();
-});
-
-// ── Version stamp: append this block to the END of spgo-core.js ──
-// Fills every <div class="version-stamp"> with "Last Updated: <date time>",
-// read from the server's Last-Modified time of the page that is actually loaded.
-// (IIFE on purpose: declares no globals, so it cannot clash with portal scripts.)
-(function () {
-  function fillVersionStamps() {
-    var els = document.querySelectorAll('.version-stamp');
-    if (!els.length) return;
-    var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    var d = new Date(document.lastModified);
-    var txt;
-    // No Last-Modified header → browsers report "now"; don't show that as a real stamp.
-    if (isNaN(d.getTime()) || Math.abs(Date.now() - d.getTime()) < 5000) {
-      txt = 'Last Updated: unavailable';
-    } else {
-      var p = function (n) { return String(n).padStart(2, '0'); };
-      txt = 'Last Updated: ' + m[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() +
-            ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-    }
-    for (var i = 0; i < els.length; i++) els[i].textContent = txt;
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillVersionStamps);
-  else fillVersionStamps();
-})();
-
-// ── Remove any leftover "Continue as Guest" buttons from every portal ──
-// Portals that still contain a guest button lose it automatically when they load this file;
-// no portal HTML has to be edited for the button to disappear.
-(function () {
-  function removeGuestButtons() {
-    var els = document.querySelectorAll('[onclick*="guestLogin"]');
-    for (var i = 0; i < els.length; i++) { if (els[i].parentNode) els[i].parentNode.removeChild(els[i]); }
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', removeGuestButtons);
-  else removeGuestButtons();
-  window.addEventListener('load', removeGuestButtons);
-})();
+/* Result source caption — never italic */
+#kw-result-source { font-style: normal; }
