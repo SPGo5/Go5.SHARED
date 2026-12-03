@@ -795,3 +795,17 @@ body { isolation: isolate; }
 
 /* Result source caption — never italic */
 #kw-result-source { font-style: normal; }
+
+
+/* ── Good / bad stars (shared: Kosame hours, later apps) ──
+   good = always blue, bad = always red; the OK mark (no bad stars) = blue box with white text */
+:root { --color-good: #5aa9ff; --color-bad: #ff5a5a; --color-ok-bg: #0000ff; --color-ok-text: #ffffff; }
+.star-good { color: var(--color-good); }
+.star-bad  { color: var(--color-bad); }
+.star-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0; width: 100%; text-align: left; }
+.star-col { min-width: 0; padding: 4px 12px; font-family: 'Crimson Pro', serif; font-size: 19px; line-height: 1.5; overflow-wrap: anywhere; }
+.star-col + .star-col { border-left: 1px solid rgba(255,255,255,0.18); }
+.star-col .star-line { min-height: 1em; }
+.star-cols.is-ok { background: var(--color-ok-bg); border-radius: 10px; }
+.star-cols.is-ok .star-col, .star-cols.is-ok .star-good, .star-cols.is-ok .star-bad { color: var(--color-ok-text); }
+.star-cols.is-ok .star-col + .star-col { border-left-color: rgba(255,255,255,0.35); }
