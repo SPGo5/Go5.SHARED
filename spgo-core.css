@@ -688,6 +688,32 @@ html, body {
   50%      { opacity: 0.3; }
 }
 
+/* FLOATING "MORE BELOW" ARROW — added automatically by spgo-extras.js on any page longer than the screen.
+   Glow colour = --brand-glow (#CBFFC0 for portals). */
+.sp-more {
+  position: fixed; right: 12px; bottom: 90px; z-index: 9990; width: 46px; height: 46px; border-radius: 50%;
+  border: 1px solid rgba(var(--brand-glow),0.6); background: rgba(0,0,40,0.6) !important; color: rgb(var(--brand-glow)) !important;
+  box-shadow: 0 0 12px rgba(var(--brand-glow),0.5);
+  display: none; align-items: center; justify-content: center; cursor: pointer;
+  -webkit-appearance: none; appearance: none; animation: spNudge 1.3s ease-in-out infinite;
+}
+.sp-more svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes spNudge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(9px); } }
+
+/* SPLASH IMAGE POOL (spgo-extras.js: SPGo.splash) */
+.sp-splash-bg { background-size: cover; background-repeat: no-repeat; background-position: 50% 50%; background-color: #00004a; opacity: 0; transition: opacity 0.9s ease; }
+.sp-splash-bg.sp-ready { opacity: 1; }
+.sp-splash-bg.sp-pan { animation: spPan var(--sp-pan-dur, 30s) linear infinite alternate; }
+@keyframes spPan { from { background-position: var(--sp-pos-from, 0% 50%); } to { background-position: var(--sp-pos-to, 100% 50%); } }
+@media (prefers-reduced-motion: reduce) { .sp-splash-bg.sp-pan { animation: none; } }
+/* Dimmed splash image behind an inner screen: give the screen class "sp-has-bg" and, as its first children,
+   <div class="sp-page-bg"></div><div class="sp-page-bg-dim"></div> */
+body { isolation: isolate; }
+.screen.sp-has-bg { background: transparent; }
+.sp-page-bg, .sp-page-bg-dim { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.sp-page-bg { background-size: cover; background-position: center; background-color: #00004a; }
+.sp-page-bg-dim { background: rgba(0,0,40,0.78); }
+
 /* BUSY OVERLAY — universal "something is running" screen: dims the page, centred glowing text with running dots.
    Markup (once per page):  <div id="x" class="sp-busy"><div class="sp-busy-text">Searching</div></div>
    Show / hide by adding / removing the class "show". Glow colour = --brand-glow (#CBFFC0 for portals). Do not type the dots. */
