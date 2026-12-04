@@ -831,7 +831,8 @@ body { isolation: isolate; }
 }
 .sp-btn, .btn-light, .btn-primary, .btn-secondary {
   transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease, filter 0.25s ease;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.25);
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3), 0 0 9px 1px rgba(var(--btn-glow),0.28), inset 0 1px 0 rgba(255,255,255,0.25);   /* soft idle glow */
+  color-scheme: light;   /* stops phone browsers' "force dark mode" from re-colouring the button */
 }
 .sp-btn {
   -webkit-appearance: none; appearance: none; cursor: pointer;
@@ -850,12 +851,11 @@ body { isolation: isolate; }
   box-shadow: 0 0 12px 4px rgba(var(--btn-glow),0.7), 0 0 28px 8px rgba(var(--btn-glow),0.3);
 }
 /* inviting: glows and breathes without being touched */
-.sp-btn--invite:not(:disabled) { animation: spInvite 2.4s ease-in-out infinite; }
+.sp-btn--invite:not(:disabled) { animation: spInvite 2.4s ease-in-out infinite; box-shadow: 0 0 12px 4px rgba(var(--btn-glow),0.7), 0 0 28px 8px rgba(var(--btn-glow),0.3); }   /* still glows if the phone has animations switched off */
 @keyframes spInvite {
   0%, 100% { transform: scale(1);                            box-shadow: 0 0 8px 2px rgba(var(--btn-glow),0.55), 0 0 20px 6px rgba(var(--btn-glow),0.22); }
   50%      { transform: scale(calc(1 + (var(--btn-pop) - 1) * 0.6)); box-shadow: 0 0 14px 5px rgba(var(--btn-glow),0.8),  0 0 32px 10px rgba(var(--btn-glow),0.35); }
 }
-@media (prefers-reduced-motion: reduce) { .sp-btn--invite:not(:disabled) { animation: none; } }
 
 /* ============================================================
    POP-UP (shared) — dark overlay + light card with an X at the top right
@@ -948,3 +948,13 @@ body { isolation: isolate; }
 .sp-footer-copy   { font-size: var(--ftr-copy-size); letter-spacing: 0.1em; color: var(--ftr-copy-color); }
 .screen:has(> .sp-footer:last-child) { padding-bottom: 0; }
 .sp-footer-updated { font-size: 10px; letter-spacing: 0.08em; color: rgba(255,255,255,0.45); margin-top: 6px; }
+
+/* ============================================================
+   EXIT BUTTON (automatic on every page, added by spgo-extras.js): ✕ in a circle, top of the screen.
+   Closes the app / the tab. Look: change here.
+   ============================================================ */
+.sp-exit { position: fixed; top: 14px; right: 72px; z-index: 9991; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,40,0.6) !important; color: rgba(255,255,255,0.85) !important; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-appearance: none; appearance: none; padding: 0; color-scheme: light; }
+.sp-exit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.sp-exit-text { font-family: 'Crimson Pro', serif; font-size: 18px; line-height: 1.5; color: var(--color-light-text); text-align: center; margin-bottom: 18px; }
+.sp-exit-btns { display: flex; gap: 10px; }
+.sp-exit-btns button { flex: 1; padding: 12px 8px; font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.08em; border-radius: 10px; cursor: pointer; }
