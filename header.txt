@@ -1,0 +1,40 @@
+# ═══════════════════════════════════════════════════════════════
+# header.txt  (Go5.SHARED) — fonts, sizes, colours of the page HEADER
+# Header = the part below the "‹ previous page" button: app name, app logo, section name.
+# Every app reads this file. One line = one setting, format:   name | value
+# A line starting with # is a note and is ignored. DELETE a line to go back to the built-in default.
+#
+# ⚠ BE CAREFUL WHEN YOU EDIT
+#   • Keep the  |  between the name and the value, and keep the --  at the start of a name.
+#   • Sizes need a unit:  22px  (not 22).  Colours:  #f5f0e8  or  rgba(255,255,255,0.5)
+#   • Don't change the names on the left (e.g. --hdr-name-size). Only change what is on the right.
+#   • After you upload, hard-refresh the page (the file is always re-read, no cache).
+#
+# ── Size ──
+# Whole header height. 20svh = 1/5 of the screen height. "min(20svh, 190px)" = 1/5 of the screen, but never taller than 190px (desktop).
+# The logo is made as tall as the space left after the app name and the section name — the system calculates it.
+--hdr-height | min(20svh, 190px)
+# Smallest height the logo may shrink to (very short screens)
+--hdr-logo-min | 40px
+# ── App name (e.g. Kami 髪) ──
+--hdr-name-size | 22px
+--hdr-name-color | #f5f0e8
+# Font of the app name (first one that exists is used; the last word = fallback type)
+--hdr-name-font | 'Klee One', 'Ma Shan Zheng', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive
+# ── Section name (e.g. DS (iii) Ajisai) ──
+--hdr-sub-size | 10px
+--hdr-sub-color | #e0b0ff
+--hdr-sub-spacing | 0.2em
+--hdr-sub-font | 'Cinzel', serif
+#
+# ── Adding a font (example: Iansui / "Lan Sui") ──
+# 1) Font is on Google Fonts  → add ONE line like this (the name written with + instead of spaces):
+#       google-font | Iansui
+#    then use it above:   --hdr-name-font | 'Iansui', 'Klee One', serif
+#    (the name inside ' ' must be the font's real name, with spaces, exactly as on fonts.google.com)
+#    A font with styles: google-font | Cormorant+Garamond:wght@400;600
+# 2) Font is a file you host (.ttf / .woff2 direct link) → add:
+#       font-face | My Font Name | https://link-to-the-file/MyFont.ttf
+#    then use it:   --hdr-name-font | 'My Font Name', serif
+# If the name is typed wrong, the page silently uses the next font in the list — nothing breaks.
+google-font | Iansui

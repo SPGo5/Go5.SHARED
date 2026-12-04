@@ -1,0 +1,5 @@
+# footer-logos.txt  (Go5.SHARED) — pool of SYSTEM logos shown in the footer of every app.
+# One DIRECT image link per line (a link that ends in .png / .jpg / .webp). One is picked at random each time a page opens.
+# # = note, ignored. If this file is empty or missing, the footer simply has no logo.
+# ⚠ Postimg: use the "Direct link" (i.postimg.cc/…), not the page link (postimg.cc/…).
+https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png

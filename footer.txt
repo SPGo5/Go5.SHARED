@@ -1,0 +1,25 @@
+# ═══════════════════════════════════════════════════════════════
+# footer.txt  (Go5.SHARED) — texts, fonts, sizes, colours of the page FOOTER
+# Footer order: access count of THAT app · divider · system logo · credit · copyright · Last Updated
+# Format:   name | value      (# = note, ignored; delete a line = built-in default)
+#
+# ⚠ BE CAREFUL WHEN YOU EDIT
+#   • Keep the  |  and the --  exactly. Sizes need a unit (11px). Don't change the names on the left.
+#   • The system logo is NOT here: put its link in footer-logos.txt (one link per line = the pool).
+#   • "Last Updated" is automatic (time the page file was last published) — nothing to edit.
+#   • Fonts: see header.txt, the same  google-font | …  and  font-face | …  lines work here too.
+#
+# ── Texts ──
+visits-label | Visits
+credit | Developed by Claude · Conceived & directed by SPGo
+copy | © 2026 · SPGo · All rights reserved
+# ── Look ──
+--ftr-font | 'Cinzel', serif
+--ftr-count-size | 11px
+--ftr-count-color | rgba(255,255,255,0.55)
+--ftr-credit-size | 10px
+--ftr-credit-color | rgba(255,255,255,0.3)
+--ftr-copy-size | 9px
+--ftr-copy-color | rgba(255,255,255,0.18)
+# Height of the system logo in the footer
+--ftr-logo-height | 44px
