@@ -4,7 +4,7 @@
    1. Floating "more below" arrow   (automatic on every page that is longer than the screen)
    2. Installed app: back to the splash / login every time the app is reopened
    3. SPGo.splash(): random splash image from a txt file (+ dimmed copy behind inner screens)
-   4. SPGo.config(): header.txt / footer.txt -> CSS variables, fonts, footer texts   5. SPGo.footer(): shared footer   6. SPGo.datePicker(): [📅] [D] [M] [Y]
+   4. SPGo.config(): header.txt / footer.txt -> CSS variables, fonts, footer texts   5. SPGo.footer(): shared footer   6. SPGo.datePicker(): [📅] [D] [M] [Y]   7. Exit button (✕ in a circle) on every page
    ============================================================ */
 (function () {
   'use strict';
@@ -13,9 +13,14 @@
   var PAN_THRESHOLD = 0.2;  // splash: the screen must hide more than 20% of the image before it pans
   var PAN_SPEED = 29;       // splash: panning speed in pixels per second
 
+  // Installed app? NOTE: while a browser tab is in full-screen mode (the full-screen button) the display-mode query also says "fullscreen",
+  // so a real full-screen element means "browser tab, not installed app".
   function isApp() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) return false;
     return !!((window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone), (display-mode: minimal-ui)').matches) || navigator.standalone);
   }
+  window.SPGo = window.SPGo || {};
+  window.SPGo.isApp = isApp;
 
   // ── 1. Floating arrow (look: .sp-more in spgo-core.css) ──
   function initArrow() {
@@ -279,4 +284,28 @@
       close: close
     };
   };
+
+  // ── 7. Exit button: ✕ in a circle (look: .sp-exit). Installed app: closes the window. Browser tab: scripts are not allowed to close a tab
+  //      the user opened themselves, so after trying we leave full screen and go to a blank page (the user can then swipe the tab away). ──
+  function doExit() {
+    try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
+    try { window.close(); } catch (e) {}
+    setTimeout(function () { location.replace('about:blank'); }, 300);
+  }
+  function initExit() {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sp-exit'; b.setAttribute('aria-label', 'Exit the app');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+    var pop = document.createElement('div'); pop.className = 'sp-pop'; pop.style.zIndex = '99999';
+    pop.innerHTML = '<div class="sp-pop-card light-box" style="max-width:320px"><div class="sp-exit-text">Close the app?</div>' +
+      '<div class="sp-exit-btns"><button type="button" class="btn-light" data-act="no">Stay</button><button type="button" class="btn-light" data-act="yes">Exit</button></div></div>';
+    pop.addEventListener('click', function (e) {
+      var a = e.target.closest('button');
+      if (e.target === pop || (a && a.getAttribute('data-act') === 'no')) pop.style.display = 'none';
+      else if (a && a.getAttribute('data-act') === 'yes') doExit();
+    });
+    b.addEventListener('click', function () { pop.style.display = 'flex'; });
+    document.body.appendChild(b); document.body.appendChild(pop);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initExit); else initExit();
 })();
