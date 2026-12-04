@@ -4,6 +4,7 @@
    1. Floating "more below" arrow   (automatic on every page that is longer than the screen)
    2. Installed app: back to the splash / login every time the app is reopened
    3. SPGo.splash(): random splash image from a txt file (+ dimmed copy behind inner screens)
+   4. SPGo.config(): header.txt / footer.txt -> CSS variables, fonts, footer texts   5. SPGo.footer(): shared footer   6. SPGo.datePicker(): [📅] [D] [M] [Y]
    ============================================================ */
 (function () {
   'use strict';
@@ -113,5 +114,169 @@
       resizeT = setTimeout(function () { if (Math.abs(window.innerWidth - lastVw) > 40) apply(); }, 300);
     });
     loadList().then(function (list) { tryImage(pickOrder(list), 0); });
+  };
+
+  // ── 4. Header / footer settings from txt files (Go5.SHARED/header.txt, footer.txt) ──
+  // Line types ( | separates the parts, # = comment ):
+  //   --css-variable | value          sets a CSS variable on the page   (e.g.  --hdr-name-size | 24px)
+  //   google-font | Family+Name:wght@400   loads a Google font
+  //   font-face | Family Name | https://link/to/font.ttf   loads a font from a file link
+  //   any other word | text           a text, read by the page / footer (e.g.  credit | Developed by ...)
+  var CFG = {};
+  function readTxt(url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; });
+  }
+  function applyConfig(txt) {
+    txt.split(/\r?\n/).forEach(function (l) {
+      l = l.replace(/^﻿/, '').trim();
+      if (!l || l.charAt(0) === '#') return;
+      var p = l.split('|').map(function (x) { return x.trim(); });
+      var k = p[0], v = p[1] || '';
+      if (!k || !v) return;
+      if (k.indexOf('--') === 0) { document.documentElement.style.setProperty(k, v); return; }
+      if (k === 'google-font') {
+        var a = document.createElement('link'); a.rel = 'stylesheet';
+        a.href = 'https://fonts.googleapis.com/css2?family=' + v + '&display=swap'; document.head.appendChild(a); return;
+      }
+      if (k === 'font-face') {
+        var st = document.createElement('style');
+        st.textContent = "@font-face { font-family: '" + v.replace(/'/g, '') + "'; src: url('" + (p[2] || '').replace(/'/g, '') + "'); font-display: swap; }";
+        document.head.appendChild(st); return;
+      }
+      CFG[k] = v;
+    });
+  }
+  var cfgPromise = null;
+  window.SPGo = window.SPGo || {};
+  window.SPGo.config = function () {
+    if (!cfgPromise) cfgPromise = Promise.all([readTxt('/Go5.SHARED/header.txt'), readTxt('/Go5.SHARED/footer.txt')]).then(function (t) { applyConfig(t[0]); applyConfig(t[1]); });
+    return cfgPromise;
+  };
+
+  // ── 5. Footer: every  <div class="sp-footer" data-stat="visits_kami">  is filled in ──
+  var countP = null;
+  function visitCount(stat) {
+    if (!countP) countP = new Promise(function (res) {
+      if (!stat || typeof window.gasJsonp !== 'function') { res(null); return; }
+      window.gasJsonp('action=ping&stat=' + encodeURIComponent(stat), function (d) { res(d && d.count !== undefined ? d.count : null); }, function () { res(null); }, 15000);
+    });
+    return countP;
+  }
+  function lastUpdated() {
+    var d = new Date(document.lastModified);
+    if (isNaN(d)) return '';
+    var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+    var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    return 'Last Updated: ' + m + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+  window.SPGo.footer = function () {
+    var foots = document.querySelectorAll('.sp-footer');
+    if (!foots.length) return Promise.resolve();
+    return Promise.all([window.SPGo.config(), readTxt('/Go5.SHARED/footer-logos.txt')]).then(function (r) {
+      var pool = r[1].split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== '#'; });
+      var logo = pool.length ? clean(pool[Math.floor(Math.random() * pool.length)]) : '';     // one random logo per page load
+      var label = CFG['visits-label'] || 'Visits';
+      var credit = CFG.credit || 'Developed by Claude · Conceived & directed by SPGo';
+      var copy = CFG.copy || '© 2026 · SPGo · All rights reserved';
+      var upd = lastUpdated();
+      for (var i = 0; i < foots.length; i++) {
+        var f = foots[i], stat = f.getAttribute('data-stat') || '';
+        f.innerHTML = '';
+        var add = function (cls, txt) { var d = document.createElement('div'); d.className = cls; d.textContent = txt; f.appendChild(d); return d; };
+        var cnt = add('sp-footer-count', stat ? label + ': —' : '');
+        if (!stat) cnt.style.display = 'none';
+        add('sp-footer-divider', '');
+        if (logo) { var im = document.createElement('img'); im.className = 'sp-footer-logo'; im.alt = ''; im.src = logo; im.onerror = function () { this.style.display = 'none'; }; f.appendChild(im); }
+        add('sp-footer-credit', credit);
+        add('sp-footer-copy', copy);
+        if (upd) add('sp-footer-updated', upd);
+        (function (el, s) { visitCount(s).then(function (n) { if (n !== null) el.textContent = label + ': ' + Number(n).toLocaleString(); }); })(cnt, stat);
+      }
+    });
+  };
+
+  // ── 6. Date picker: [📅] [Day] [Month] [Year]  (+ monthly calendar pop-up). Look: .sp-dp / .sp-cal in spgo-core.css ──
+  // var dp = SPGo.datePicker({ mount: element, label: 'Or pick another date:', onPick: function (y, m, d) {…},
+  //                            selected: function () { return {y, m, d} or null }, weekStart: 1, yearsBack: 1, yearsAhead: 3 })
+  //   onPick   = a day chosen in the calendar.     dp.get() = {y,m,d} from the three fields.     dp.set(y,m,d)     dp.refresh() = today's date changed
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var ARROWS = {
+    yy_l: '<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>', m_l: '<path d="m15 18-6-6 6-6"/>',
+    m_r: '<path d="m9 18 6-6-6-6"/>', yy_r: '<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>'
+  };
+  function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ARROWS[k] + '</svg>'; }
+  window.SPGo.datePicker = function (opt) {
+    var weekStart = opt.weekStart === undefined ? 1 : opt.weekStart;
+    var back = opt.yearsBack === undefined ? 1 : opt.yearsBack, ahead = opt.yearsAhead === undefined ? 3 : opt.yearsAhead;
+    var root = document.createElement('div'); root.className = 'sp-dp';
+    root.innerHTML = (opt.label ? '<label class="sp-dp-label"></label>' : '') +
+      '<div class="sp-dp-row"><button class="btn-light sp-dp-icon" type="button" aria-label="Open calendar">📅</button>' +
+      '<select class="sp-dp-day" aria-label="Day"></select><select class="sp-dp-month" aria-label="Month"></select><select class="sp-dp-year" aria-label="Year"></select></div>';
+    if (opt.label) root.querySelector('.sp-dp-label').textContent = opt.label;
+    opt.mount.appendChild(root);
+    var dEl = root.querySelector('.sp-dp-day'), mEl = root.querySelector('.sp-dp-month'), yEl = root.querySelector('.sp-dp-year');
+
+    var now = new Date(), thisYear = now.getFullYear(), html = '';
+    for (var y = thisYear + ahead; y >= thisYear - back; y--) html += '<option value="' + y + '">' + y + '</option>';
+    yEl.innerHTML = html;
+    mEl.innerHTML = MONTHS.map(function (n, i) { return '<option value="' + (i + 1) + '">' + n + '</option>'; }).join('');
+    function fillDays(keep) {
+      var y = parseInt(yEl.value, 10), m = parseInt(mEl.value, 10), n = new Date(y, m, 0).getDate(), h = '';
+      keep = keep || parseInt(dEl.value, 10) || 1;
+      for (var d = 1; d <= n; d++) h += '<option value="' + d + '">' + d + '</option>';
+      dEl.innerHTML = h; dEl.value = String(Math.min(keep, n));
+    }
+    function set(y, m, d) { yEl.value = String(y); mEl.value = String(m); fillDays(d); }
+    mEl.addEventListener('change', function () { fillDays(); });
+    yEl.addEventListener('change', function () { fillDays(); });
+    set(now.getFullYear(), now.getMonth() + 1, now.getDate());
+
+    // calendar pop-up (built once; no onclick attributes on the overlay, so touching it never shrinks it)
+    var pop = document.createElement('div'); pop.className = 'sp-pop';
+    pop.innerHTML = '<div class="sp-cal-card light-box"><button class="sp-pop-x" type="button" aria-label="Close">✕</button>' +
+      '<div class="sp-cal-head"><button class="sp-cal-nav" data-mv="-12" type="button" aria-label="Previous year">' + svg('yy_l') + '</button>' +
+      '<button class="sp-cal-nav" data-mv="-1" type="button" aria-label="Previous month">' + svg('m_l') + '</button><div class="sp-cal-title"></div>' +
+      '<button class="sp-cal-nav" data-mv="1" type="button" aria-label="Next month">' + svg('m_r') + '</button>' +
+      '<button class="sp-cal-nav" data-mv="12" type="button" aria-label="Next year">' + svg('yy_r') + '</button></div>' +
+      '<div class="sp-cal-grid sp-cal-wds"></div><div class="sp-cal-grid sp-cal-days"></div>' +
+      '<div class="sp-cal-foot"><button class="sp-cal-today" type="button">Today</button></div></div>';
+    document.body.appendChild(pop);
+    var calY = 0, calM = 0;
+    function close() { pop.style.display = 'none'; }
+    function render() {
+      pop.querySelector('.sp-cal-title').textContent = MONTHS[calM] + ' ' + calY;
+      var names = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], wd = '';
+      for (var i = 0; i < 7; i++) wd += '<div class="sp-cal-wd">' + names[(i + weekStart) % 7] + '</div>';
+      pop.querySelector('.sp-cal-wds').innerHTML = wd;
+      var lead = (new Date(calY, calM, 1).getDay() - weekStart + 7) % 7, n = new Date(calY, calM + 1, 0).getDate(), t = new Date();
+      var sel = opt.selected ? opt.selected() : null, h = '';
+      for (i = 0; i < lead; i++) h += '<div class="sp-cal-empty"></div>';
+      for (var d = 1; d <= n; d++) {
+        var cls = 'sp-cal-day';
+        if (t.getFullYear() === calY && t.getMonth() === calM && t.getDate() === d) cls += ' today';
+        if (sel && sel.y === calY && sel.m === calM + 1 && sel.d === d) cls += ' sel';
+        h += '<button type="button" class="' + cls + '" data-d="' + d + '">' + d + '</button>';
+      }
+      for (i = lead + n; i < 42; i++) h += '<div class="sp-cal-empty"></div>';   // always 6 rows: the pop-up never changes height
+      pop.querySelector('.sp-cal-days').innerHTML = h;
+    }
+    pop.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t === pop || t.closest('.sp-pop-x')) { close(); return; }
+      var mv = t.closest('.sp-cal-nav');
+      if (mv) { var x = new Date(calY, calM + parseInt(mv.getAttribute('data-mv'), 10), 1); calY = x.getFullYear(); calM = x.getMonth(); render(); return; }
+      if (t.closest('.sp-cal-today')) { var n2 = new Date(); calY = n2.getFullYear(); calM = n2.getMonth(); render(); return; }
+      var dd = t.closest('.sp-cal-day');
+      if (dd) { close(); set(calY, calM + 1, parseInt(dd.getAttribute('data-d'), 10)); if (opt.onPick) opt.onPick(calY, calM + 1, parseInt(dd.getAttribute('data-d'), 10)); }
+    });
+    root.querySelector('.sp-dp-icon').addEventListener('click', function () {
+      var s = opt.selected ? opt.selected() : null, b = s ? new Date(s.y, s.m - 1, 1) : new Date();
+      calY = b.getFullYear(); calM = b.getMonth(); render(); pop.style.display = 'flex';
+    });
+    return {
+      get: function () { return { y: parseInt(yEl.value, 10), m: parseInt(mEl.value, 10), d: parseInt(dEl.value, 10) }; },
+      set: set,
+      close: close
+    };
   };
 })();
