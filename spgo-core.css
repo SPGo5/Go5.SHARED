@@ -809,3 +809,142 @@ body { isolation: isolate; }
 .star-cols.is-ok { background: var(--color-ok-bg); border-radius: 10px; }
 .star-cols.is-ok .star-col, .star-cols.is-ok .star-good, .star-cols.is-ok .star-bad { color: var(--color-ok-text); }
 .star-cols.is-ok .star-col + .star-col { border-left-color: rgba(255,255,255,0.35); }
+
+
+/* ============================================================
+   PRESSABLE BUTTONS — one standard for every app
+   Standard look = GYO number buttons: soft glow + slight pop on hover / press.
+   Put class "sp-btn" on any pressable button (also applied below to .btn-light / .btn-primary / .btn-secondary).
+   Colours: --btn-bg / --btn-fg / --btn-border / --btn-glow (r,g,b) — an app may OVERRIDE them in its own <style>
+   and must mark the override with a comment saying: OVERRIDE of the shared pressable-button rule. Otherwise the shared look applies.
+   Add class "sp-btn--invite" for a button that glows and pops by itself (inviting a choice).
+   ============================================================ */
+:root {
+  --btn-bg:      linear-gradient(145deg, #1b2a8f, #0b1466);   /* standard: dark navy */
+  --btn-fg:      #ffffff;
+  --btn-border:  rgba(0,191,255,0.55);
+  --btn-glow:    0,191,255;                                    /* r,g,b of the glow */
+  --btn-pop:     1.06;                                         /* size on hover / press */
+  --btn-positive-bg:   #ccff00;                                /* "positive" buttons (lime, as the GYO upper tier) */
+  --btn-positive-fg:   #000073;
+  --btn-positive-glow: 204,255,0;
+}
+.sp-btn, .btn-light, .btn-primary, .btn-secondary {
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease, filter 0.25s ease;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.sp-btn {
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  background: var(--btn-bg); color: var(--btn-fg); border: 1.5px solid var(--btn-border); border-radius: var(--btn-radius);
+}
+.sp-btn:disabled, .btn-light:disabled, .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+@media (hover: hover) {
+  .sp-btn:not(:disabled):hover, .btn-light:not(:disabled):hover, .btn-primary:not(:disabled):hover, .btn-secondary:not(:disabled):hover {
+    transform: scale(var(--btn-pop)) translateY(-2px); position: relative; z-index: 5; filter: brightness(1.12);
+    box-shadow: 0 0 12px 4px rgba(var(--btn-glow),0.7), 0 0 28px 8px rgba(var(--btn-glow),0.3);
+  }
+}
+/* pressed = same as hover, so a touch screen shows it too (beats the global button:active rule at the top of this file) */
+.sp-btn:not(:disabled):active, .btn-light:not(:disabled):active, .btn-primary:not(:disabled):active, .btn-secondary:not(:disabled):active {
+  transform: scale(var(--btn-pop)) translateY(-2px) !important; opacity: 1 !important; filter: brightness(1.12);
+  box-shadow: 0 0 12px 4px rgba(var(--btn-glow),0.7), 0 0 28px 8px rgba(var(--btn-glow),0.3);
+}
+/* inviting: glows and breathes without being touched */
+.sp-btn--invite:not(:disabled) { animation: spInvite 2.4s ease-in-out infinite; }
+@keyframes spInvite {
+  0%, 100% { transform: scale(1);                            box-shadow: 0 0 8px 2px rgba(var(--btn-glow),0.55), 0 0 20px 6px rgba(var(--btn-glow),0.22); }
+  50%      { transform: scale(calc(1 + (var(--btn-pop) - 1) * 0.6)); box-shadow: 0 0 14px 5px rgba(var(--btn-glow),0.8),  0 0 32px 10px rgba(var(--btn-glow),0.35); }
+}
+@media (prefers-reduced-motion: reduce) { .sp-btn--invite:not(:disabled) { animation: none; } }
+
+/* ============================================================
+   POP-UP (shared) — dark overlay + light card with an X at the top right
+   <div class="sp-pop"><div class="sp-pop-card light-box"><button class="sp-pop-x">✕</button><div class="sp-pop-title"></div><div class="sp-pop-text"></div></div></div>
+   Show with style.display = 'flex'. Close by the X or by tapping the dark area (add the listener in JS, not onclick).
+   ============================================================ */
+.sp-pop { display: none; position: fixed; inset: 0; z-index: 99997; background: rgba(0,0,30,0.82); align-items: center; justify-content: center; flex-direction: column; padding: 24px; }
+.sp-pop-card { position: relative; border-radius: 14px; width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; padding: 30px 20px 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+.sp-pop-x { position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border: none; background: none; color: var(--color-light-text); font-size: 22px; line-height: 1; cursor: pointer; border-radius: 50%; }
+.sp-pop-title { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(0,0,115,0.6); margin-bottom: 12px; padding-right: 30px; }
+.sp-pop-text { font-family: 'Crimson Pro', serif; font-size: 19px; line-height: 1.6; white-space: pre-wrap; color: var(--color-light-text); }
+
+/* ============================================================
+   DATE PICKER (shared, built by SPGo.datePicker in spgo-extras.js)
+   Layout: [📅 calendar button] [Day] [Month] [Year]; the 📅 opens a monthly calendar pop-up.
+   ============================================================ */
+.sp-dp { width: 100%; max-width: 420px; }
+.sp-dp-label { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.35); display: block; margin-bottom: 8px; }
+.sp-dp-row { display: flex; gap: 10px; width: 100%; margin-bottom: 22px; }
+.sp-dp-row .sp-dp-icon { flex: none; width: 54px; padding: 0; font-size: 24px; border-radius: 10px; }
+.sp-dp-row select { min-width: 0; border-radius: 10px; border: 1px solid rgba(0,191,255,0.3); background: rgba(0,0,0,0.35); color: #ffffff; font-family: 'Crimson Pro', serif; font-size: 18px; padding: 12px 8px; outline: none; }
+.sp-dp-row select option { background: #000073; color: #ffffff; }
+.sp-dp-day { flex: 2; } .sp-dp-month { flex: 4; } .sp-dp-year { flex: 3; }
+.sp-cal-card { position: relative; width: 100%; max-width: 360px; border-radius: 14px; padding: 46px 12px 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+.sp-cal-head { display: flex; align-items: center; gap: 2px; margin-bottom: 10px; }
+.sp-cal-title { flex: 1; text-align: center; font-family: 'Cinzel', serif; font-size: 15px; font-weight: 600; letter-spacing: 0.08em; }
+.sp-cal-nav { width: 34px; height: 36px; border: none; background: none; color: var(--color-light-text); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; }
+.sp-cal-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.sp-cal-wd { font-family: 'Cinzel', serif; font-size: 10px; text-align: center; color: rgba(0,0,115,0.55); padding: 4px 0; }
+.sp-cal-day { aspect-ratio: 1; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--color-light-text); font-family: 'Crimson Pro', serif; font-size: 18px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.sp-cal-empty { aspect-ratio: 1; }
+.sp-cal-foot { display: flex; justify-content: center; margin-top: 12px; }
+.sp-cal-today { padding: 8px 26px; border-radius: 10px; border: 1.5px solid var(--navy); background: none; color: var(--navy); font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; cursor: pointer; }
+.sp-cal-day.today { background: var(--color-today) !important; color: #fff !important; font-weight: 700; }
+.sp-cal-day.sel { border: 2px solid var(--navy); font-weight: 700; }
+
+/* ============================================================
+   HEADER — the part below the "‹ [previous page]" button, same on every screen of every app
+   <div class="sp-header">
+     <div class="sp-header-name">Kami 髪</div>
+     <img class="sp-header-logo" src="…">
+     <div class="sp-header-sub">DS (iii) Ajisai</div>
+   </div>
+   The whole header is 1/5 of the screen height (--hdr-height); the logo takes whatever height is left.
+   Fonts / sizes / colours are variables, set in /Go5.SHARED/header.txt (read by SPGo.config in spgo-extras.js).
+   ============================================================ */
+:root {
+  --hdr-height:      min(20svh, 190px);          /* whole header: 1/5 of the screen (OnePlus 13 ≈ 180px) */
+  --hdr-gap:         6px;
+  --hdr-name-font:   var(--font-han);
+  --hdr-name-size:   22px;
+  --hdr-name-color:  #f5f0e8;
+  --hdr-sub-font:    'Cinzel', serif;
+  --hdr-sub-size:    10px;
+  --hdr-sub-color:   #e0b0ff;
+  --hdr-sub-spacing: 0.2em;
+  --hdr-logo-min:    40px;
+}
+.sp-header { width: 100%; height: var(--hdr-height); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; box-sizing: border-box; overflow: hidden; margin-bottom: 16px; }
+.sp-header-name { flex: none; font-family: var(--hdr-name-font); font-size: var(--hdr-name-size); line-height: 1.25; color: var(--hdr-name-color); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
+.sp-header-sub  { flex: none; font-family: var(--hdr-sub-font); font-size: var(--hdr-sub-size); line-height: 1.5; letter-spacing: var(--hdr-sub-spacing); color: var(--hdr-sub-color); }
+.sp-header-logo {
+  flex: none; width: auto; max-width: 100%; object-fit: contain;
+  height: max(var(--hdr-logo-min), calc(var(--hdr-height) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-size) * 1.5 - var(--hdr-gap) * 2));
+  filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow),0.25));
+}
+
+/* ============================================================
+   FOOTER — same on every screen of every app; filled by SPGo.footer in spgo-extras.js
+   <div class="sp-footer" data-stat="visits_kami"></div>
+   Order: access count of THIS app · divider · system logo (random from footer-logos.txt) · credit · copyright · Last Updated
+   Fonts / sizes / colours: variables set in /Go5.SHARED/footer.txt. Texts: footer.txt. Logos: footer-logos.txt.
+   ============================================================ */
+:root {
+  --ftr-font:        'Cinzel', serif;
+  --ftr-count-size:  11px;
+  --ftr-count-color: rgba(255,255,255,0.55);
+  --ftr-credit-size: 10px;
+  --ftr-credit-color: rgba(255,255,255,0.3);
+  --ftr-copy-size:   9px;
+  --ftr-copy-color:  rgba(255,255,255,0.18);
+  --ftr-logo-height: 44px;
+}
+.sp-footer { width: 100%; max-width: 420px; text-align: center; margin-top: auto; padding: 18px 16px calc(var(--stamp-gap) + env(safe-area-inset-bottom, 0px)); font-family: var(--ftr-font); }
+.sp-footer-count  { font-size: var(--ftr-count-size); letter-spacing: 0.12em; color: var(--ftr-count-color); }
+.sp-footer-divider { height: 1px; background: rgba(255,255,255,0.12); margin: 14px 0; }
+.sp-footer-logo   { height: var(--ftr-logo-height); width: auto; max-width: 70%; object-fit: contain; margin-bottom: 8px; opacity: 0.9; }
+.sp-footer-credit { font-size: var(--ftr-credit-size); letter-spacing: 0.12em; color: var(--ftr-credit-color); margin-bottom: 5px; }
+.sp-footer-copy   { font-size: var(--ftr-copy-size); letter-spacing: 0.1em; color: var(--ftr-copy-color); }
+.screen:has(> .sp-footer:last-child) { padding-bottom: 0; }
+.sp-footer-updated { font-size: 10px; letter-spacing: 0.08em; color: rgba(255,255,255,0.45); margin-top: 6px; }
