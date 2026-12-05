@@ -469,15 +469,17 @@
       var get = function (u) { return cache[u] || (cache[u] = readTxt(u)); };
       return Promise.all(Array.prototype.map.call(els, function (el) {
         return get(el.getAttribute('data-header')).then(function (t) {
-          var v = { name: el.getAttribute('data-name') || '', logo: el.getAttribute('data-logo') || '', sub: el.getAttribute('data-sub') || '' };
+          var v = { name: el.getAttribute('data-name') || '', logo: el.getAttribute('data-logo') || '', sub: el.getAttribute('data-sub') || '', scale: 1 };
           t.split(/\r?\n/).forEach(function (l) {
             l = l.replace(/^﻿/, '').trim();
             if (!l || l.charAt(0) === '#') return;
             var i = l.indexOf('|'); if (i < 0) return;
             var k = l.slice(0, i).trim(), val = l.slice(i + 1).trim();
             if (k === 'name' || k === 'logo' || k === 'sub') v[k] = val;
+            if (k === 'logo-scale') v.scale = parseFloat(val);
           });
           el.innerHTML = '';
+          if (v.scale > 0 && v.scale <= 1.5) { el.style.setProperty('--hdr-logo-scale', String(v.scale)); el.style.overflow = v.scale < 1 ? 'visible' : ''; } else { el.style.removeProperty('--hdr-logo-scale'); el.style.overflow = ''; }
           var n = document.createElement('div'); n.className = 'sp-header-name'; n.textContent = v.name; el.appendChild(n);
           if (v.logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(v.logo); el.appendChild(im); }
           var s = document.createElement('div'); s.className = 'sp-header-sub'; s.textContent = v.sub; el.appendChild(s);
