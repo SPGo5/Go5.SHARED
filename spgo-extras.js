@@ -121,6 +121,32 @@
     loadList().then(function (list) { tryImage(pickOrder(list), 0); });
   };
 
+  // ── 3b. No navy band above the on-screen keyboard ──
+  // When the keyboard opens, some phone browsers show a strip of the page's own background where the fixed picture layer does not reach.
+  // Fix: the same picture + dimming is also painted on the whole page canvas (html/body) whenever the active screen uses the picture background,
+  // so the strip (if the browser makes one) shows the picture, not bright navy.
+  (function () {
+    var last = '';
+    function sync() {
+      var de = document.documentElement, b = document.body;
+      if (!b) return;
+      var act = document.querySelector('.screen.active.sp-has-bg'), bgEl = act && act.querySelector('.sp-page-bg'), dimEl = act && act.querySelector('.sp-page-bg-dim');
+      var img = bgEl ? bgEl.style.backgroundImage : '';
+      var key = act ? (img + '|' + act.id) : '';
+      if (key === last) return;
+      last = key;
+      if (!act || !img) { de.style.background = ''; b.style.background = ''; return; }
+      var dim = dimEl ? getComputedStyle(dimEl).backgroundColor : 'rgba(0,0,40,0.78)';
+      de.style.background = 'linear-gradient(' + dim + ',' + dim + '), ' + img + ' center / cover no-repeat fixed #00004a';
+      b.style.background = 'transparent';
+    }
+    function start() {
+      sync();
+      new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
+
   // ── 4. Header / footer settings from txt files (Go5.SHARED/header.txt, footer.txt) ──
   // Line types ( | separates the parts, # = comment ):
   //   --css-variable | value          sets a CSS variable on the page   (e.g.  --hdr-name-size | 24px)
@@ -346,7 +372,7 @@
   }
 
   // ── 8. Screenshot of the screen on show (top to bottom): no back button, no menu buttons, profile kept; downloaded straight away ──
-  // A page may define  window.spShotPrepare(clone, screenId)  to remove / change things in the copy, and  window.spShotName(screenId)  for the file name.
+  // A page may define  window.spShotOverride(screenId) (own picture for a screen, return true) or  window.spShotPrepare(clone, screenId)  to remove / change things in the copy, and  window.spShotName(screenId)  for the file name.
   var shotBusy = false;
   function loadH2C() {
     return new Promise(function (res) {
@@ -364,6 +390,8 @@
     if (shotBusy) return;
     var src = document.querySelector('.screen.active');
     if (!src) return;
+    // an app may have its own special picture for a screen (GYO: the result card): window.spShotOverride(screenId) returns true when it handled it
+    try { if (typeof window.spShotOverride === 'function' && window.spShotOverride(src.id)) { shotBusy = true; shotBusyUI(true); setTimeout(function () { shotBusy = false; shotBusyUI(false); }, 1200); return; } } catch (e) {}
     shotBusy = true; shotBusyUI(true);
     var wrap = null;
     var done = function (msg) { if (wrap) wrap.remove(); shotBusy = false; shotBusyUI(false); if (msg) alert(msg); };
@@ -379,7 +407,19 @@
       var pc = document.getElementById('profile-corner');
       if (pc && getComputedStyle(pc).display !== 'none') {                       // the profile stays in the picture
         var p = pc.cloneNode(true); p.removeAttribute('id');
-        p.style.cssText = 'position:absolute;top:12px;right:14px;display:flex;flex-direction:column;align-items:center;';
+        p.style.cssText = 'position:absolute;top:12px;right:14px;display:flex;flex-direction:column;align-items:center;z-index:5;';
+        // the copy has no id, so the page's size rules (#profile-corner img ...) no longer reach it: copy the real sizes in
+        var li = pc.querySelector('img'), ci = p.querySelector('img');
+        if (li && ci) {
+          var ls = getComputedStyle(li);
+          ci.style.cssText = 'width:' + ls.width + ';height:' + ls.height + ';max-width:' + ls.width + ';max-height:' + ls.height + ';border-radius:' + ls.borderRadius + ';border:' + ls.border + ';object-fit:' + ls.objectFit + ';filter:' + ls.filter + ';box-shadow:' + ls.boxShadow + ';display:block;';
+        }
+        var lc = pc.querySelector('#profile-corner-code'), cc = p.querySelector('#profile-corner-code');
+        if (lc && cc) {
+          var cs2 = getComputedStyle(lc);
+          cc.removeAttribute('id');
+          cc.style.cssText = 'font-family:' + cs2.fontFamily + ';font-size:' + cs2.fontSize + ';letter-spacing:' + cs2.letterSpacing + ';color:' + cs2.color + ';margin-top:3px;max-width:50px;text-align:center;overflow:hidden;white-space:nowrap;';
+        }
         clone.appendChild(p);
       }
       try { if (typeof window.spShotPrepare === 'function') window.spShotPrepare(clone, src.id); } catch (e) {}
@@ -396,7 +436,8 @@
           }
         }
       }
-      clone.querySelectorAll('*').forEach(function (e) { e.style.animation = 'none'; e.style.transition = 'none'; });
+      // the picture tool cannot blur a box-shadow (it paints a hard grey rectangle instead), so box-shadows are dropped in the photo; text glows are kept
+      clone.querySelectorAll('*').forEach(function (e) { e.style.animation = 'none'; e.style.transition = 'none'; if (getComputedStyle(e).boxShadow !== 'none') e.style.boxShadow = 'none'; });
       wrap.appendChild(clone); document.body.appendChild(wrap);
       var t = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
       var base = (typeof window.spShotName === 'function' && window.spShotName(src.id)) ||
