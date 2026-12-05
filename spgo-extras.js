@@ -4,7 +4,7 @@
    1. Floating "more below" arrow   (automatic on every page that is longer than the screen)
    2. Installed app: back to the splash / login every time the app is reopened
    3. SPGo.splash(): random splash image from a txt file (+ dimmed copy behind inner screens)
-   4. SPGo.config(): header.txt / footer.txt -> CSS variables, fonts, footer texts   5. SPGo.footer(): shared footer   6. SPGo.datePicker(): [📅] [D] [M] [Y]   7. Exit button (✕ in a circle) on every page
+   4. SPGo.config(): header.txt / footer.txt -> CSS variables, fonts, footer texts   5. SPGo.footer(): shared footer   6. SPGo.datePicker(): [📅] [D] [M] [Y]   7. Right-hand menu: exit / profile / screenshot, full-screen button   8. SPGo.screenshot()   9. SPGo.header()
    ============================================================ */
 (function () {
   'use strict';
@@ -160,10 +160,15 @@
 
   // ── 5. Footer: every  <div class="sp-footer" data-stat="visits_kami">  is filled in ──
   var countP = null;
-  function visitCount(stat) {
+  // data-count="read": the page already counts its own visit, the footer only reads the number. Otherwise the footer counts the visit.
+  function visitCount(stat, mode) {
     if (!countP) countP = new Promise(function (res) {
       if (!stat || typeof window.gasJsonp !== 'function') { res(null); return; }
-      window.gasJsonp('action=ping&stat=' + encodeURIComponent(stat), function (d) { res(d && d.count !== undefined ? d.count : null); }, function () { res(null); }, 15000);
+      if (mode === 'read') {
+        window.gasJsonp('action=stats&stat=' + encodeURIComponent(stat), function (d) { res(d && d.value !== undefined ? d.value : null); }, function () { res(null); }, 15000);
+      } else {
+        window.gasJsonp('action=ping&stat=' + encodeURIComponent(stat), function (d) { res(d && d.count !== undefined ? d.count : null); }, function () { res(null); }, 15000);
+      }
     });
     return countP;
   }
@@ -195,7 +200,7 @@
         add('sp-footer-credit', credit);
         add('sp-footer-copy', copy);
         if (upd) add('sp-footer-updated', upd);
-        (function (el, s) { visitCount(s).then(function (n) { if (n !== null) el.textContent = label + ': ' + Number(n).toLocaleString(); }); })(cnt, stat);
+        (function (el, s, mode) { visitCount(s, mode).then(function (n) { if (n !== null) el.textContent = label + ': ' + Number(n).toLocaleString(); }); })(cnt, stat, f.getAttribute('data-count') || '');
       }
     });
   };
@@ -285,17 +290,45 @@
     };
   };
 
-  // ── 7. Exit button: ✕ in a circle (look: .sp-exit). Installed app: closes the window. Browser tab: scripts are not allowed to close a tab
-  //      the user opened themselves, so after trying we leave full screen and go to a blank page (the user can then swipe the tab away). ──
+
+  // ── 7. Right-hand menu: ✕ exit (red), profile, 📷 screenshot — equal gaps — and the full-screen toggle (browser only) ──
+  var GAP = 14;
   function doExit() {
     try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
-    try { window.close(); } catch (e) {}
-    setTimeout(function () { location.replace('about:blank'); }, 300);
+    try { window.close(); } catch (e) {}                                   // installed app: closes the window -> phone home screen
+    setTimeout(function () {
+      if (/Android/i.test(navigator.userAgent)) {                           // Android browser: ask the phone to show its home screen
+        try { location.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;end'; } catch (e) {}
+      }
+      setTimeout(function () { if (document.visibilityState === 'visible') location.replace('about:blank'); }, 1200);   // last resort: a web page cannot close a browser
+    }, 300);
   }
-  function initExit() {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'sp-exit'; b.setAttribute('aria-label', 'Exit the app');
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+  var ICON_CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+  var ICON_FS_ON  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+  var ICON_FS_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+  var exitB, camB, fsB;
+  function fsOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function fsOK() { return !isApp() && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); }
+  function fsToggle() {
+    var d = document, e = d.documentElement;
+    try { var p = fsOn() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (p && p.catch) p.catch(function () {}); } catch (x) {}
+  }
+  function fsIcon() { if (!fsB) return; fsB.style.display = fsOK() ? 'flex' : 'none'; fsB.innerHTML = fsOn() ? ICON_FS_ON : ICON_FS_OFF; }
+  // exit sits above the profile picture, the camera below it; all three are centred on the same line
+  function placeRail() {
+    var pc = document.getElementById('profile-corner'), vis = pc && getComputedStyle(pc).display !== 'none';
+    if (!vis) { exitB.style.right = '22px'; camB.style.display = 'none'; return; }
+    var r = pc.getBoundingClientRect(), img = pc.querySelector('img'), ir = img ? img.getBoundingClientRect() : r;
+    var cx = ir.left + ir.width / 2, right = Math.round(window.innerWidth - cx - 17);
+    exitB.style.right = right + 'px'; camB.style.right = right + 'px';
+    exitB.style.top = Math.max(6, Math.round(r.top - GAP - 34)) + 'px';
+    camB.style.top = Math.round(r.bottom + GAP) + 'px'; camB.style.display = 'flex';
+  }
+  function initRail() {
+    exitB = document.createElement('button'); exitB.type = 'button'; exitB.className = 'sp-exit'; exitB.setAttribute('aria-label', 'Exit the app');
+    exitB.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+    camB = document.createElement('button'); camB.type = 'button'; camB.className = 'sp-cam'; camB.setAttribute('aria-label', 'Save screenshot'); camB.innerHTML = ICON_CAM;
+    fsB = document.createElement('button'); fsB.type = 'button'; fsB.className = 'sp-fs'; fsB.setAttribute('aria-label', 'Full screen');
     var pop = document.createElement('div'); pop.className = 'sp-pop'; pop.style.zIndex = '99999';
     pop.innerHTML = '<div class="sp-pop-card light-box" style="max-width:320px"><div class="sp-exit-text">Close the app?</div>' +
       '<div class="sp-exit-btns"><button type="button" class="btn-light" data-act="no">Stay</button><button type="button" class="btn-light" data-act="yes">Exit</button></div></div>';
@@ -304,8 +337,110 @@
       if (e.target === pop || (a && a.getAttribute('data-act') === 'no')) pop.style.display = 'none';
       else if (a && a.getAttribute('data-act') === 'yes') doExit();
     });
-    b.addEventListener('click', function () { pop.style.display = 'flex'; });
-    document.body.appendChild(b); document.body.appendChild(pop);
+    exitB.addEventListener('click', function () { pop.style.display = 'flex'; });
+    camB.addEventListener('click', function () { window.SPGo.screenshot(); });
+    fsB.addEventListener('click', fsToggle);
+    document.body.appendChild(exitB); document.body.appendChild(camB); document.body.appendChild(fsB); document.body.appendChild(pop);
+    document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
+    fsIcon(); placeRail(); setInterval(placeRail, 400); window.addEventListener('resize', placeRail);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initExit); else initExit();
+
+  // ── 8. Screenshot of the screen on show (top to bottom): no back button, no menu buttons, profile kept; downloaded straight away ──
+  // A page may define  window.spShotPrepare(clone, screenId)  to remove / change things in the copy, and  window.spShotName(screenId)  for the file name.
+  var shotBusy = false;
+  function loadH2C() {
+    return new Promise(function (res) {
+      if (typeof window.html2canvas === 'function') { res(true); return; }
+      var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      s.onload = function () { res(true); }; s.onerror = function () { res(false); }; document.head.appendChild(s);
+    });
+  }
+  function shotBusyUI(on) {
+    var b = document.getElementById('sp-busy-shot');
+    if (!b) { b = document.createElement('div'); b.id = 'sp-busy-shot'; b.className = 'sp-busy'; b.innerHTML = '<div class="sp-busy-text">Saving</div>'; document.body.appendChild(b); }
+    b.classList.toggle('show', !!on);
+  }
+  window.SPGo.screenshot = function () {
+    if (shotBusy) return;
+    var src = document.querySelector('.screen.active');
+    if (!src) return;
+    shotBusy = true; shotBusyUI(true);
+    var wrap = null;
+    var done = function (msg) { if (wrap) wrap.remove(); shotBusy = false; shotBusyUI(false); if (msg) alert(msg); };
+    loadH2C().then(function (ok) {
+      if (!ok) { done('The screenshot tool could not be loaded. Please check your connection and try again.'); return; }
+      wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + src.offsetWidth + 'px;';
+      var clone = src.cloneNode(true);
+      clone.classList.add('active');
+      clone.style.cssText = 'display:flex;animation:none;position:relative;overflow:hidden;isolation:isolate;min-height:0;';
+      clone.querySelectorAll('.back-btn, .sp-more, [data-nocap]').forEach(function (e) { e.remove(); });
+      clone.querySelectorAll('.sp-page-bg, .sp-page-bg-dim, .sp-splash-bg').forEach(function (e) { e.style.position = 'absolute'; e.style.inset = '0'; });
+      var pc = document.getElementById('profile-corner');
+      if (pc && getComputedStyle(pc).display !== 'none') {                       // the profile stays in the picture
+        var p = pc.cloneNode(true); p.removeAttribute('id');
+        p.style.cssText = 'position:absolute;top:12px;right:14px;display:flex;flex-direction:column;align-items:center;';
+        clone.appendChild(p);
+      }
+      try { if (typeof window.spShotPrepare === 'function') window.spShotPrepare(clone, src.id); } catch (e) {}
+      // the picture tool draws diagonal gradients badly: pressable buttons are photographed with a flat colour (the average of the gradient)
+      var live = src.querySelectorAll('.sp-btn'), copy = clone.querySelectorAll('.sp-btn');
+      for (var bi = 0; bi < live.length && bi < copy.length; bi++) {
+        copy[bi].style.boxShadow = 'none';                                        // glows / bevels are also drawn badly by the picture tool
+        var cs = getComputedStyle(live[bi]), bgi = cs.backgroundImage;
+        if (bgi && bgi.indexOf('gradient') !== -1) {
+          var cols = bgi.match(/rgba?\([^)]+\)/g) || [];
+          if (cols.length) {
+            var n = cols.map(function (c) { return c.match(/[\d.]+/g).map(Number); }), avg = [0, 1, 2].map(function (k) { return Math.round(n.reduce(function (a, c) { return a + c[k]; }, 0) / n.length); });
+            copy[bi].style.backgroundImage = 'none'; copy[bi].style.backgroundColor = 'rgb(' + avg.join(',') + ')';
+          }
+        }
+      }
+      clone.querySelectorAll('*').forEach(function (e) { e.style.animation = 'none'; e.style.transition = 'none'; });
+      wrap.appendChild(clone); document.body.appendChild(wrap);
+      var t = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+      var base = (typeof window.spShotName === 'function' && window.spShotName(src.id)) ||
+                 ((document.title || 'SPGo').replace(/[^\w一-鿿]+/g, '-').replace(/^-+|-+$/g, '') + '-' + (src.getAttribute('data-screen-name') || 'screen').replace(/[^\w]+/g, '-'));
+      var name = base + '-' + t.getFullYear() + p2(t.getMonth() + 1) + p2(t.getDate()) + '-' + p2(t.getHours()) + p2(t.getMinutes()) + '.png';
+      window.html2canvas(clone, { scale: 2, useCORS: true, backgroundColor: '#00004a', logging: false }).then(function (canvas) {
+        canvas.toBlob(function (blob) {
+          if (!blob) { done('The picture could not be created. Please try again.'); return; }
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = name;                 // straight into the Downloads folder
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+          done();
+        }, 'image/png');
+      }).catch(function () { done('The picture could not be created. Please try again.'); });
+    });
+  };
+
+  // ── 9. Standard header filled from the app's own txt:  <div class="sp-header" data-header="app-header.txt" data-name=".." data-logo=".." data-sub=".."> ──
+  // app-header.txt lines:  name | …    logo | https://…png    sub | …      (data-* attributes are the fallback if the txt is missing)
+  window.SPGo.header = function () {
+    var els = document.querySelectorAll('.sp-header[data-header]');
+    if (!els.length) return Promise.resolve();
+    return window.SPGo.config().then(function () {
+      var cache = {};
+      var get = function (u) { return cache[u] || (cache[u] = readTxt(u)); };
+      return Promise.all(Array.prototype.map.call(els, function (el) {
+        return get(el.getAttribute('data-header')).then(function (t) {
+          var v = { name: el.getAttribute('data-name') || '', logo: el.getAttribute('data-logo') || '', sub: el.getAttribute('data-sub') || '' };
+          t.split(/\r?\n/).forEach(function (l) {
+            l = l.replace(/^﻿/, '').trim();
+            if (!l || l.charAt(0) === '#') return;
+            var i = l.indexOf('|'); if (i < 0) return;
+            var k = l.slice(0, i).trim(), val = l.slice(i + 1).trim();
+            if (k === 'name' || k === 'logo' || k === 'sub') v[k] = val;
+          });
+          el.innerHTML = '';
+          var n = document.createElement('div'); n.className = 'sp-header-name'; n.textContent = v.name; el.appendChild(n);
+          if (v.logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(v.logo); el.appendChild(im); }
+          var s = document.createElement('div'); s.className = 'sp-header-sub'; s.textContent = v.sub; el.appendChild(s);
+        });
+      }));
+    });
+  };
+  function initAll() { initRail(); window.SPGo.header(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 })();
