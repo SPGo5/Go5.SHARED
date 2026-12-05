@@ -8,7 +8,7 @@ button:active, a.card:active, [onclick]:active {
 /* Profile pic top-right */
 #profile-corner {
   position: fixed;
-  top: 12px;
+  top: 58px;            /* the right-hand menu: exit (top), profile, screenshot camera — equal gaps (see .sp-exit / .sp-cam) */
   right: 14px;
   z-index: 9999;
   display: none;
@@ -832,7 +832,6 @@ body { isolation: isolate; }
 .sp-btn, .btn-light, .btn-primary, .btn-secondary {
   transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease, filter 0.25s ease;
   box-shadow: 0 4px 6px rgba(0,0,0,0.3), 0 0 9px 1px rgba(var(--btn-glow),0.28), inset 0 1px 0 rgba(255,255,255,0.25);   /* soft idle glow */
-  color-scheme: light;   /* stops phone browsers' "force dark mode" from re-colouring the button */
 }
 .sp-btn {
   -webkit-appearance: none; appearance: none; cursor: pointer;
@@ -950,11 +949,18 @@ body { isolation: isolate; }
 .sp-footer-updated { font-size: 10px; letter-spacing: 0.08em; color: rgba(255,255,255,0.45); margin-top: 6px; }
 
 /* ============================================================
-   EXIT BUTTON (automatic on every page, added by spgo-extras.js): ✕ in a circle, top of the screen.
-   Closes the app / the tab. Look: change here.
+   RIGHT-HAND MENU (automatic on every page, built by spgo-extras.js), top to bottom with equal gaps:
+     ✕ Exit (red)  ·  profile picture (#profile-corner)  ·  📷 Screenshot (camera)
+   plus, bottom-left, the full-screen toggle (.sp-fs, browser only). Positions are worked out by spgo-extras.js (placeRail).
    ============================================================ */
-.sp-exit { position: fixed; top: 14px; right: 72px; z-index: 9991; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,40,0.6) !important; color: rgba(255,255,255,0.85) !important; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-appearance: none; appearance: none; padding: 0; color-scheme: light; }
-.sp-exit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+:root { color-scheme: light dark; }   /* tells phone browsers this page already looks right: stops "night mode / force dark" from re-colouring light buttons */
+.sp-exit, .sp-cam, .sp-fs { position: fixed; z-index: 9991; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-appearance: none; appearance: none; padding: 0; }
+.sp-exit, .sp-cam { width: 34px; height: 34px; border-radius: 50%; }
+.sp-exit { top: 10px; right: 22px; border: 1.5px solid rgba(255,255,255,0.7); background: #d62828 !important; color: #ffffff !important; box-shadow: 0 0 10px rgba(255,60,60,0.55); }
+.sp-cam  { top: 150px; right: 22px; display: none; border: 1.5px solid rgba(0,191,255,0.7); background: rgba(0,0,60,0.75) !important; color: #00BFFF !important; box-shadow: 0 0 10px rgba(0,191,255,0.35); }
+.sp-fs   { left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,40,0.55) !important; color: rgba(255,255,255,0.75) !important; display: none; }
+.sp-exit svg, .sp-cam svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sp-fs svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .sp-exit-text { font-family: 'Crimson Pro', serif; font-size: 18px; line-height: 1.5; color: var(--color-light-text); text-align: center; margin-bottom: 18px; }
 .sp-exit-btns { display: flex; gap: 10px; }
 .sp-exit-btns button { flex: 1; padding: 12px 8px; font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.08em; border-radius: 10px; cursor: pointer; }
