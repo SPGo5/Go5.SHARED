@@ -919,7 +919,7 @@ body { isolation: isolate; }
 .sp-header-sub  { flex: none; font-family: var(--hdr-sub-font); font-size: var(--hdr-sub-size); line-height: 1.5; letter-spacing: var(--hdr-sub-spacing); color: var(--hdr-sub-color); }
 .sp-header-logo {
   flex: none; width: auto; max-width: 100%; object-fit: contain;
-  height: max(var(--hdr-logo-min), calc(var(--hdr-height) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-size) * 1.5 - var(--hdr-gap) * 2));
+  height: calc(max(var(--hdr-logo-min), calc(var(--hdr-height) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-size) * 1.5 - var(--hdr-gap) * 2)) * var(--hdr-logo-scale, 1));   /* --hdr-logo-scale: set per app by  logo-scale | 0.67  in app-header.txt */
   filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow),0.25));
 }
 
