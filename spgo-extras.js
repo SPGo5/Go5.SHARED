@@ -343,6 +343,9 @@
   // exit sits above the profile picture, the camera below it; all three are centred on the same line
   function placeRail() {
     var pc = document.getElementById('profile-corner'), vis = pc && getComputedStyle(pc).display !== 'none';
+    if (!vis && document.body && document.body.hasAttribute('data-rail-solo')) {    // page without a profile (public page, e.g. Structure): exit on top, camera right below it
+      exitB.style.right = '15px'; camB.style.right = '15px'; exitB.style.top = '10px'; camB.style.top = (10 + 34 + GAP) + 'px'; camB.style.display = 'flex'; return;
+    }
     if (!vis) { exitB.style.right = '22px'; camB.style.display = 'none'; return; }
     var r = pc.getBoundingClientRect(), img = pc.querySelector('img'), ir = img ? img.getBoundingClientRect() : r;
     var cx = ir.left + ir.width / 2, right = Math.round(window.innerWidth - cx - 17);
