@@ -863,7 +863,10 @@ body { isolation: isolate; }
    ============================================================ */
 .sp-pop { display: none; position: fixed; inset: 0; z-index: 99997; background: rgba(0,0,30,0.82); align-items: center; justify-content: center; flex-direction: column; padding: 24px; }
 .sp-pop-card { position: relative; border-radius: 14px; width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; padding: 30px 20px 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
-.sp-pop-x { position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border: none; background: none; color: var(--color-light-text); font-size: 22px; line-height: 1; cursor: pointer; border-radius: 50%; }
+.sp-pop-x, .ks-pop-x { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid rgba(255,255,255,0.7); background: #111111 !important; color: #ffffff !important; font-size: 18px; line-height: 1; cursor: pointer; border-radius: 50%; }
+/* POP-UP CLOSE BUTTON RULE: every pop-up that has a close button uses THIS one — black circle, white ✕, never red, never coloured. A pop-up that closes by tapping outside
+   may drop the button, but then must say so in a note ("Tap outside to close"). */
 .sp-pop-title { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(0,0,115,0.6); margin-bottom: 12px; padding-right: 30px; }
 .sp-pop-text { font-family: 'Crimson Pro', serif; font-size: 19px; line-height: 1.6; white-space: pre-wrap; color: var(--color-light-text); }
 
@@ -905,6 +908,7 @@ body { isolation: isolate; }
 :root {
   --hdr-height:      min(20svh, 190px);          /* whole header: 1/5 of the screen (OnePlus 13 ≈ 180px) */
   --hdr-gap:         6px;
+  --hdr-pad-top:     14px;                       /* standard space between the top edge of the screen / the section above and the app name */
   --hdr-name-font:   var(--font-han);
   --hdr-name-size:   22px;
   --hdr-name-color:  #f5f0e8;
@@ -914,12 +918,19 @@ body { isolation: isolate; }
   --hdr-sub-spacing: 0.2em;
   --hdr-logo-min:    40px;
 }
-.sp-header { width: 100%; height: var(--hdr-height); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; box-sizing: border-box; overflow: hidden; margin-bottom: 16px; }
+.sp-header { --hdr-sub-h: calc(var(--hdr-sub-size) * 1.5);
+  --hdr-logo-h: calc(max(var(--hdr-logo-min), calc(var(--hdr-height) - var(--hdr-pad-top) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-size) * 1.5 - var(--hdr-gap) * 2)) * var(--hdr-logo-scale, 1));   /* --hdr-logo-scale: set per app by  logo-scale | 0.5  in app-header.txt */
+  width: 100%; height: var(--hdr-height); padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; box-sizing: border-box; overflow: hidden; margin-bottom: 16px; }
+.sp-header--nosub { --hdr-sub-h: 0px; }          /* added automatically when the app has no section line */
+/* AUTO SPACING for a scaled logo (logo-scale below 1): the header shrinks so the free space around the logo is 1/3 of what a fixed-height header would leave
+   (never less than --hdr-gap). Logo scale 1 = the normal fixed-height header above, nothing changes. Glow is allowed to spill past the edges. */
+.sp-header--scaled { height: auto; justify-content: flex-start; overflow: visible;
+  gap: max(var(--hdr-gap), calc((var(--hdr-height) - var(--hdr-pad-top) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-h) - var(--hdr-logo-h)) / 6)); }
 .sp-header-name { flex: none; font-family: var(--hdr-name-font); font-size: var(--hdr-name-size); line-height: 1.25; color: var(--hdr-name-color); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
 .sp-header-sub  { flex: none; font-family: var(--hdr-sub-font); font-size: var(--hdr-sub-size); line-height: 1.5; letter-spacing: var(--hdr-sub-spacing); color: var(--hdr-sub-color); }
 .sp-header-logo {
   flex: none; width: auto; max-width: 100%; object-fit: contain;
-  height: calc(max(var(--hdr-logo-min), calc(var(--hdr-height) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-size) * 1.5 - var(--hdr-gap) * 2)) * var(--hdr-logo-scale, 1));   /* --hdr-logo-scale: set per app by  logo-scale | 0.67  in app-header.txt */
+  height: var(--hdr-logo-h);
   filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow),0.25));
 }
 
@@ -949,6 +960,13 @@ body { isolation: isolate; }
 .sp-footer-updated { font-size: 10px; letter-spacing: 0.08em; color: rgba(255,255,255,0.45); margin-top: 6px; }
 
 /* ============================================================
+   BUTTON COLOUR RULE (all apps)
+   RED is reserved for ONE button: the ✕ Exit (.sp-exit, top right, floating) = "close the whole site".
+   Every other button — close ✕ on pop-ups, back, clear, camera, full-screen, scroll arrow — is NEVER red: use the dull black / white look
+   (black #111 with a white ✕ / white outline) or the normal .sp-btn look. Warnings in text may be red; buttons may not.
+   ============================================================ */
+
+/* ============================================================
    RIGHT-HAND MENU (automatic on every page, built by spgo-extras.js), top to bottom with equal gaps:
      ✕ Exit (red)  ·  profile picture (#profile-corner)  ·  📷 Screenshot (camera)
    plus, bottom-left, the full-screen toggle (.sp-fs, browser only). Positions are worked out by spgo-extras.js (placeRail).
@@ -969,7 +987,6 @@ body { isolation: isolate; }
    Put class "sp-oracle-card" next to "light-box" on the pop-up card.  Chinese lines keep the Chinese font (class "han" on the paragraph).
    The card turns dark navy so the cyan letters stay readable.  Add the font once in <head>: family=Corinthia */
 .sp-oracle-card.light-box { background: var(--navy-dark) !important; color: #00E5FF !important; border: 1px solid rgba(0,229,255,0.35); }
-.sp-oracle-card .sp-pop-x, .sp-oracle-card .ks-pop-x { color: #00E5FF; }
 .sp-oracle-card .sp-pop-title, .sp-oracle-card .ks-pop-title, .sp-oracle-card .ks-pop-sub, .sp-oracle-card .km-pop-sub { color: rgba(0,229,255,0.6); }
 .sp-oracle-card .sp-pop-text, .sp-oracle-card .ks-pop-text { font-family: var(--font-oracle), 'Crimson Pro', serif; font-size: 28px; line-height: 1.4; color: #00E5FF; }
 .sp-oracle-card .ks-pop-text.han { font-family: var(--font-han); font-size: 21px; line-height: 1.6; color: #00E5FF; }
