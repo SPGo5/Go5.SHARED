@@ -16,6 +16,8 @@
 --hdr-height | min(20svh, 190px)
 # Smallest height the logo may shrink to (very short screens)
 --hdr-logo-min | 40px
+# Space between the top edge of the screen (or the ‹ back row) and the app name. Applies to every app.
+--hdr-pad-top | 14px
 # ── App name (e.g. Kami 髪) ──
 --hdr-name-size | 22px
 --hdr-name-color | #f5f0e8
