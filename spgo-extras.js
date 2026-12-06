@@ -479,7 +479,10 @@
             if (k === 'logo-scale') v.scale = parseFloat(val);
           });
           el.innerHTML = '';
-          if (v.scale > 0 && v.scale <= 1.5) { el.style.setProperty('--hdr-logo-scale', String(v.scale)); el.style.overflow = v.scale < 1 ? 'visible' : ''; } else { el.style.removeProperty('--hdr-logo-scale'); el.style.overflow = ''; }
+          var okScale = v.scale > 0 && v.scale <= 1.5;
+          if (okScale) el.style.setProperty('--hdr-logo-scale', String(v.scale)); else el.style.removeProperty('--hdr-logo-scale');
+          el.classList.toggle('sp-header--scaled', okScale && v.scale < 1);
+          el.classList.toggle('sp-header--nosub', !v.sub);
           var n = document.createElement('div'); n.className = 'sp-header-name'; n.textContent = v.name; el.appendChild(n);
           if (v.logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(v.logo); el.appendChild(im); }
           var s = document.createElement('div'); s.className = 'sp-header-sub'; s.textContent = v.sub; el.appendChild(s);
