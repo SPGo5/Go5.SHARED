@@ -950,7 +950,7 @@ body { isolation: isolate; }
   --ftr-copy-color:  rgba(255,255,255,0.18);
   --ftr-logo-height: 44px;
 }
-.sp-footer { width: 100%; max-width: 420px; text-align: center; margin-top: auto; padding: 18px 16px calc(var(--stamp-gap) + env(safe-area-inset-bottom, 0px)); font-family: var(--ftr-font); }
+.sp-footer { width: 100%; max-width: 420px; text-align: center; margin: auto auto 0; /* centred even when the page is wider than 420px */ padding: 18px 16px calc(var(--stamp-gap) + env(safe-area-inset-bottom, 0px)); font-family: var(--ftr-font); }
 .sp-footer-count  { font-size: var(--ftr-count-size); letter-spacing: 0.12em; color: var(--ftr-count-color); }
 .sp-footer-divider { height: 1px; background: rgba(255,255,255,0.12); margin: 14px 0; }
 .sp-footer-logo   { height: var(--ftr-logo-height); width: auto; max-width: 70%; object-fit: contain; margin-bottom: 8px; opacity: 0.9; }
