@@ -78,7 +78,10 @@
       return arr;
     }
     function tryImage(order, idx) {
-      if (idx >= order.length) return;                                   // none could load: the plain dark background stays
+      if (idx >= order.length) {                                         // no image in the txt (or none could load): a solid colour background (#00004a, set in spgo-core.css) instead
+        var solid = document.getElementById(opt.splash); if (solid) solid.classList.add('sp-ready');
+        return;
+      }
       var u = clean(order[idx]), img = new Image();
       img.onload = function () {
         url = u; size = { w: img.naturalWidth, h: img.naturalHeight };
@@ -486,10 +489,67 @@
           var n = document.createElement('div'); n.className = 'sp-header-name'; n.textContent = v.name; el.appendChild(n);
           if (v.logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(v.logo); el.appendChild(im); }
           var s = document.createElement('div'); s.className = 'sp-header-sub'; s.textContent = v.sub; el.appendChild(s);
+          watchGlow(el);
         });
       }));
     });
   };
+  // ── 10. Header glow guard (automatic) ──
+  // The logo glow (drop-shadow in .sp-header-logo) is a fixed shared spec. This guard measures it on every screen and gives it room:
+  //  • BELOW: the free space under the logo (section line + gap + header margin) must be >= the glow radius, else the header margin-bottom grows.
+  //  • ABOVE: if a clipping ancestor would cut the top of the glow, the header's top padding grows (the logo shrinks, but never by more than 20%).
+  //  • SIDES: only reported (console.warn) — the glow spec is never changed.
+  function glowExtent(lg) {
+    var f = getComputedStyle(lg).filter || '', re = /(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px/g, m, r = 0;
+    while ((m = re.exec(f))) r = Math.max(r, Math.abs(+m[1]) + Math.abs(+m[2]) + (+m[3]));
+    return r;
+  }
+  // Layout position in the page (offset chain): NOT affected by the screen's slide/fade animation, unlike getBoundingClientRect
+  function pbox(e) {
+    var t = 0, l = 0, n = e;
+    while (n) { t += n.offsetTop || 0; l += n.offsetLeft || 0; n = n.offsetParent; }
+    return { top: t, left: l, right: l + e.offsetWidth, bottom: t + e.offsetHeight, height: e.offsetHeight };
+  }
+  function fitGlow(el) {
+    var lg = el.querySelector('.sp-header-logo');
+    if (!lg || !lg.complete || !el.offsetParent) return;
+    el.style.removeProperty('--hdr-pad-top'); el.style.marginBottom = '';
+    var R = glowExtent(lg); if (!R) return;
+    var cs = getComputedStyle(el), baseMb = parseFloat(cs.marginBottom) || 0, basePad = parseFloat(cs.paddingTop) || 0;
+    var lr = pbox(lg), hr = pbox(el);
+    var below = (hr.bottom - lr.bottom) + baseMb;
+    if (below < R) el.style.marginBottom = (baseMb + Math.ceil(R - below)) + 'px';
+    var dTop = 0, dSide = 0;
+    for (var a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      var c = getComputedStyle(a);
+      if (c.overflowX === 'visible' && c.overflowY === 'visible') continue;
+      var ar = (a === document.body) ? { top: 0, left: 0, right: document.documentElement.clientWidth } : pbox(a);
+      if (c.overflowY !== 'visible') dTop = Math.max(dTop, ar.top - (lr.top - R));
+      if (c.overflowX !== 'visible') dSide = Math.max(dSide, ar.left - (lr.left - R), (lr.right + R) - ar.right);
+    }
+    if (dTop > 0) {
+      var allow = Math.floor(lr.height * 0.2), add = Math.min(Math.ceil(dTop), allow);
+      el.style.setProperty('--hdr-pad-top', (basePad + add) + 'px');
+      if (dTop > allow) console.warn('[SPGo] logo glow still cut at the top by ' + Math.ceil(dTop - allow) + 'px (logo already reduced by 20%)');
+    }
+    if (dSide > 0) console.warn('[SPGo] logo glow is cut at the side by ' + Math.ceil(dSide) + 'px');
+  }
+  function watchGlow(el) {
+    var key = '', run = function (force) {
+      var k = el.clientWidth + 'x' + window.innerHeight + 'x' + (el.offsetParent ? 1 : 0);
+      if (!force && k === key) return; key = k; fitGlow(el);
+    };
+    var im = el.querySelector('.sp-header-logo');
+    if (im) { im.addEventListener('load', function () { run(true); }); if (im.complete) run(true); }
+    if (window.ResizeObserver) new ResizeObserver(function () { run(false); }).observe(el);
+    if (!window.__spgoGlowMO && window.MutationObserver) {      // a screen becoming active (class change) = re-measure every visible header
+      window.__spgoGlowMO = true; var tm = 0;
+      new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(window.SPGo.fitHeaderGlow, 60); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+    window.addEventListener('resize', function () { run(false); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { run(true); });
+  }
+  window.SPGo.fitHeaderGlow = function () { Array.prototype.forEach.call(document.querySelectorAll('.sp-header'), fitGlow); };
   function initAll() { initRail(); window.SPGo.header(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 })();
