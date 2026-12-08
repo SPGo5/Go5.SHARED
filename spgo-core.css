@@ -793,6 +793,10 @@ body { isolation: isolate; }
   text-align: right;
 }
 
+/* ── Note under / above buttons and lists (shared): ONE style for every small explanatory note ──
+   Use  <p class="sp-note">…</p>.  An app may only change the colour through  --note-color  (never font / size). */
+.sp-note { font-family: 'Crimson Pro', serif; font-size: 14px; line-height: 1.5; letter-spacing: 0.02em; font-style: normal; font-weight: 400; text-align: center; color: var(--note-color, var(--text-mid)); }
+
 /* Result source caption — never italic */
 #kw-result-source { font-style: normal; }
 
