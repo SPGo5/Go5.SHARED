@@ -797,6 +797,12 @@ body { isolation: isolate; }
    Use  <p class="sp-note">…</p>.  An app may only change the colour through  --note-color  (never font / size). */
 .sp-note { font-family: 'Crimson Pro', serif; font-size: 14px; line-height: 1.5; letter-spacing: 0.02em; font-style: normal; font-weight: 400; text-align: center; color: var(--note-color, var(--text-mid)); }
 
+/* ── Section title + "more below" hint (shared): the title of a section that is opened by scrolling / continuing down ──
+   <div class="sp-section-title">…</div><svg class="sp-chevrons" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg> */
+.sp-section-title { font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.08em; line-height: 1.5; color: #ffffff; text-align: center; max-width: 340px; margin: 0 auto 4px; text-wrap: balance; }
+.sp-chevrons { width: 26px; height: 26px; display: block; margin: 0 auto 12px; fill: none; stroke: var(--chev-color, rgba(0,191,255,0.9)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; animation: spChev 1.8s ease-in-out infinite; }
+@keyframes spChev { 0%, 100% { transform: translateY(0); opacity: 0.55; } 50% { transform: translateY(4px); opacity: 1; } }
+
 /* Result source caption — never italic */
 #kw-result-source { font-style: normal; }
 
@@ -924,7 +930,7 @@ body { isolation: isolate; }
 }
 .sp-header { --hdr-sub-h: calc(var(--hdr-sub-size) * 1.5);
   --hdr-logo-h: calc(max(var(--hdr-logo-min), calc(var(--hdr-height) - var(--hdr-pad-top) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-size) * 1.5 - var(--hdr-gap) * 2)) * var(--hdr-logo-scale, 1));   /* --hdr-logo-scale: set per app by  logo-scale | 0.5  in app-header.txt */
-  width: 100%; height: var(--hdr-height); padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; box-sizing: border-box; overflow: hidden; margin-bottom: 16px; }
+  width: 100%; height: var(--hdr-height); padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; box-sizing: border-box; overflow: visible; position: relative; z-index: 1; margin-bottom: 16px; }   /* overflow visible + above its neighbours: the logo glow is never cut by the header box or painted over by the next section; spgo-extras.js (fit glow) adds the room it needs */
 .sp-header--nosub { --hdr-sub-h: 0px; }          /* added automatically when the app has no section line */
 /* AUTO SPACING for a scaled logo (logo-scale below 1): the header shrinks so the free space around the logo is 1/3 of what a fixed-height header would leave
    (never less than --hdr-gap). Logo scale 1 = the normal fixed-height header above, nothing changes. Glow is allowed to spill past the edges. */
