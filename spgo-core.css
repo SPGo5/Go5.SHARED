@@ -133,6 +133,7 @@ button:active, a.card:active, [onclick]:active {
   --color-gloss-hv:      rgba(255,255,255,0.55);   /* Han Viet line under Chinese */
   --color-gloss-en:      rgba(255,255,255,0.38);   /* English line under Chinese */
   --font-han-2:          'Iansui', 'Klee One', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* 2nd Chinese font (e.g. 12DO) */
+  --color-message:       #00E5FF;                  /* light blue of messages / info text (pop-up messages, 12DO...) */
   --color-warning:       #ff3b3b;                  /* bright warning red */
   --color-ext-name1:     #9900ff;
   --color-light-bg:      #f0efe9;                  /* light boxes / light buttons (not pure white) */
@@ -998,6 +999,6 @@ body { isolation: isolate; }
    The card turns dark navy so the cyan letters stay readable.  Add the font once in <head>: family=Corinthia */
 .sp-oracle-card.light-box { background: var(--navy-dark) !important; color: #00E5FF !important; border: 1px solid rgba(0,229,255,0.35); }
 .sp-oracle-card .sp-pop-title, .sp-oracle-card .ks-pop-title, .sp-oracle-card .ks-pop-sub, .sp-oracle-card .km-pop-sub { color: rgba(0,229,255,0.6); }
-.sp-oracle-card .sp-pop-text, .sp-oracle-card .ks-pop-text { font-family: var(--font-oracle), 'Crimson Pro', serif; font-size: 28px; line-height: 1.4; color: #00E5FF; }
+.sp-oracle-card .sp-pop-text, .sp-oracle-card .ks-pop-text { font-family: var(--font-oracle), 'Crimson Pro', serif; font-size: 28px; line-height: 1.4; color: var(--color-message); }
 .sp-oracle-card .ks-pop-text.han { font-family: var(--font-han); font-size: 21px; line-height: 1.6; color: #00E5FF; }
 .sp-oracle-card .ks-pop-sep { background: rgba(0,229,255,0.25); }
