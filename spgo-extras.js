@@ -249,7 +249,7 @@
     var back = opt.yearsBack === undefined ? 1 : opt.yearsBack, ahead = opt.yearsAhead === undefined ? 3 : opt.yearsAhead;
     var root = document.createElement('div'); root.className = 'sp-dp';
     root.innerHTML = (opt.label ? '<label class="sp-dp-label"></label>' : '') +
-      '<div class="sp-dp-row"><button class="btn-light sp-dp-icon" type="button" aria-label="Open calendar">📅</button>' +
+      '<div class="sp-dp-row"><button class="sp-btn sp-dp-icon" type="button" aria-label="Open calendar">📅</button>' +
       '<select class="sp-dp-day" aria-label="Day"></select><select class="sp-dp-month" aria-label="Month"></select><select class="sp-dp-year" aria-label="Year"></select></div>';
     if (opt.label) root.querySelector('.sp-dp-label').textContent = opt.label;
     opt.mount.appendChild(root);
