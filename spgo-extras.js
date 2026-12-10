@@ -550,27 +550,46 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { run(true); });
   }
   window.SPGo.fitHeaderGlow = function () { Array.prototype.forEach.call(document.querySelectorAll('.sp-header'), fitGlow); };
-  // ── 11. Back-button floor (system for every app) ──
-  // Launched INSIDE SPGo (from the launcher Go5, or with ?from=...)  -> the back button may leave the app (back to SPGo).
-  // Launched on its own (installed app, bookmark, typed address)      -> the app's own home is the LAST back destination: back never leaves it.
+  // ── 11. Back-button floor (system for EVERY app) ──
+  // Launched INSIDE SPGo (from the launcher Go5, or with ?from= / ?resume=)  -> the back button may leave the app (back to SPGo / the app that opened it).
+  // Launched on its own (installed app, bookmark, typed address)           -> the app's own home is the LAST back destination: back never leaves it.
+  // In both cases back never returns to a splash / login / verify screen once you are in the app.
+  // Use in an app, right after its goTo / popstate code:   SPGo.homeGuard({ home: 'screen-xxx-home' })
+  // and the app's own popstate handler must start with:    if (e.state && e.state.spgoGuard) return;
   window.SPGo.launchedInside = function () {
-    if (/[?&]from=/.test(location.search)) return true;
+    if (/[?&](from|resume)=/.test(location.search)) return true;
     if (document.referrer) {
       try { var u = new URL(document.referrer); if (u.origin === location.origin && /^\/Go5\/(index\.html)?$/.test(u.pathname)) return true; } catch (e) {}
     }
     return false;
   };
-  // opts.home = id of the app's home screen. Returns true when the floor is installed. The app's own popstate handler must ignore
-  // states with  spgoGuard  (if (e.state && e.state.spgoGuard) return;)
+  // This listener is registered when spgo-extras.js loads, i.e. BEFORE the app's own popstate handler, so it sees the screen that was showing before the back press.
+  var guardCfg = null;
+  window.addEventListener('popstate', function (e) {
+    if (!guardCfg) return;
+    var sc = e.state && e.state.spgoScreen, active = (document.querySelector('.screen.active') || {}).id;
+    var bounce = sc && sc !== guardCfg.home && /-(splash|login|verify)$/.test(sc);      // never go back to splash / login
+    if (guardCfg.inside && (bounce || (sc && sc === active))) {                        // inside SPGo: skip entries that change nothing, keep going back (to SPGo)
+      e.stopImmediatePropagation(); history.back(); return;
+    }
+    if (bounce) {                                                                      // on its own: land on home instead
+      e.stopImmediatePropagation();
+      try { history.replaceState({ spgoScreen: guardCfg.home }, '', guardCfg.cur()); } catch (x) {}
+      if (typeof window.goTo === 'function') window.goTo(guardCfg.home, true);
+    }
+  }, true);
   window.SPGo.homeGuard = function (opts) {
-    if (window.SPGo.launchedInside()) return false;
-    var url = location.pathname + location.search + location.hash, base = { spgoScreen: opts.home, spgoBase: 1 };
+    var cur = function () { return location.pathname + location.search + location.hash; };
+    var base = { spgoScreen: opts.home, spgoBase: 1 };
+    var inside = window.SPGo.launchedInside();
+    guardCfg = { home: opts.home, inside: inside, cur: cur };
+    if (inside) return false;
     try {
-      history.replaceState({ spgoGuard: 1 }, '', url);
-      history.pushState(base, '', url);
+      history.replaceState({ spgoGuard: 1 }, '', cur());
+      history.pushState(base, '', cur());
     } catch (e) { return false; }
     window.addEventListener('popstate', function (e) {
-      if (e.state && e.state.spgoGuard) { try { history.pushState(base, '', url); } catch (x) {} }
+      if (e.state && e.state.spgoGuard) { try { history.pushState(base, '', cur()); } catch (x) {} }
     });
     return true;
   };
