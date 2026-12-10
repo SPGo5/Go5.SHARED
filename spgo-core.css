@@ -797,9 +797,9 @@ body { isolation: isolate; }
 /* ── Hour button (shared design, built by SPGo.hourButton in spgo-extras.js) ──
    🐭 子 (animal emoji + the Chinese hour) · Han Viet · English · time range · extra line (🌅 sunrise...).  Every hour button in every app looks like this.
    An app may only change colours (--sp-hour-top-fg / --sp-hour-bot-fg, background, border) — never the layout or the size. */
-.sp-btn.sp-hour { height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8px 2px 6px; gap: 0; text-align: center; border-radius: 12px; overflow: visible; min-width: 0; }
-.sp-hour-top { display: flex; align-items: center; justify-content: center; gap: 6px; line-height: 1; }
-.sp-hour-animal { font-size: 17px; line-height: 1; color: #fff; opacity: 1; filter: none; }
+.sp-btn.sp-hour { height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8px 2px 6px; gap: 0; text-align: center; border-radius: 12px; overflow: visible; min-width: 0; }
+.sp-hour-top { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1; }   /* row 1: animal emoji, row 2: Chinese character */
+.sp-hour-animal { font-size: 17px; line-height: 20px; height: 20px; color: #fff; opacity: 1; filter: none; }
 .sp-hour-han { font-family: var(--font-han); font-size: 28px; line-height: 1.1; color: var(--sp-hour-top-fg, #f5f0e8); }
 .sp-hour-gloss { font-family: 'Crimson Pro', serif; font-size: 11px; line-height: 1.3; white-space: nowrap; margin-top: 2px; }
 .sp-hour-gloss .hv { color: var(--sp-hour-top-fg, var(--color-gloss-hv)); }
@@ -915,7 +915,14 @@ body { isolation: isolate; }
 .sp-dp { width: 100%; max-width: 420px; }
 .sp-dp-label { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.35); display: block; margin-bottom: 8px; }
 .sp-dp-row { display: flex; gap: 10px; width: 100%; margin-bottom: 22px; }
-.sp-dp-row .sp-dp-icon { flex: none; width: 54px; padding: 0; font-size: 24px; border-radius: 10px; }
+/* The calendar icon is an IMAGE that is itself the button: no box, no border, no background.
+   It signals "pressable" by a slow soft glow pulse; it pops up when hovered and presses in when tapped. */
+.sp-dp-row .sp-dp-icon { flex: none; width: 54px; padding: 0; margin: 0; background: none; border: none; box-shadow: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 30px; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
+.sp-dp-icon img { width: 48px; height: 48px; object-fit: contain; display: block; animation: spDpPulse 2.6s ease-in-out infinite; transition: transform 0.18s ease; }
+@keyframes spDpPulse { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(0,229,255,0.35)); } 50% { transform: scale(1.07); filter: drop-shadow(0 0 9px rgba(0,229,255,0.95)); } }
+@media (hover: hover) { .sp-dp-icon:hover img { animation: none; transform: scale(1.15); filter: drop-shadow(0 0 10px rgba(0,229,255,1)); } }
+.sp-dp-icon:active img { animation: none; transform: scale(0.92); filter: drop-shadow(0 0 4px rgba(0,229,255,0.8)); }
+@media (prefers-reduced-motion: reduce) { .sp-dp-icon img { animation: none; filter: drop-shadow(0 0 5px rgba(0,229,255,0.7)); } }
 .sp-dp-row select { min-width: 0; border-radius: 10px; border: 1px solid rgba(0,191,255,0.3); background: rgba(0,0,0,0.35); color: #ffffff; font-family: 'Crimson Pro', serif; font-size: 18px; padding: 12px 8px; outline: none; }
 .sp-dp-row select option { background: #000073; color: #ffffff; }
 .sp-dp-day { flex: 2; } .sp-dp-month { flex: 4; } .sp-dp-year { flex: 3; }
