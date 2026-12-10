@@ -797,14 +797,14 @@ body { isolation: isolate; }
 /* ── Hour button (shared design, built by SPGo.hourButton in spgo-extras.js) ──
    🐭 子 (animal emoji + the Chinese hour) · Han Viet · English · time range · extra line (🌅 sunrise...).  Every hour button in every app looks like this.
    An app may only change colours (--sp-hour-top-fg / --sp-hour-bot-fg, background, border) — never the layout or the size. */
-.sp-btn.sp-hour { height: 124px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8px 2px 6px; gap: 0; text-align: center; border-radius: 12px; overflow: visible; min-width: 0; }
+.sp-btn.sp-hour { height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8px 2px 6px; gap: 0; text-align: center; border-radius: 12px; overflow: visible; min-width: 0; }
 .sp-hour-top { display: flex; align-items: center; justify-content: center; gap: 6px; line-height: 1; }
 .sp-hour-animal { font-size: 17px; line-height: 1; color: #fff; opacity: 1; filter: none; }
 .sp-hour-han { font-family: var(--font-han); font-size: 28px; line-height: 1.1; color: var(--sp-hour-top-fg, #f5f0e8); }
 .sp-hour-gloss { font-family: 'Crimson Pro', serif; font-size: 11px; line-height: 1.3; white-space: nowrap; margin-top: 2px; }
 .sp-hour-gloss .hv { color: var(--sp-hour-top-fg, var(--color-gloss-hv)); }
 .sp-hour-gloss .en { color: var(--sp-hour-top-fg, var(--color-gloss-en)); }
-.sp-hour-time { font-family: 'Crimson Pro', serif; font-size: clamp(10px, 3vw, 12px); line-height: 1.25; margin-top: 31px; white-space: nowrap; color: var(--sp-hour-bot-fg, var(--color-gloss-hv)); }
+.sp-hour-time { font-family: 'Crimson Pro', serif; font-size: clamp(10px, 3vw, 12px); line-height: 1.25; margin-top: 6px; white-space: nowrap; color: var(--sp-hour-bot-fg, var(--color-gloss-hv)); }
 .sp-hour-extra { font-family: 'Crimson Pro', serif; font-size: 11px; line-height: 1.25; min-height: 18px; white-space: nowrap; color: var(--sp-hour-bot-fg, var(--color-gloss-en)); }
 .sp-hour-emo { color: #fff; opacity: 1; filter: none; font-size: 13px; line-height: 1.2; }   /* sunrise / noon / sunset... emojis are never dimmed */
 .sp-hour-emo-txt { color: inherit; }
@@ -902,6 +902,11 @@ body { isolation: isolate; }
    may drop the button, but then must say so in a note ("Tap outside to close"). */
 .sp-pop-title { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(0,0,115,0.6); margin-bottom: 12px; padding-right: 30px; }
 .sp-pop-text { font-family: 'Crimson Pro', serif; font-size: 19px; line-height: 1.6; white-space: pre-wrap; color: var(--color-light-text); }
+/* TRANSPARENT pop-up (for button pick-lists): add class "sp-pop-clear" to .sp-pop and DON'T put "light-box" on the card.
+   The screen underneath stays visible, only dimmed; the card has no background, border or shadow. */
+.sp-pop.sp-pop-clear { background: rgba(0,0,30,0.78); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.sp-pop-clear .sp-pop-card { background: transparent; box-shadow: none; border: none; }
+.sp-pop-clear .sp-pop-title { color: rgba(255,255,255,0.8); text-align: center; padding-right: 0; }
 
 /* ============================================================
    DATE PICKER (shared, built by SPGo.datePicker in spgo-extras.js)
