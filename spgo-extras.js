@@ -249,9 +249,10 @@
     var back = opt.yearsBack === undefined ? 1 : opt.yearsBack, ahead = opt.yearsAhead === undefined ? 3 : opt.yearsAhead;
     var root = document.createElement('div'); root.className = 'sp-dp';
     root.innerHTML = (opt.label ? '<label class="sp-dp-label"></label>' : '') +
-      '<div class="sp-dp-row"><button class="sp-btn sp-dp-icon" type="button" aria-label="Open calendar">📅</button>' +
+      '<div class="sp-dp-row"><button class="sp-dp-icon" type="button" aria-label="Open calendar"><img alt="" data-link="calendar-icon"></button>' +
       '<select class="sp-dp-day" aria-label="Day"></select><select class="sp-dp-month" aria-label="Month"></select><select class="sp-dp-year" aria-label="Year"></select></div>';
     if (opt.label) root.querySelector('.sp-dp-label').textContent = opt.label;
+    SPGo.applyLinks(root);   // the calendar picture comes from links.txt (name: calendar-icon)
     opt.mount.appendChild(root);
     var dEl = root.querySelector('.sp-dp-day'), mEl = root.querySelector('.sp-dp-month'), yEl = root.querySelector('.sp-dp-year');
 
@@ -383,8 +384,9 @@
   function loadH2C() {
     return new Promise(function (res) {
       if (typeof window.html2canvas === 'function') { res(true); return; }
-      var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-      s.onload = function () { res(true); }; s.onerror = function () { res(false); }; document.head.appendChild(s);
+      var s = document.createElement('script'); SPGo.link('html2canvas', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js').then(function (u) {
+        s.src = u; s.onload = function () { res(true); }; s.onerror = function () { res(false); }; document.head.appendChild(s);
+      });
     });
   }
   function shotBusyUI(on) {
@@ -647,4 +649,38 @@
   };
   function initAll() { initRail(); window.SPGo.header(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
+
+  // ── 13. External links (pictures, scripts) live in ONE txt:  Go5.SHARED/links.txt   (name | link) ──
+  // Built-in addresses below are only the safety net when links.txt cannot be read. An EMPTY link in the txt = "no picture" (the emoji is shown instead).
+  var LINKS_BUILTIN = {
+    'calendar-icon': 'https://i.postimg.cc/zDsXP3LX/Monthly-calendar-search-192x192.png',
+    'html2canvas': 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
+  };
+  var linksP = null;
+  window.SPGo.links = function () {            // Promise -> { name: link }   (builtin, overridden by links.txt)
+    if (!linksP) linksP = fetch('/Go5.SHARED/links.txt', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
+      .then(function (t) {
+        var m = {}; Object.keys(LINKS_BUILTIN).forEach(function (k) { m[k] = LINKS_BUILTIN[k]; });
+        txtLines(t).forEach(function (p) { if (p[0] && p.length > 1) m[p[0]] = p[1]; });
+        return m;
+      });
+    return linksP;
+  };
+  window.SPGo.link = function (name, fallback) {   // Promise -> the link for this name
+    return SPGo.links().then(function (m) { return (name in m) ? m[name] : (fallback || ''); });
+  };
+  // every element with data-link="name" gets its picture from links.txt (img -> src); no link -> the emoji/alt text stays
+  window.SPGo.applyLinks = function (root) {
+    var els = (root || document).querySelectorAll('[data-link]');
+    if (!els.length) return;
+    SPGo.links().then(function (m) {
+      Array.prototype.forEach.call(els, function (el) {
+        var u = m[el.getAttribute('data-link')];
+        if (el.tagName === 'IMG') {
+          if (u) { el.onerror = function () { el.replaceWith(document.createTextNode(el.getAttribute('data-alt-emoji') || '\uD83D\uDCC5')); }; el.src = u; }
+          else el.replaceWith(document.createTextNode(el.getAttribute('data-alt-emoji') || '\uD83D\uDCC5'));
+        } else if (u) el.style.backgroundImage = 'url("' + u + '")';
+      });
+    });
+  };
 })();
