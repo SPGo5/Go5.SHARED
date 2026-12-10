@@ -550,6 +550,30 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { run(true); });
   }
   window.SPGo.fitHeaderGlow = function () { Array.prototype.forEach.call(document.querySelectorAll('.sp-header'), fitGlow); };
+  // ── 11. Back-button floor (system for every app) ──
+  // Launched INSIDE SPGo (from the launcher Go5, or with ?from=...)  -> the back button may leave the app (back to SPGo).
+  // Launched on its own (installed app, bookmark, typed address)      -> the app's own home is the LAST back destination: back never leaves it.
+  window.SPGo.launchedInside = function () {
+    if (/[?&]from=/.test(location.search)) return true;
+    if (document.referrer) {
+      try { var u = new URL(document.referrer); if (u.origin === location.origin && /^\/Go5\/(index\.html)?$/.test(u.pathname)) return true; } catch (e) {}
+    }
+    return false;
+  };
+  // opts.home = id of the app's home screen. Returns true when the floor is installed. The app's own popstate handler must ignore
+  // states with  spgoGuard  (if (e.state && e.state.spgoGuard) return;)
+  window.SPGo.homeGuard = function (opts) {
+    if (window.SPGo.launchedInside()) return false;
+    var url = location.pathname + location.search + location.hash, base = { spgoScreen: opts.home, spgoBase: 1 };
+    try {
+      history.replaceState({ spgoGuard: 1 }, '', url);
+      history.pushState(base, '', url);
+    } catch (e) { return false; }
+    window.addEventListener('popstate', function (e) {
+      if (e.state && e.state.spgoGuard) { try { history.pushState(base, '', url); } catch (x) {} }
+    });
+    return true;
+  };
   function initAll() { initRail(); window.SPGo.header(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 })();
