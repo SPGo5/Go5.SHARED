@@ -1,0 +1,10 @@
+# External links used by the shared parts of every app.   Format:   name | link
+# - Change a link here and it changes everywhere (no code change). Pictures must be DIRECT image links.
+# - An EMPTY link (nothing after the | ) = no picture; the emoji is shown instead.
+# - A missing line = the built-in address in the code is used.
+
+# Pictures
+calendar-icon | https://i.postimg.cc/zDsXP3LX/Monthly-calendar-search-192x192.png
+
+# Scripts (libraries)
+html2canvas | https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
