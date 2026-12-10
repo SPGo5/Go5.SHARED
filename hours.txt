@@ -1,14 +1,17 @@
-# Kosame Hours — one line per Chinese hour:  character | time range | extra line (optional)
-# Order = layout on screen (4 per row). Edit the text freely; the character must stay the same.
-子 | 23:00 (-1) - 01:00 | 🌌 midnight
-丑 | 01:00 - 03:00
-寅 | 03:00 - 05:00
-卯 | 05:00 - 07:00 | 🌅 sunrise
-辰 | 07:00 - 09:00
-巳 | 09:00 - 11:00
-午 | 11:00 - 13:00 | ☀️ noon
-未 | 13:00 - 15:00
-申 | 15:00 - 17:00
-酉 | 17:00 - 19:00 | 🌄 sunset
-戌 | 19:00 - 21:00
-亥 | 21:00 - 23:00
+# Hours of the day — one line per Chinese hour:   character | time | animal emoji | extra line (optional)
+# - Used by every hour button in every app (Jikan, 2Hs, ...). Change an emoji here and it changes everywhere.
+# - Order = order on screen (3 per row).
+# - The Chinese character must stay the same. The Han Viet / English under it come from hanviet.txt.
+# - "extra line" is the small line under the time (leave it empty if you don't want one).
+子 | 23:00 (-1) - 01:00 | 🐭 | 🌌 midnight
+丑 | 01:00 - 03:00 | 🐂 |
+寅 | 03:00 - 05:00 | 🐅 |
+卯 | 05:00 - 07:00 | 🐇 | 🌅 sunrise
+辰 | 07:00 - 09:00 | 🐉 |
+巳 | 09:00 - 11:00 | 🐍 |
+午 | 11:00 - 13:00 | 🐴 | ☀️ noon
+未 | 13:00 - 15:00 | 🐏 |
+申 | 15:00 - 17:00 | 🐒 |
+酉 | 17:00 - 19:00 | 🐓 | 🌄 sunset
+戌 | 19:00 - 21:00 | 🐕 |
+亥 | 21:00 - 23:00 | 🐖 |
