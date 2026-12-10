@@ -593,6 +593,58 @@
     });
     return true;
   };
+  // ── 12. Hour buttons (shared design) ──
+  // SPGo.hourList()   -> Promise of the 12 hours: [branch, time, extra, animal emoji, Han Viet, English]
+  //                      from Go5.SHARED/hours.txt  (branch | time | animal emoji | extra line — the last column is optional)
+  //                      and Han Viet / English from Go5.SHARED/hanviet.txt  (term | Han Viet | English).
+  // SPGo.hourButton(row) -> the button element (class sp-btn sp-hour, see spgo-core.css). Apps only colour it.
+  var HOURS_BUILTIN = [
+    ['子', '23:00 (-1) - 01:00', '🌌 midnight', '🐭', 'Tí'], ['丑', '01:00 - 03:00', '', '🐂', 'Sửu'], ['寅', '03:00 - 05:00', '', '🐅', 'Dần'],
+    ['卯', '05:00 - 07:00', '🌅 sunrise', '🐇', 'Mão'], ['辰', '07:00 - 09:00', '', '🐉', 'Thìn'], ['巳', '09:00 - 11:00', '', '🐍', 'Tị'],
+    ['午', '11:00 - 13:00', '☀️ noon', '🐴', 'Ngọ'], ['未', '13:00 - 15:00', '', '🐏', 'Mùi'], ['申', '15:00 - 17:00', '', '🐒', 'Thân'],
+    ['酉', '17:00 - 19:00', '🌄 sunset', '🐓', 'Dậu'], ['戌', '19:00 - 21:00', '', '🐕', 'Tuất'], ['亥', '21:00 - 23:00', '', '🐖', 'Hợi']
+  ];
+  var hourBuiltinMap = {};
+  HOURS_BUILTIN.forEach(function (r) { hourBuiltinMap[r[0]] = r; });
+  window.SPGo.hourBuiltin = function () { return HOURS_BUILTIN.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], '']; }); };
+  function txtLines(txt) {
+    return String(txt || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== '#'; })
+      .map(function (l) { return l.split('|').map(function (x) { return x.trim(); }); });
+  }
+  window.SPGo.hourList = function () {
+    var get = function (u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }); };
+    return Promise.all([get('/Go5.SHARED/hours.txt'), get('/Go5.SHARED/hanviet.txt')]).then(function (t) {
+      var dict = {};
+      txtLines(t[1]).forEach(function (p) { if (p[0]) dict[p[0]] = { hv: p[1] || '', en: p[2] || '' }; });
+      var rows = txtLines(t[0]).filter(function (p) { return p[0] && p[1]; }).map(function (p) { return [p[0], p[1], p[3] || '', p[2] || '']; });   // file columns: branch | time | animal emoji | extra line  ->  row = [branch, time, extra, animal]
+      if (!rows.length) rows = HOURS_BUILTIN.map(function (r) { return [r[0], r[1], r[2], r[3]]; });
+      return rows.map(function (r) {
+        var b = hourBuiltinMap[r[0]] || [], g = dict[r[0]] || {};
+        return [r[0], r[1], r[2], r[3] || b[3] || '', g.hv || b[4] || '', g.en || ''];
+      });
+    });
+  };
+  window.SPGo.hourButton = function (row) {
+    var mk = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    var b = mk('button', 'sp-btn sp-hour'); b.type = 'button'; b.setAttribute('data-branch', row[0]);
+    var top = mk('div', 'sp-hour-top');
+    if (row[3]) top.appendChild(mk('span', 'sp-hour-animal', row[3]));
+    top.appendChild(mk('div', 'sp-hour-han', row[0]));
+    b.appendChild(top);
+    var gl = mk('div', 'sp-hour-gloss');
+    if (row[4]) gl.appendChild(mk('span', 'hv', row[4]));
+    if (row[4] && row[5]) gl.appendChild(document.createTextNode(' · '));
+    if (row[5]) gl.appendChild(mk('span', 'en', row[5]));
+    b.appendChild(gl);
+    b.appendChild(mk('div', 'sp-hour-time', row[1] || ''));
+    var ex = mk('div', 'sp-hour-extra'), m = /^(\p{Extended_Pictographic}️?)\s*(.*)$/u.exec(row[2] || '');
+    if (m) {
+      ex.appendChild(mk('span', 'sp-hour-emo', m[1]));
+      if (m[2]) { ex.appendChild(document.createTextNode(' ')); ex.appendChild(mk('span', 'sp-hour-emo-txt', m[2])); }
+    } else ex.textContent = row[2] || '';
+    b.appendChild(ex);
+    return b;
+  };
   function initAll() { initRail(); window.SPGo.header(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 })();
