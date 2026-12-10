@@ -794,6 +794,10 @@ body { isolation: isolate; }
   text-align: right;
 }
 
+/* ── RULE: INFORMATION IS NEVER BOXED ──
+   Dates, Chinese labels (Year / Month / Day / 12DO / Hour...), headings and values are plain text on the screen: no box, no border, no shade.
+   Only pressable things look like buttons (.sp-btn); content that really needs a frame uses .result-box / .light-box. */
+
 /* ── Note under / above buttons and lists (shared): ONE style for every small explanatory note ──
    Use  <p class="sp-note">…</p>.  An app may only change the colour through  --note-color  (never font / size). */
 .sp-note { font-family: 'Crimson Pro', serif; font-size: 14px; line-height: 1.5; letter-spacing: 0.02em; font-style: normal; font-weight: 400; text-align: center; color: var(--note-color, var(--text-mid)); }
