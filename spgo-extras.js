@@ -519,7 +519,8 @@
     var R = glowExtent(lg); if (!R) return;
     var cs = getComputedStyle(el), baseMb = parseFloat(cs.marginBottom) || 0, basePad = parseFloat(cs.paddingTop) || 0;
     var lr = pbox(lg), hr = pbox(el);
-    var below = (hr.bottom - lr.bottom) + baseMb;
+    var nx = el.nextElementSibling, nxPad = (nx && nx.classList.contains('sp-blocks')) ? (parseFloat(getComputedStyle(nx).paddingTop) || 0) : 0;   // the empty standard space of the first block is room for the glow too
+    var below = (hr.bottom - lr.bottom) + baseMb + nxPad;
     if (below < R) el.style.marginBottom = (baseMb + Math.ceil(R - below)) + 'px';
     var dTop = 0, dSide = 0;
     for (var a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
