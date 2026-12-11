@@ -673,11 +673,10 @@ html, body {
 
 /* ============================================================
    UNIVERSAL LOADING STATE — SPGo Super Portal Design System
-   All loading/status text across the portal must use:
-   - Font: Crimson Pro, italic
-   - Color: #ccff00 (lime) while loading, rgba(255,255,255,0.5) on error
+   All loading/status text across the portal is "UI status text" (class sp-status / sp-loading):
+   - Font: Inter Regular 13px, normal style (no italic / bold), line-height 1.4, colour #CCFF00
    - Animation: haircutPulse 1.2s ease-in-out infinite
-   - Text: "Loading…" (never "Loading your charts...", "Searching...", etc.)
+   - Wording: short, sentence case: "Loading…", "Saving…", "No results found.", "Something went wrong."
    - Apply class "sp-loading" to any loading text element
    - Apply class "sp-loading-img" to any logo image shown while loading
    The verifying screen also follows this pattern.
@@ -844,6 +843,7 @@ body { isolation: isolate; }
    Not a button box: a divider LINE with a triangle in the middle. The triangle is what is pressed. The text above it is an instruction (note style).
    <div class="sp-fold"><div class="sp-note">Expand to view …</div><button class="sp-fold-btn" aria-expanded="false"><span class="sp-fold-line"></span><svg class="sp-fold-tri" viewBox="0 0 24 24"><path d="M5 8l7 8 7-8z"/></svg><span class="sp-fold-line"></span></button></div> */
 .sp-fold { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sp-fold .sp-hint { margin: 0; }
 .sp-fold-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 4px 0; background: none; border: none; box-shadow: none; cursor: pointer; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
 .sp-fold-line { flex: 1; height: 1px; background: rgba(255,255,255,0.28); }
 .sp-fold-tri { flex: none; width: 30px; height: 30px; fill: var(--sky, #00B4FF); transition: transform 0.25s ease; filter: drop-shadow(0 0 4px rgba(0,229,255,0.8)); animation: spFoldPulse 2.4s ease-in-out infinite; }
@@ -868,7 +868,7 @@ body { isolation: isolate; }
 
 /* ── Section title + "more below" hint (shared): the title of a section that is opened by scrolling / continuing down ──
    <div class="sp-section-title">…</div><svg class="sp-chevrons" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg> */
-.sp-section-title { font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.08em; line-height: 1.5; color: #ffffff; text-align: center; max-width: 340px; margin: 0 auto 4px; text-wrap: balance; }
+.sp-section-title { font-family: var(--font-ui); font-size: var(--hint-size); font-weight: 400; font-style: normal; letter-spacing: 0; line-height: 1.4; color: var(--hint-color); text-align: center; max-width: 340px; margin: 0 auto 4px; text-wrap: balance; }   /* these titles are instructions ("Scroll down for more") = UI instructional text */
 .sp-chevrons { width: 26px; height: 26px; display: block; margin: 0 auto 12px; fill: none; stroke: var(--chev-color, rgba(0,191,255,0.9)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; animation: spChev 1.8s ease-in-out infinite; }
 @keyframes spChev { 0%, 100% { transform: translateY(0); opacity: 0.55; } 50% { transform: translateY(4px); opacity: 1; } }
 
