@@ -797,20 +797,49 @@ body { isolation: isolate; }
 /* ── Hour button (shared design, built by SPGo.hourButton in spgo-extras.js) ──
    🐭 子 (animal emoji + the Chinese hour) · Han Viet · English · time range · extra line (🌅 sunrise...).  Every hour button in every app looks like this.
    An app may only change colours (--sp-hour-top-fg / --sp-hour-bot-fg, background, border) — never the layout or the size. */
-.sp-btn.sp-hour { height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8px 2px 6px; gap: 0; text-align: center; border-radius: 12px; overflow: visible; min-width: 0; }
+.sp-btn.sp-hour { height: 126px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8px 2px 6px; gap: 0; text-align: center; border-radius: 12px; overflow: visible; min-width: 0; }
 .sp-hour-top { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1; }   /* row 1: animal emoji, row 2: Chinese character */
 .sp-hour-animal { font-size: 17px; line-height: 20px; height: 20px; color: #fff; opacity: 1; filter: none; }
 .sp-hour-han { font-family: var(--font-han); font-size: 28px; line-height: 1.1; color: var(--sp-hour-top-fg, #f5f0e8); }
 .sp-hour-gloss { font-family: 'Crimson Pro', serif; font-size: 11px; line-height: 1.3; white-space: nowrap; margin-top: 2px; }
 .sp-hour-gloss .hv { color: var(--sp-hour-top-fg, var(--color-gloss-hv)); }
 .sp-hour-gloss .en { color: var(--sp-hour-top-fg, var(--color-gloss-en)); }
-.sp-hour-time { font-family: 'Crimson Pro', serif; font-size: clamp(10px, 3vw, 12px); line-height: 1.25; margin-top: 6px; white-space: nowrap; color: var(--sp-hour-bot-fg, var(--color-gloss-hv)); }
+.sp-hour-time { font-family: 'Crimson Pro', serif; font-size: clamp(10px, 3vw, 12px); line-height: 1.25; margin-top: 14px; white-space: nowrap; color: var(--sp-hour-bot-fg, var(--color-gloss-hv)); }
 .sp-hour-extra { font-family: 'Crimson Pro', serif; font-size: 11px; line-height: 1.25; min-height: 18px; white-space: nowrap; color: var(--sp-hour-bot-fg, var(--color-gloss-en)); }
 .sp-hour-emo { color: #fff; opacity: 1; filter: none; font-size: 13px; line-height: 1.2; }   /* sunrise / noon / sunset... emojis are never dimmed */
 .sp-hour-emo-txt { color: inherit; }
 .sp-hour-grid { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 10px; row-gap: 32px; width: 100%; }   /* 3 x 4; the row gap always has room for a note under a button */
 /* compact version, for hour buttons inside a pop-up (no note line under the buttons): add class "compact" */
 .sp-hour-grid.compact { row-gap: 12px; }
+
+/* ── STANDARD SPACE BETWEEN SECTIONS (blocks) ──
+   A screen is built from blocks: header = 1 block, date info = 1 block, hour content = 1 block, QMDJ = 1 block ...
+   ONE value is used for the space above, below, left and right of every block. Change it here and every screen follows.
+   <div class="sp-blocks"> <div>block</div> <div>block</div> ... </div>     (put it right after the header)
+   A block that has several parts (a title + a box) is <div class="sp-block"> : the parts inside use the smaller --space-in-block. */
+:root { --space-block: 24px; --space-block-x: 16px; --space-in-block: 12px; }
+.sp-blocks { position: relative; z-index: 1; width: 100%; max-width: calc(420px + 2 * var(--space-block-x)); box-sizing: border-box; padding: var(--space-block) var(--space-block-x); display: flex; flex-direction: column; align-items: center; gap: var(--space-block); }
+.sp-blocks > * { margin-top: 0; margin-bottom: 0; }
+.sp-blocks > .section-divider { margin: 0; }
+.sp-block { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-in-block); }
+
+/* ── FOLD LINE (expand / collapse a part of a screen) ──
+   Not a button box: a divider LINE with a triangle in the middle. The triangle is what is pressed. The text above it is an instruction (note style).
+   <div class="sp-fold"><div class="sp-note">Expand to view …</div><button class="sp-fold-btn" aria-expanded="false"><span class="sp-fold-line"></span><svg class="sp-fold-tri" viewBox="0 0 24 24"><path d="M5 8l7 8 7-8z"/></svg><span class="sp-fold-line"></span></button></div> */
+.sp-fold { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sp-fold-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 4px 0; background: none; border: none; box-shadow: none; cursor: pointer; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
+.sp-fold-line { flex: 1; height: 1px; background: rgba(255,255,255,0.28); }
+.sp-fold-tri { flex: none; width: 30px; height: 30px; fill: var(--sky, #00B4FF); transition: transform 0.25s ease; filter: drop-shadow(0 0 4px rgba(0,229,255,0.8)); animation: spFoldPulse 2.4s ease-in-out infinite; }
+.sp-fold-btn[aria-expanded="true"] .sp-fold-tri { transform: rotate(180deg); }
+@keyframes spFoldPulse { 0%, 100% { filter: drop-shadow(0 0 2px rgba(0,229,255,0.4)); } 50% { filter: drop-shadow(0 0 9px rgba(0,229,255,1)); } }
+@media (hover: hover) { .sp-fold-btn:hover .sp-fold-tri { animation: none; filter: drop-shadow(0 0 10px rgba(0,229,255,1)); } }
+@media (prefers-reduced-motion: reduce) { .sp-fold-tri { animation: none; } }
+
+/* ── DIGITAL CLOCK (real time, colon blinks once a second): SPGo.clock() in spgo-extras.js ── information, so no box */
+.sp-clock { font-family: 'Orbitron', 'Share Tech Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace; font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: 0.08em; color: #f5f0e8; text-shadow: 0 0 10px rgba(0,229,255,0.55); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; }
+.sp-clock-colon { animation: spClockBlink 1s steps(1, end) infinite; margin: 0 0.04em; position: relative; top: -0.04em; }
+@keyframes spClockBlink { 0% { opacity: 1; } 50% { opacity: 0.12; } }
+@media (prefers-reduced-motion: reduce) { .sp-clock-colon { animation: none; } }
 
 /* ── RULE: INFORMATION IS NEVER BOXED ──
    Dates, Chinese labels (Year / Month / Day / 12DO / Hour...), headings and values are plain text on the screen: no box, no border, no shade.
@@ -836,12 +865,11 @@ body { isolation: isolate; }
 .star-good { color: var(--color-good); }
 .star-bad  { color: var(--color-bad); }
 .star-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0; width: 100%; text-align: left; }
-.star-col { min-width: 0; padding: 4px 12px; font-family: 'Crimson Pro', serif; font-size: 19px; line-height: 1.5; overflow-wrap: anywhere; }
-.star-col + .star-col { border-left: 1px solid rgba(255,255,255,0.18); }
-.star-col .star-line { min-height: 1em; }
+.star-col { min-width: 0; padding: 4px 12px; font-family: 'Crimson Pro', var(--font-han), serif; font-size: 19px; line-height: 1.5; overflow-wrap: anywhere; }   /* Latin = Crimson Pro, every Chinese character = the Chinese font */
+/* NO line between the two columns, ever (information is never boxed / divided by visible lines) */
+.star-col .star-line { min-height: 1.5em; }   /* an empty line keeps the height of a full line, so the two columns stay aligned */
 .star-cols.is-ok { background: var(--color-ok-bg); border-radius: 10px; }
 .star-cols.is-ok .star-col, .star-cols.is-ok .star-good, .star-cols.is-ok .star-bad { color: var(--color-ok-text); }
-.star-cols.is-ok .star-col + .star-col { border-left-color: rgba(255,255,255,0.35); }
 
 
 /* ============================================================
