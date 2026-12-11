@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap');   /* Inter: UI hint + UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -129,6 +130,15 @@ button:active, a.card:active, [onclick]:active {
   --font-name2:          'Grey Qo', cursive;
   --color-name2:         #e0b0ff;
   --font-oracle:         'Corinthia', cursive;
+
+  /* ── THREE TEXT ROLES (apply the class; never restyle these locally) ──
+     1. UI instructional text  .sp-hint    "Tap anywhere outside to close", "Swipe left to see more"…   Inter 12px #888 centred, 12px below the pop-up
+     2. Handwritten content    .sp-hand    questions, saved questions, advice, personal messages…       Corinthia #00E5FF, line-height 1.5, no bold/italic
+     3. UI status text         .sp-status  Loading…, Saving…, No results found, Something went wrong…  Inter 13px #CCFF00, line-height 1.4          */
+  --font-ui:             'Inter', system-ui, sans-serif;
+  --hint-size: 12px;     --hint-color: #888888;
+  --hand-color: #00E5FF; --hand-line: 1.5;
+  --status-size: 13px;   --status-color: #CCFF00;
   --font-han:            'Klee One', 'Ma Shan Zheng', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* all Chinese text */
   --color-gloss-hv:      rgba(255,255,255,0.55);   /* Han Viet line under Chinese */
   --color-gloss-en:      rgba(255,255,255,0.38);   /* English line under Chinese */
@@ -315,6 +325,10 @@ html, body {
 /* ── Node-type card colours — edit here to change globally ── */
 .card-alias  { font-family: var(--font-name2); font-weight: 400; font-size: 16px; color: var(--color-name2); }
 .oracle-text { font-family: var(--font-oracle); }
+/* the three text roles (see :root) */
+.sp-hint   { font-family: var(--font-ui); font-size: var(--hint-size); font-weight: 400; font-style: normal; line-height: 1.4; letter-spacing: 0; color: var(--hint-color); text-align: center; margin: 12px 0 0; text-transform: none; }
+.sp-hand   { font-family: var(--font-oracle); font-weight: 400; font-style: normal; line-height: var(--hand-line); letter-spacing: 0; color: var(--hand-color); }
+.sp-status { font-family: var(--font-ui); font-size: var(--status-size); font-weight: 400; font-style: normal; line-height: 1.4; letter-spacing: 0; color: var(--status-color); }
 .card.card-hub    { background: var(--color-hub-bg);    border-color: var(--color-hub-border);    box-shadow: 0 2px 12px var(--color-hub-glow); }
 .card.card-portal { background: var(--color-portal-bg); border-color: var(--color-portal-border); box-shadow: 0 2px 12px var(--color-portal-glow); }
 .card.card-ext    { background: var(--color-ext-bg);    border-color: var(--color-ext-border);    box-shadow: 0 2px 12px var(--color-ext-glow); }
@@ -669,10 +683,10 @@ html, body {
    The verifying screen also follows this pattern.
    ============================================================ */
 .sp-loading {
-  font-family: 'Crimson Pro', serif !important;
-  font-style: italic !important;
-  font-size: 15px !important;
-  color: #ccff00 !important;
+  font-family: var(--font-ui) !important;
+  font-style: normal !important; font-weight: 400 !important;
+  font-size: var(--status-size) !important; line-height: 1.4 !important; letter-spacing: 0 !important;
+  color: var(--status-color) !important;
   animation: haircutPulse 1.2s ease-in-out infinite !important;
   text-align: center;
 }
@@ -721,9 +735,8 @@ body { isolation: isolate; }
 .sp-busy { display: none; position: fixed; inset: 0; z-index: 99996; background: rgba(0,0,30,0.78); align-items: center; justify-content: center; flex-direction: column; }
 .sp-busy.show { display: flex; }
 .sp-busy-text {
-  font-family: 'IM Fell English', serif; font-style: italic; font-size: 30px;
-  color: rgb(var(--brand-glow));
-  text-shadow: 0 0 6px rgba(var(--brand-glow),0.95), 0 0 20px rgba(var(--brand-glow),0.6), 0 0 44px rgba(var(--brand-glow),0.35);
+  font-family: var(--font-ui); font-style: normal; font-weight: 400; font-size: var(--status-size); line-height: 1.4; letter-spacing: 0;
+  color: var(--status-color);
   animation: spBusyPulse 1.4s ease-in-out infinite;
 }
 .sp-busy-text::after { content: ''; display: inline-block; width: 1.3em; text-align: left; animation: dotsAnim 1.2s steps(4,end) infinite; }
@@ -1065,6 +1078,6 @@ body { isolation: isolate; }
    The card turns dark navy so the cyan letters stay readable.  Add the font once in <head>: family=Corinthia */
 .sp-oracle-card.light-box { background: var(--navy-dark) !important; color: #00E5FF !important; border: 1px solid rgba(0,229,255,0.35); }
 .sp-oracle-card .sp-pop-title, .sp-oracle-card .ks-pop-title, .sp-oracle-card .ks-pop-sub, .sp-oracle-card .km-pop-sub { color: rgba(0,229,255,0.6); }
-.sp-oracle-card .sp-pop-text, .sp-oracle-card .ks-pop-text { font-family: var(--font-oracle), 'Crimson Pro', serif; font-size: 28px; line-height: 1.4; color: var(--color-message); }
+.sp-oracle-card .sp-pop-text, .sp-oracle-card .ks-pop-text { font-family: var(--font-oracle), 'Crimson Pro', serif; font-size: 28px; line-height: var(--hand-line); letter-spacing: 0; font-style: normal; font-weight: 400; color: var(--hand-color); }
 .sp-oracle-card .ks-pop-text.han { font-family: var(--font-han); font-size: 21px; line-height: 1.6; color: #00E5FF; }
 .sp-oracle-card .ks-pop-sep { background: rgba(0,229,255,0.25); }
