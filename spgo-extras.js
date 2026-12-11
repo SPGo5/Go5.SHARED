@@ -58,7 +58,10 @@
 
   window.SPGo = window.SPGo || {};
   window.SPGo.splash = function (opt) {
-    var url = null, size = null, lastVw = 0, resizeT = null;
+    var order = [], idx = 0, cur = null, token = 0, lastVw = 0, resizeT = null, anims = [];
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var SWIRL_IN_MS = 1600, SWIRL_OUT_MS = 1300, HOLD_MS = 8000, TURNS = -540;   // turns: degrees of spin while it opens (negative = anticlockwise)
+    var bg = function () { return document.getElementById(opt.splash); };
 
     function loadList() {
       return fetch(opt.list, { cache: 'no-cache' })
@@ -69,59 +72,112 @@
           return list.length ? list : (opt.fallback || []).slice();
         });
     }
-    function pickOrder(list) {
-      var last = '';
-      try { last = localStorage.getItem(opt.key) || ''; } catch (e) {}
-      var pool = list.filter(function (u) { return u !== last; });      // not the same image twice in a row
+    function shuffle(list, avoid) {                                      // random order, never the same image twice in a row
+      var pool = list.filter(function (u) { return u !== avoid; });
       var arr = (pool.length ? pool : list).slice();
       for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
       return arr;
     }
-    function tryImage(order, idx) {
-      if (idx >= order.length) {                                         // no image in the txt (or none could load): a solid colour background (#00004a, set in spgo-core.css) instead
-        var solid = document.getElementById(opt.splash); if (solid) solid.classList.add('sp-ready');
-        return;
-      }
-      var u = clean(order[idx]), img = new Image();
-      img.onload = function () {
-        url = u; size = { w: img.naturalWidth, h: img.naturalHeight };
-        try { localStorage.setItem(opt.key, order[idx]); } catch (e) {}
-        apply();
-      };
-      img.onerror = function () { tryImage(order, idx + 1); };
-      img.src = u;
+    // the next image that really loads (resolves null if none does)
+    function nextImage(tries) {
+      tries = tries || 0;
+      if (!order.length || tries >= order.length) return Promise.resolve(null);
+      if (idx >= order.length) { order = shuffle(order, cur ? cur.raw : ''); idx = 0; }
+      var raw = order[idx++], u = clean(raw);
+      return new Promise(function (res) {
+        var img = new Image();
+        img.onload = function () { res({ raw: raw, u: u, w: img.naturalWidth, h: img.naturalHeight }); };
+        img.onerror = function () { res(nextImage(tries + 1)); };
+        img.src = u;
+      });
     }
-    function apply() {
-      if (!url || !size) return;
-      var bg = document.getElementById(opt.splash);
+    function cancelAnims() { anims.forEach(function (a) { try { a.cancel(); } catch (e) {} }); anims = []; }
+    function swirlFrames() {
+      return [{ transform: 'rotate(' + TURNS + 'deg) scale(0.12)', clipPath: 'circle(0% at 50% 50%)' },
+              { transform: 'rotate(0deg) scale(1)',                 clipPath: 'circle(75% at 50% 50%)' }];
+    }
+    function run(a, ms, dir) {                                           // one animation, resolves when finished
+      var el = bg();
+      if (!el.animate) return Promise.resolve();
+      el.style.clipPath = '';
+      var an = el.animate(swirlFrames(), { duration: ms, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both', direction: dir });
+      anims.push(an);
+      return an.finished.catch(function () {});
+    }
+    function wait(ms, t) { return new Promise(function (res) { setTimeout(res, ms); }).then(function () { return t === token; }); }
+    function whenVisible(t) {                                            // only animate while the splash screen is on show
+      return new Promise(function (res) {
+        (function chk() { if (t !== token) return res(false); var el = bg(); if (el && el.getClientRects().length) return res(true); setTimeout(chk, 700); })();
+      });
+    }
+    function setImage(img) {
+      cur = img;
+      try { localStorage.setItem(opt.key, img.raw); } catch (e) {}
+      var el = bg();
       var pages = document.querySelectorAll('.sp-page-bg');
-      for (var k = 0; k < pages.length; k++) pages[k].style.backgroundImage = 'url("' + url + '")';
-      if (!bg) return;
+      for (var k = 0; k < pages.length; k++) if (!pages[k].style.backgroundImage) pages[k].style.backgroundImage = 'url("' + img.u + '")';
+      el.style.backgroundImage = 'url("' + img.u + '")';
+    }
+    // pan geometry for the current image: from / to / distance
+    function panInfo() {
       var vw = window.innerWidth, vh = window.innerHeight;
-      var scale = Math.max(vw / size.w, vh / size.h);                    // "cover" fit
-      var rw = size.w * scale, rh = size.h * scale;
-      var cropX = (rw - vw) / rw, cropY = (rh - vh) / rh;                // share of the image hidden by the screen
+      var scale = Math.max(vw / cur.w, vh / cur.h), rw = cur.w * scale, rh = cur.h * scale;
+      var cropX = (rw - vw) / rw, cropY = (rh - vh) / rh;
       lastVw = vw;
-      bg.classList.remove('sp-pan');
-      bg.style.backgroundImage = 'url("' + url + '")';
-      var from = '50% 50%', to = null, dist = 0;
-      if (cropX > PAN_THRESHOLD && cropX >= cropY) { from = '0% 50%'; to = '100% 50%'; dist = rw - vw; }   // wide: left → right
-      else if (cropY > PAN_THRESHOLD)              { from = '50% 0%'; to = '50% 100%'; dist = rh - vh; }   // tall: top → down
-      bg.style.backgroundPosition = from;
-      if (to) {
-        bg.style.setProperty('--sp-pos-from', from);
-        bg.style.setProperty('--sp-pos-to', to);
-        bg.style.setProperty('--sp-pan-dur', Math.max(8, Math.min(90, dist / PAN_SPEED)).toFixed(1) + 's');
-        void bg.offsetWidth;                                             // restart the animation
-        bg.classList.add('sp-pan');
-      }
-      bg.classList.add('sp-ready');
+      if (cropX > PAN_THRESHOLD && cropX >= cropY) return { from: '0% 50%', to: '100% 50%', dist: rw - vw };
+      if (cropY > PAN_THRESHOLD)                   return { from: '50% 0%', to: '50% 100%', dist: rh - vh };
+      return null;
+    }
+    // One full life of one splash image: swirl out of the centre → pan once (or hold) → swirl back into the centre → next image
+    function play(skipIn) {
+      var el = bg(); if (!el || !cur) return;
+      var t = ++token;
+      cancelAnims();
+      el.classList.remove('sp-pan');
+      var pan = panInfo();
+      el.style.backgroundPosition = pan ? pan.from : '50% 50%';
+      el.style.clipPath = (reduce || skipIn) ? '' : 'circle(0% at 50% 50%)';   // hidden until the swirl starts (no flash)
+      el.classList.add('sp-ready');
+      var nextP = null;
+      whenVisible(t).then(function (ok) {
+        if (!ok) return;
+        return (reduce || skipIn ? Promise.resolve() : run(0, SWIRL_IN_MS, 'normal'))
+          .then(function () {
+            if (t !== token) return false;
+            if (reduce) return false;                                    // reduced motion: static picture, no cycle
+            nextP = nextImage();                                         // load the next one while this one is shown
+            if (pan && el.animate) {
+              var ms = Math.max(8, Math.min(90, pan.dist / PAN_SPEED)) * 1000;
+              var an = el.animate([{ backgroundPosition: pan.from }, { backgroundPosition: pan.to }], { duration: ms, easing: 'linear', fill: 'forwards' });
+              anims.push(an);
+              return an.finished.then(function () { return t === token; }, function () { return false; });
+            }
+            return wait(HOLD_MS, t);
+          });
+      }).then(function (go) {
+        if (!go || t !== token) return;
+        return whenVisible(t).then(function (ok) {
+          if (!ok) return;
+          return run(0, SWIRL_OUT_MS, 'reverse').then(function () { return nextP; }).then(function (img) {
+            if (t !== token) return;
+            if (img) setImage(img);
+            play(false);
+          });
+        });
+      });
     }
     window.addEventListener('resize', function () {                      // rotated / resized (ignore phone address-bar height changes)
       clearTimeout(resizeT);
-      resizeT = setTimeout(function () { if (Math.abs(window.innerWidth - lastVw) > 40) apply(); }, 300);
+      resizeT = setTimeout(function () { if (cur && Math.abs(window.innerWidth - lastVw) > 40) play(true); }, 300);
     });
-    loadList().then(function (list) { tryImage(pickOrder(list), 0); });
+    loadList().then(function (list) {
+      var last = ''; try { last = localStorage.getItem(opt.key) || ''; } catch (e) {}
+      order = shuffle(list, last);
+      return nextImage();
+    }).then(function (img) {
+      if (!img) { var solid = bg(); if (solid) solid.classList.add('sp-ready'); return; }   // no image: solid colour background (#00004a, set in spgo-core.css)
+      setImage(img); play(false);
+    });
   };
 
   // ── 3b. No navy band above the on-screen keyboard ──
