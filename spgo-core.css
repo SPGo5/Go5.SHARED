@@ -817,10 +817,14 @@ body { isolation: isolate; }
    ONE value is used for the space above, below, left and right of every block. Change it here and every screen follows.
    <div class="sp-blocks"> <div>block</div> <div>block</div> ... </div>     (put it right after the header)
    A block that has several parts (a title + a box) is <div class="sp-block"> : the parts inside use the smaller --space-in-block. */
-:root { --space-block: 24px; --space-block-x: 16px; --space-in-block: 12px; }
-.sp-blocks { position: relative; z-index: 1; width: 100%; max-width: calc(420px + 2 * var(--space-block-x)); box-sizing: border-box; padding: var(--space-block) var(--space-block-x); display: flex; flex-direction: column; align-items: center; gap: var(--space-block); }
-.sp-blocks > * { margin-top: 0; margin-bottom: 0; }
-.sp-blocks > .section-divider { margin: 0; }
+:root { --space-block: 24px; --space-block-x: 20px; --space-in-block: 12px; }
+.sp-blocks { position: relative; z-index: 1; width: 100%; max-width: 420px; box-sizing: border-box; padding: var(--space-block) 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-block); }
+.sp-blocks > * { margin-top: 0 !important; margin-bottom: 0 !important; }   /* the standard space is the ONLY space between blocks: a block never adds its own margin */
+.sp-header:has(+ .sp-blocks) { margin-bottom: 0; }   /* the space between the header and the first block is the same standard space */
+.screen { padding-left: var(--space-block-x); padding-right: var(--space-block-x); }   /* left / right edge = the same standard space */
+/* a stack inside a block-list (same gap, no outer padding): <div class="sp-stack"> ... </div> */
+.sp-stack { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-block); }
+.sp-stack > * { margin-top: 0 !important; margin-bottom: 0 !important; }
 .sp-block { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-in-block); }
 
 /* ── FOLD LINE (expand / collapse a part of a screen) ──
