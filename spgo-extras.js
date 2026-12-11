@@ -654,7 +654,8 @@
   // Built-in addresses below are only the safety net when links.txt cannot be read. An EMPTY link in the txt = "no picture" (the emoji is shown instead).
   var LINKS_BUILTIN = {
     'calendar-icon': 'https://i.postimg.cc/zDsXP3LX/Monthly-calendar-search-192x192.png',
-    'html2canvas': 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
+    'html2canvas': 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+    'font-clock': 'https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap'
   };
   var linksP = null;
   window.SPGo.links = function () {            // Promise -> { name: link }   (builtin, overridden by links.txt)
@@ -682,5 +683,24 @@
         } else if (u) el.style.backgroundImage = 'url("' + u + '")';
       });
     });
+  };
+
+  // ── 14. Digital clock (real time of the device, colon blinks): var c = SPGo.clock(); parent.appendChild(c); — looks: .sp-clock in spgo-core.css ──
+  var clocks = [], clockTimer = null, clockFont = false;
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function clockTick() {
+    var n = new Date(), hh = two(n.getHours()), mm = two(n.getMinutes());
+    clocks = clocks.filter(function (c) { return document.body.contains(c); });
+    clocks.forEach(function (c) { c.firstChild.textContent = hh; c.lastChild.textContent = mm; c.setAttribute('aria-label', hh + ':' + mm); });
+    if (!clocks.length && clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+  }
+  window.SPGo.clock = function () {
+    var c = document.createElement('div'); c.className = 'sp-clock'; c.setAttribute('role', 'timer');
+    c.innerHTML = '<span></span><span class="sp-clock-colon">:</span><span></span>';
+    clocks.push(c);
+    if (!clockFont) { clockFont = true; SPGo.link('font-clock', LINKS_BUILTIN['font-clock']).then(function (u) { if (!u) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); }); }
+    var n = new Date(); c.firstChild.textContent = two(n.getHours()); c.lastChild.textContent = two(n.getMinutes());
+    if (!clockTimer) clockTimer = setInterval(clockTick, 1000);
+    return c;
   };
 })();
