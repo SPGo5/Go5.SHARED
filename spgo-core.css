@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap');   /* Inter: UI hint + UI status text (must stay the first rule) */
+@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -132,15 +132,16 @@ button:active, a.card:active, [onclick]:active {
   --font-oracle:         'Corinthia', cursive;
 
   /* ── THREE TEXT ROLES (apply the class; never restyle these locally) ──
-     1. UI instructional text  .sp-hint    "Tap anywhere outside to close", "Swipe left to see more"…   Inter 12px #888 centred, 12px below the pop-up
+     1. UI instructional text  .sp-hint    "Tap anywhere outside to close", "Swipe left to see more"…   Quattrocento Sans 12px, light grey, centred, 12px below the pop-up (.sp-warn = same text in red, for warnings)
      2. Handwritten content    .sp-hand    questions, saved questions, advice, personal messages…       Corinthia #00E5FF, line-height 1.5, no bold/italic
-     3. UI status text         .sp-status  Loading…, Saving…, No results found, Something went wrong…  Inter 13px #CCFF00, line-height 1.4          */
-  --hint-font:           'Inter', system-ui, sans-serif;   /* UI instructional text font — change it here (and add the font to the @import on line 1) */
-  --status-font:         'Inter', system-ui, sans-serif;   /* UI status text font */
+     3. UI status text         .sp-status  Loading…, Saving…, No results found, Something went wrong…  EB Garamond 18px #CCFF00 (screen-owning: --status-screen-size), line-height 1.4          */
+  --hint-font:           'Quattrocento Sans', system-ui, sans-serif;   /* UI instructional text font — change it here (and add the font to the @import on line 1) */
+  --status-font:         'EB Garamond', Georgia, serif;   /* UI status text font */
   --hand-font:           var(--font-oracle);               /* handwritten content font */
-  --hint-size: 12px;     --hint-color: #888888;
+  --hint-size: 12px;     --hint-color: #B0B2C6;     /* lighter than the original #888888 so it reads on navy */
   --hand-color: #00E5FF; --hand-line: 1.5;
-  --status-size: 13px;   --status-color: #CCFF00;
+  --status-size: 18px;   --status-color: #CCFF00;     /* inline status text (errors, empty states) */
+  --status-screen-size: clamp(40px, 13.5vw, 72px);    /* status text that owns the screen (Loading…, busy): about half the width of a phone screen */
   --font-han:            'Klee One', 'Ma Shan Zheng', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* all Chinese text */
   --color-gloss-hv:      rgba(255,255,255,0.55);   /* Han Viet line under Chinese */
   --color-gloss-en:      rgba(255,255,255,0.38);   /* English line under Chinese */
@@ -329,6 +330,7 @@ html, body {
 .oracle-text { font-family: var(--font-oracle); }
 /* the three text roles (see :root) */
 .sp-hint   { font-family: var(--hint-font); font-size: var(--hint-size); font-weight: 400; font-style: normal; line-height: 1.4; letter-spacing: 0; color: var(--hint-color); text-align: center; margin: 12px 0 0; text-transform: none; }
+.sp-hint.sp-warn { color: var(--color-warning); }   /* a warning (often starts with ⚠️): same text, red */
 .sp-hand   { font-family: var(--hand-font); font-weight: 400; font-style: normal; line-height: var(--hand-line); letter-spacing: 0; color: var(--hand-color); }
 .sp-status { font-family: var(--status-font); font-size: var(--status-size); font-weight: 400; font-style: normal; line-height: 1.4; letter-spacing: 0; color: var(--status-color); }
 .card.card-hub    { background: var(--color-hub-bg);    border-color: var(--color-hub-border);    box-shadow: 0 2px 12px var(--color-hub-glow); }
@@ -353,7 +355,7 @@ html, body {
 .han { font-family: var(--font-han); }
 .han2 { font-family: var(--font-han-2); }
 /* WARNING TEXT — important notices. Put the warning sign in its own span so it is never italic. */
-.warning-text { color: var(--color-warning); font-weight: 600; text-shadow: 0 0 8px rgba(255,59,59,0.45); }
+.warning-text { font-family: var(--hint-font); font-size: var(--hint-size); font-weight: 400; font-style: normal; line-height: 1.4; letter-spacing: 0; color: var(--color-warning); text-align: center; text-shadow: none; }   /* = .sp-hint.sp-warn */
 /* CRISP GLOW — tight, strong glow right at the edge of the letters (coloured text on a dark background).
    .glow-crisp for coloured text, .glow-crisp-dark for black text (stronger white halo). */
 .glow-crisp      { text-shadow: 0 0 1px #fff, 0 0 3px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,0.45); }
@@ -686,7 +688,7 @@ html, body {
 .sp-loading {
   font-family: var(--status-font) !important;
   font-style: normal !important; font-weight: 400 !important;
-  font-size: var(--status-size) !important; line-height: 1.4 !important; letter-spacing: 0 !important;
+  font-size: var(--status-screen-size) !important; line-height: 1.2 !important; letter-spacing: 0 !important;
   color: var(--status-color) !important;
   animation: haircutPulse 1.2s ease-in-out infinite !important;
   text-align: center;
@@ -736,7 +738,7 @@ body { isolation: isolate; }
 .sp-busy { display: none; position: fixed; inset: 0; z-index: 99996; background: rgba(0,0,30,0.78); align-items: center; justify-content: center; flex-direction: column; }
 .sp-busy.show { display: flex; }
 .sp-busy-text {
-  font-family: var(--status-font); font-style: normal; font-weight: 400; font-size: var(--status-size); line-height: 1.4; letter-spacing: 0;
+  font-family: var(--status-font); font-style: normal; font-weight: 400; font-size: var(--status-screen-size); line-height: 1.2; letter-spacing: 0;
   color: var(--status-color);
   animation: spBusyPulse 1.4s ease-in-out infinite;
 }
