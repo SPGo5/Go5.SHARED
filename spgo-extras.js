@@ -60,7 +60,7 @@
   window.SPGo.splash = function (opt) {
     // List of pictures (txt) → one picture at a time: BLOOM (like a star forming from a speck of dust, slow, dim → bright) → PAN once (or HOLD) → DIM OUT → next picture.
     // A small player at the bottom right: ⏮ (once = replay this picture from the start, twice quickly = the previous picture), ⏯ pause / play, ⏭ next.
-    var list = [], order = [], pos = -1, cur = null, token = 0, paused = false, anims = [], lastVw = 0, resizeT = null, ctl = null;
+    var list = [], order = [], pos = -1, cur = null, token = 0, paused = false, anims = [], lastVw = 0, resizeT = null, ctl = null, credits = {}, creditEl = null;
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var BLOOM_MS = 6000, DIM_MS = 2600, HOLD_MS = 9000, TURN = -160;   // TURN: degrees the dust swirls while it blooms (negative = anticlockwise)
     var bg = function () { return document.getElementById(opt.splash); };
@@ -68,7 +68,11 @@
     function loadList() {
       return fetch(opt.list, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
         .then(function (txt) {
-          var l = txt.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.charAt(0) !== '#'; });
+          // one picture per line:  image link | credit text (optional; shown centre-bottom while that picture is on)
+          var l = txt.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.charAt(0) !== '#'; }).map(function (x) {
+            var k = x.indexOf('|'); if (k < 0) return x;
+            var link = x.slice(0, k).trim(), info = x.slice(k + 1).trim(); if (info) credits[link] = info; return link;
+          }).filter(Boolean);
           return l.length ? l : (opt.fallback || []).slice();
         });
     }
@@ -137,7 +141,7 @@
         if (t !== token) return;
         var el = bg(); if (!el) return;
         if (!img) { el.classList.add('sp-ready'); return; }
-        pos = i; setImage(img); updateCtl();
+        pos = i; setImage(img); updateCtl(); showCredit(img.raw);
         el.classList.remove('sp-pan');
         var pan = panInfo();
         el.style.backgroundPosition = pan ? pan.from : '50% 50%';
@@ -172,6 +176,10 @@
       });
     }
 
+    function showCredit(raw) {                                             // credit line, centre-bottom; empty when the txt line has no info
+      if (!creditEl) { var sc = bg() && bg().parentNode; if (!sc) return; creditEl = document.createElement('div'); creditEl.className = 'sp-splash-credit sp-hint'; sc.appendChild(creditEl); }
+      creditEl.textContent = credits[raw] || ''; creditEl.style.display = credits[raw] ? '' : 'none';
+    }
     // ── the player ──
     var lastPrevTap = 0;
     function updateCtl() {
@@ -514,8 +522,8 @@
       exitB.style.right = '15px'; camB.style.right = '15px'; exitB.style.top = '10px'; camB.style.top = (10 + 34 + GAP) + 'px'; camB.style.display = 'flex'; return;
     }
     if (!vis) { exitB.style.right = '22px'; camB.style.display = 'none'; return; }
-    var r = pc.getBoundingClientRect(), img = pc.querySelector('img'), ir = img ? img.getBoundingClientRect() : r;
-    var cx = ir.left + ir.width / 2, right = Math.round(window.innerWidth - cx - 17);
+    var r = pc.getBoundingClientRect();                                           // the profile box has a fixed width (50px) so the picture, its label and the buttons share one centre line
+    var cx = r.left + r.width / 2, right = Math.round(document.documentElement.clientWidth - cx - 17);
     exitB.style.right = right + 'px'; camB.style.right = right + 'px';
     exitB.style.top = Math.max(6, Math.round(r.top - GAP - 34)) + 'px';
     camB.style.top = Math.round(r.bottom + GAP) + 'px'; camB.style.display = 'flex';
@@ -712,9 +720,19 @@
       });
       Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (sc) { if (sc.querySelector(':scope > .sp-loading')) addFullHeader(sc); });
       Array.prototype.forEach.call(document.querySelectorAll('.sp-busy'), addFullHeader);
-      dormantLogo();
+      dormantLogo(); fillSplashBrand();
     });
   };
+  // the splash (name / logo / sub-line on top of the picture) and the small logos of the loading screens come from Header_App.txt too
+  function fillSplashBrand() {
+    Array.prototype.forEach.call(document.querySelectorAll('.screen[id$="-splash"] .brand'), function (b) {
+      var t = b.querySelector('.brand-title'), l = b.querySelector('.brand-logo'), u = b.querySelector('.brand-sub');
+      if (t && appHdr.name) t.textContent = appHdr.name;
+      if (l && appHdr.logo) l.src = clean(appHdr.logo);
+      if (u && appHdr.sub) u.textContent = appHdr.sub;
+    });
+    if (appHdr.logo) Array.prototype.forEach.call(document.querySelectorAll('img.sp-loading-img'), function (im) { im.src = clean(appHdr.logo); });
+  }
   // ── 10. Header glow guard (automatic) ──
   // The logo glow (drop-shadow in .sp-header-logo) is a fixed shared spec. This guard measures it on every screen and gives it room:
   //  • BELOW: the free space under the logo (section line + gap + header margin) must be >= the glow radius, else the header margin-bottom grows.
