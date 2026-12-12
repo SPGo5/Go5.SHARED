@@ -760,4 +760,13 @@
     if (!clockTimer) clockTimer = setInterval(clockTick, 1000);
     return c;
   };
+  // ── 15. Warning hints: an instruction text that starts with the warning sign is shown in red (class sp-warn) ──
+  (function () {
+    function mark(root) {
+      var els = (root.querySelectorAll ? root.querySelectorAll('.sp-hint') : []);
+      for (var i = 0; i < els.length; i++) { var t = (els[i].textContent || '').replace(/^\s+/, ''); if (t.charAt(0) === '\u26A0') els[i].classList.add('sp-warn'); }
+    }
+    function start() { mark(document); try { new MutationObserver(function () { mark(document); }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {} }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
 })();
