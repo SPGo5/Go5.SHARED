@@ -1109,3 +1109,41 @@ textarea.sp-input { resize: none; }
 .sp-choice--tile { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 110px; }
 .sp-choice--tile img { width: 56px; height: 56px; object-fit: contain; transition: transform 0.2s; }
 .sp-choice--tile.is-on img { transform: scale(1.12); }
+
+/* ── SPLASH PLAYER (bottom right of a splash that has pictures): ⏮ replay / previous, ⏯ pause, ⏭ next + a one-line note ── */
+.sp-splash-ctl { position: absolute; right: 12px; bottom: 14px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.sp-splash-btns { display: flex; gap: 8px; }
+.sp-splash-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 14px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.sp-splash-ctl .sp-hint { margin: 0; font-size: 11px; text-align: right; }
+
+/* ── DATE PICKER buttons + grids (SPGo.datePicker): Day / Month / Year are buttons that open a grid of buttons ── */
+.sp-dp-btn { flex: 1; min-width: 0; padding: 12px 6px; font-family: 'Crimson Pro', serif; font-size: 18px; letter-spacing: 0; text-align: center; }
+.sp-dp-day { flex: 2; } .sp-dp-month { flex: 3; } .sp-dp-year { flex: 3; }
+.sp-dp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+.sp-dp-grid--4 { grid-template-columns: repeat(4, 1fr); }
+.sp-dp-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; }
+.sp-dp-pick { width: 100%; height: 44px; padding: 0; border-radius: 10px; font-family: 'Crimson Pro', serif; font-size: 17px; letter-spacing: 0; }
+.sp-dp-pick.is-now { color: var(--status-color); --btn-border: var(--status-color); --btn-glow: 204,255,0; opacity: 1; }   /* CURRENT (today / this month / this year) = the status colour, everywhere */
+.sp-dp-pick:disabled { opacity: 0.3; }
+.sp-dp-note { margin: 0; font-size: 10px; line-height: 1; }
+.sp-dp-scroll--years { max-height: calc(5 * 44px + 4 * 8px + 18px); overflow-y: auto; padding: 4px; }
+.sp-dp-refresh { align-self: center; margin: 0 auto 10px; padding: 9px 18px; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.1em; }
+.sp-dp-status { text-align: center; margin: 0 0 10px; }
+.sp-dp-more { text-align: center; margin-top: 6px; }
+.sp-dp-more .sp-chevrons { margin-bottom: 0; }
+.sp-dp-pop .sp-pop-card { padding-top: 40px; }
+
+/* ── HEADERS (see spgo-extras.js section 9) ──
+   Dormant App Header = #sp-app-logo (the app logo, about the size of the profile picture, floating at the top centre, tap = app home).
+   Full App Header (.sp-apphdr-full) = login page, loading screens (.sp-loading) and busy overlays (.sp-busy): centred in the UPPER HALF of the screen,
+   the status text on the middle line, so the space top edge→header equals the space header→status.
+   Page header = Sub-App Header: .sp-header inside a page, filled from Header_SubApp.txt. */
+#sp-app-logo { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); height: 36px; width: auto; max-width: 120px; object-fit: contain; z-index: 9000; cursor: pointer; display: none;
+  filter: drop-shadow(0 0 6px rgba(var(--brand-glow),0.9)) drop-shadow(0 0 16px rgba(var(--brand-glow),0.45)); -webkit-tap-highlight-color: transparent; }
+.screen.sp-apphdr-host { position: relative; }
+.sp-apphdr-full { position: absolute; top: 0; left: 0; right: 0; height: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; pointer-events: none; }
+.sp-apphdr-logo { height: min(20vh, 150px); width: auto; max-width: 70%; object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)); }
+.screen.sp-apphdr-host:has(> .sp-apphdr-full) { padding-bottom: 0; justify-content: center; }
+.sp-apphdr-full ~ .sp-loading-img { display: none; }
+.sp-header-logo--empty { display: flex; align-items: center; justify-content: center; width: var(--hdr-logo-h); min-width: 40px; color: rgba(255,255,255,0.35); font-size: 28px; filter: none; }
