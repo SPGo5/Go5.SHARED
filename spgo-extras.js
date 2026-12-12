@@ -105,6 +105,7 @@
       return new Promise(function (res) {
         if (!el.animate) { setTimeout(function () { res(t === token); }, Math.min(ms, 1500)); return; }
         var an = track(el.animate(frames, { duration: ms, easing: easing || 'linear', fill: 'both' }));
+        anims = anims.filter(function (a) { if (a === an) return true; try { a.cancel(); } catch (e) {} return false; });   // only the newest animation stays: an old one left on would keep a filter / mask on the full-screen picture and make the pan jolt
         var done = false;
         function fin(v) { if (!done) { done = true; res(v); } }
         an.finished.then(function () { fin(t === token); }, function () { fin(false); });
@@ -136,7 +137,11 @@
     }
     // show picture number "pos" of the order list and run its life; at the end go to pos+1
     function show(i, skipBloom) {
-      var t = ++token; cancelAnims();
+      var t = ++token;
+      var hb = bg();
+      if (hb && !skipBloom) { hb.style.transition = 'none'; hb.style.opacity = '0'; }       // hidden BEFORE the old animation is removed: no flash of the old picture between two pictures
+      cancelAnims();
+      if (hb) { hb.style.maskImage = hb.style.webkitMaskImage = ''; }
       pictureAt(i, i >= pos ? 1 : -1).then(function (img) {
         if (t !== token) return;
         var el = bg(); if (!el) return;
@@ -152,13 +157,17 @@
         whenVisible(t).then(function (ok) {
           if (!ok) return;
           // 1. BLOOM: a speck at the centre that swirls open slowly, from very dim to full brightness
+          // The picture is NEVER rotated or scaled (that showed its straight edges). It is revealed through a soft round mask that grows from the centre
+          // (the mask's own edge is feathered, so no hard line ever shows) while it brightens from dim to full.
+          if (!skipBloom) { el.style.maskImage = el.style.webkitMaskImage = 'radial-gradient(circle closest-side, #000 50%, rgba(0,0,0,0) 100%)'; el.style.maskRepeat = el.style.webkitMaskRepeat = 'no-repeat'; el.style.maskPosition = el.style.webkitMaskPosition = '50% 50%'; el.style.maskSize = el.style.webkitMaskSize = '0% 0%'; }
           var bloom = skipBloom ? Promise.resolve(true) : phase(el, [
-            { opacity: 0, filter: 'brightness(0.3) blur(14px)', transform: 'rotate(' + TURN + 'deg) scale(0.25)', clipPath: 'circle(0% at 50% 50%)' },
-            { opacity: 0.55, filter: 'brightness(0.6) blur(6px)', transform: 'rotate(' + (TURN * 0.4) + 'deg) scale(0.7)', clipPath: 'circle(30% at 50% 50%)', offset: 0.55 },
-            { opacity: 1, filter: 'brightness(1) blur(0px)', transform: 'rotate(0deg) scale(1)', clipPath: 'circle(80% at 50% 50%)' }
+            { opacity: 0, filter: 'brightness(0.3)', maskSize: '0% 0%', webkitMaskSize: '0% 0%' },
+            { opacity: 0.6, filter: 'brightness(0.55)', maskSize: '110% 110%', webkitMaskSize: '110% 110%', offset: 0.55 },
+            { opacity: 1, filter: 'brightness(1)', maskSize: '270% 270%', webkitMaskSize: '270% 270%' }
           ], BLOOM_MS, t, 'cubic-bezier(.3,.1,.2,1)');
           return bloom.then(function (go) {
             if (!go) return false;
+            cancelAnims(); el.style.maskImage = el.style.webkitMaskImage = ''; el.style.maskSize = el.style.webkitMaskSize = '';   // fully shown: back to the plain picture
             el.style.opacity = '1';
             pictureAt(pos + 1, 1).then(function (n) { nextP = n; });      // warm up the next picture
             // 2. PAN once, or HOLD
