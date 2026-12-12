@@ -11,6 +11,7 @@ button:active, a.card:active, [onclick]:active {
   position: fixed;
   top: 58px;            /* the right-hand menu: exit (top), profile, screenshot camera — equal gaps (see .sp-exit / .sp-cam) */
   right: 14px;
+  width: 50px;          /* fixed box: picture + code label centred in it, exit/camera share its centre line */
   z-index: 9999;
   display: none;
   flex-direction: column;
@@ -19,6 +20,8 @@ button:active, a.card:active, [onclick]:active {
   -webkit-tap-highlight-color: transparent;
 }
 #profile-corner img {
+  box-sizing: border-box;
+  flex: none;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -376,7 +379,7 @@ html, body {
    <div class="brand brand--md"><div class="brand-title">Kosame DSS</div><img class="brand-logo" src="…"><div class="brand-sub">DS (iii) Ajisai</div></div>
    Sizes: brand--lg (splash), brand--md (login, main), brand--sm (inner screens). Logo glow colour: --brand-glow (r,g,b) in :root, #CBFFC0 for portals. */
 .brand { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; }
-.brand-title { font-family: var(--font-han); font-size: 30px; line-height: 1.15; color: #f5f0e8; text-shadow: 0 0 8px rgba(255,245,80,0.8); }
+.brand-title { font-family: var(--font-han); font-size: 30px; line-height: 1.15; color: var(--status-color, #CCFF00); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
 .brand-logo {
   width: auto; object-fit: contain; height: 110px; margin: 12px 0 10px;
   filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow),0.25));
@@ -857,7 +860,7 @@ body { isolation: isolate; }
 @media (prefers-reduced-motion: reduce) { .sp-fold-tri { animation: none; } }
 
 /* ── DIGITAL CLOCK (real time, colon blinks once a second): SPGo.clock() in spgo-extras.js ── information, so no box */
-.sp-clock { font-family: 'Orbitron', 'Share Tech Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace; font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: 0.08em; color: #f5f0e8; text-shadow: 0 0 10px rgba(0,229,255,0.55); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; }
+.sp-clock { font-family: 'Orbitron', 'Share Tech Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace; font-weight: 700; font-size: 23px; line-height: 1; letter-spacing: 0.08em; color: var(--status-color, #CCFF00); text-shadow: 0 0 10px rgba(0,229,255,0.55); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; }
 .sp-clock-colon { animation: spClockBlink 1s steps(1, end) infinite; margin: 0 0.04em; position: relative; top: -0.04em; }
 @keyframes spClockBlink { 0% { opacity: 1; } 50% { opacity: 0.12; } }
 @media (prefers-reduced-motion: reduce) { .sp-clock-colon { animation: none; } }
@@ -1147,3 +1150,6 @@ textarea.sp-input { resize: none; }
 .screen.sp-apphdr-host:has(> .sp-apphdr-full) { padding-bottom: 0; justify-content: center; }
 .sp-apphdr-full ~ .sp-loading-img { display: none; }
 .sp-header-logo--empty { display: flex; align-items: center; justify-content: center; width: var(--hdr-logo-h); min-width: 40px; color: rgba(255,255,255,0.35); font-size: 28px; filter: none; }
+
+/* ── SPLASH CREDIT (centre-bottom, above the player): text after the | in splashes.txt, changes with the picture ── */
+.sp-splash-credit { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 6; width: max-content; max-width: calc(100% - 32px); margin: 0; text-align: center; font-size: 12px; text-shadow: 0 1px 4px rgba(0,0,40,0.9); pointer-events: none; }
