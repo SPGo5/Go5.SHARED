@@ -193,7 +193,7 @@
     var lastPrevTap = 0;
     function updateCtl() {
       if (!ctl) return;
-      ctl.querySelector('[data-act="pp"]').textContent = paused ? '▶' : '❚❚';
+      ctl.querySelector('[data-act="pp"]').innerHTML = paused ? IC_PLAY : IC_PAUSE;
       ctl.querySelector('[data-act="pp"]').setAttribute('aria-label', paused ? 'Play' : 'Pause');
     }
     function act(a) {
@@ -207,10 +207,13 @@
       }
       updateCtl();
     }
+    // plain white signs (no circle, no background)
+    var IC_PREV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M19 5 9 12l10 7z"/></svg>', IC_NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z"/></svg>',
+        IC_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14"/><path d="M16 5v14"/></svg>', IC_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>';
     function buildCtl() {
       var screen = bg() && bg().parentNode; if (!screen || ctl) return;
       ctl = document.createElement('div'); ctl.className = 'sp-splash-ctl';
-      ctl.innerHTML = '<div class="sp-splash-btns"><button type="button" class="sp-btn sp-splash-btn" data-act="prev" aria-label="Replay or previous">⏮</button><button type="button" class="sp-btn sp-splash-btn" data-act="pp" aria-label="Pause">❚❚</button><button type="button" class="sp-btn sp-splash-btn" data-act="next" aria-label="Next">⏭</button></div><div class="sp-hint">⏮ once: replay · twice: previous picture</div>';
+      ctl.innerHTML = '<div class="sp-splash-btns"><button type="button" class="sp-splash-btn" data-act="prev" aria-label="Replay or previous splash">' + IC_PREV + '</button><button type="button" class="sp-splash-btn" data-act="pp" aria-label="Pause">' + IC_PAUSE + '</button><button type="button" class="sp-splash-btn" data-act="next" aria-label="Next splash">' + IC_NEXT + '</button></div><div class="sp-hint">once: replay · twice: previous splash</div>';
       ctl.addEventListener('click', function (e) { e.stopPropagation(); var b = e.target.closest && e.target.closest('[data-act]'); if (b) act(b.getAttribute('data-act')); });
       screen.appendChild(ctl);
     }
@@ -587,7 +590,10 @@
       if (!ok) { done('The screenshot tool could not be loaded. Please check your connection and try again.'); return; }
       wrap = document.createElement('div');
       wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + src.offsetWidth + 'px;';
+      var liveImgs = src.querySelectorAll('img');
+      for (var mi = 0; mi < liveImgs.length; mi++) liveImgs[mi].setAttribute('data-sp-i', mi);   // marks, so the copy's pictures can be matched with the real ones
       var clone = src.cloneNode(true);
+      for (var mj = 0; mj < liveImgs.length; mj++) liveImgs[mj].removeAttribute('data-sp-i');
       clone.classList.add('active');
       clone.style.cssText = 'display:flex;animation:none;position:relative;overflow:hidden;isolation:isolate;min-height:0;';
       clone.querySelectorAll('.back-btn, .sp-more, [data-nocap]').forEach(function (e) { e.remove(); });
@@ -624,6 +630,17 @@
           }
         }
       }
+      // the picture tool ignores object-fit (a picture in a box of another shape comes out squeezed): give each such picture its real, undistorted size
+      clone.querySelectorAll('img[data-sp-i]').forEach(function (ci) {
+        var li = liveImgs[+ci.getAttribute('data-sp-i')]; ci.removeAttribute('data-sp-i');
+        if (!li || !li.naturalWidth || !li.naturalHeight) return;
+        var cs = getComputedStyle(li), r = li.getBoundingClientRect();
+        if (!r.width || !r.height || (cs.objectFit !== 'contain' && cs.objectFit !== 'scale-down')) return;
+        var k = Math.min(r.width / li.naturalWidth, r.height / li.naturalHeight);
+        if (cs.objectFit === 'scale-down') k = Math.min(k, 1);
+        ci.style.width = (li.naturalWidth * k) + 'px'; ci.style.height = (li.naturalHeight * k) + 'px';
+        ci.style.maxWidth = 'none'; ci.style.maxHeight = 'none'; ci.style.minWidth = '0'; ci.style.minHeight = '0'; ci.style.objectFit = 'fill';
+      });
       // the picture tool cannot blur a box-shadow (it paints a hard grey rectangle instead), so box-shadows are dropped in the photo; text glows are kept
       clone.querySelectorAll('*').forEach(function (e) { e.style.animation = 'none'; e.style.transition = 'none'; if (getComputedStyle(e).boxShadow !== 'none') e.style.boxShadow = 'none'; });
       wrap.appendChild(clone); document.body.appendChild(wrap);
@@ -876,23 +893,31 @@
   window.SPGo.hourButton = function (row) {
     var mk = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     var b = mk('button', 'sp-btn sp-hour'); b.type = 'button'; b.setAttribute('data-branch', row[0]);
+    var main = mk('div', 'sp-hour-main'), up = mk('div', 'sp-hour-up'), low = mk('div', 'sp-hour-low');
     var top = mk('div', 'sp-hour-top');
     if (row[3]) top.appendChild(mk('span', 'sp-hour-animal', row[3]));
     top.appendChild(mk('div', 'sp-hour-han', row[0]));
-    b.appendChild(top);
+    up.appendChild(top);
     var gl = mk('div', 'sp-hour-gloss');
     if (row[4]) gl.appendChild(mk('span', 'hv', row[4]));
     if (row[4] && row[5]) gl.appendChild(document.createTextNode(' · '));
     if (row[5]) gl.appendChild(mk('span', 'en', row[5]));
-    b.appendChild(gl);
-    b.appendChild(mk('div', 'sp-hour-time', row[1] || ''));
+    up.appendChild(gl);
+    low.appendChild(mk('div', 'sp-hour-time', row[1] || ''));
     var ex = mk('div', 'sp-hour-extra'), m = /^(\p{Extended_Pictographic}️?)\s*(.*)$/u.exec(row[2] || '');
     if (m) {
       ex.appendChild(mk('span', 'sp-hour-emo', m[1]));
       if (m[2]) { ex.appendChild(document.createTextNode(' ')); ex.appendChild(mk('span', 'sp-hour-emo-txt', m[2])); }
     } else ex.textContent = row[2] || '';
-    b.appendChild(ex);
+    low.appendChild(ex);
+    main.appendChild(up); main.appendChild(low); b.appendChild(main);
+    b.appendChild(mk('div', 'sp-hour-side'));          // right 1/5: marks, filled by the app with SPGo.hourMarks(button, ['🍀', ...]) (stacked from the bottom up)
     return b;
+  };
+  window.SPGo.hourMarks = function (btn, marks) {
+    var side = btn.querySelector('.sp-hour-side'); if (!side) return;
+    side.innerHTML = '';
+    (marks || []).forEach(function (t) { var e = document.createElement('span'); e.className = 'sp-hour-mark'; e.textContent = t; side.appendChild(e); });
   };
   function initAll() { initRail(); window.SPGo.header(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
