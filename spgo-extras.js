@@ -58,53 +58,56 @@
 
   window.SPGo = window.SPGo || {};
   window.SPGo.splash = function (opt) {
-    var order = [], idx = 0, cur = null, token = 0, lastVw = 0, resizeT = null, anims = [];
+    // List of pictures (txt) → one picture at a time: BLOOM (like a star forming from a speck of dust, slow, dim → bright) → PAN once (or HOLD) → DIM OUT → next picture.
+    // A small player at the bottom right: ⏮ (once = replay this picture from the start, twice quickly = the previous picture), ⏯ pause / play, ⏭ next.
+    var list = [], order = [], pos = -1, cur = null, token = 0, paused = false, anims = [], lastVw = 0, resizeT = null, ctl = null;
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var SWIRL_IN_MS = 1600, SWIRL_OUT_MS = 1300, HOLD_MS = 8000, TURNS = -540;   // turns: degrees of spin while it opens (negative = anticlockwise)
+    var BLOOM_MS = 6000, DIM_MS = 2600, HOLD_MS = 9000, TURN = -160;   // TURN: degrees the dust swirls while it blooms (negative = anticlockwise)
     var bg = function () { return document.getElementById(opt.splash); };
 
     function loadList() {
-      return fetch(opt.list, { cache: 'no-cache' })
-        .then(function (r) { return r.ok ? r.text() : ''; })
-        .catch(function () { return ''; })
+      return fetch(opt.list, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
         .then(function (txt) {
-          var list = txt.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== '#'; });
-          return list.length ? list : (opt.fallback || []).slice();
+          var l = txt.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.charAt(0) !== '#'; });
+          return l.length ? l : (opt.fallback || []).slice();
         });
     }
-    function shuffle(list, avoid) {                                      // random order, never the same image twice in a row
-      var pool = list.filter(function (u) { return u !== avoid; });
-      var arr = (pool.length ? pool : list).slice();
-      for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
-      return arr;
+    function shuffle(arr, avoid) {                                       // random order, never the same picture twice in a row
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+      if (a.length > 1 && a[0] === avoid) { var k = 1 + Math.floor(Math.random() * (a.length - 1)); var tt = a[0]; a[0] = a[k]; a[k] = tt; }
+      return a;
     }
-    // the next image that really loads (resolves null if none does)
-    function nextImage(tries) {
-      tries = tries || 0;
-      if (!order.length || tries >= order.length) return Promise.resolve(null);
-      if (idx >= order.length) { order = shuffle(order, cur ? cur.raw : ''); idx = 0; }
-      var raw = order[idx++], u = clean(raw);
+    function loadImg(raw) {
       return new Promise(function (res) {
-        var img = new Image();
+        var u = clean(raw), img = new Image();
         img.onload = function () { res({ raw: raw, u: u, w: img.naturalWidth, h: img.naturalHeight }); };
-        img.onerror = function () { res(nextImage(tries + 1)); };
+        img.onerror = function () { res(null); };
         img.src = u;
       });
     }
+    // pictures that fail to load are skipped (the order list keeps growing with fresh shuffles, so the show never stops)
+    function pictureAt(i, dir, tries) {
+      tries = tries || 0;
+      if (tries > list.length + 1) return Promise.resolve(null);
+      while (i >= order.length) order = order.concat(shuffle(list, order.length ? order[order.length - 1] : ''));
+      if (i < 0) return Promise.resolve(null);
+      return loadImg(order[i]).then(function (img) { return img || pictureAt(i + dir, dir, tries + 1); }).then(function (img) { if (img) img.at = img.at; return img; });
+    }
     function cancelAnims() { anims.forEach(function (a) { try { a.cancel(); } catch (e) {} }); anims = []; }
-    function swirlFrames() {
-      return [{ transform: 'rotate(' + TURNS + 'deg) scale(0.12)', clipPath: 'circle(0% at 50% 50%)' },
-              { transform: 'rotate(0deg) scale(1)',                 clipPath: 'circle(75% at 50% 50%)' }];
+    function track(an) { anims.push(an); if (paused) try { an.pause(); } catch (e) {} return an; }
+    // runs one animation; resolves true when it ended by itself, false when stopped (new token). A watchdog guarantees it can never hang.
+    function phase(el, frames, ms, t, easing) {
+      return new Promise(function (res) {
+        if (!el.animate) { setTimeout(function () { res(t === token); }, Math.min(ms, 1500)); return; }
+        var an = track(el.animate(frames, { duration: ms, easing: easing || 'linear', fill: 'both' }));
+        var done = false;
+        function fin(v) { if (!done) { done = true; res(v); } }
+        an.finished.then(function () { fin(t === token); }, function () { fin(false); });
+        var started = Date.now();
+        (function dog() { if (done) return; if (t !== token) return fin(false); if (!paused && Date.now() - started > ms + 4000 && an.playState === 'running') return fin(t === token); setTimeout(dog, 1000); })();
+      });
     }
-    function run(a, ms, dir) {                                           // one animation, resolves when finished
-      var el = bg();
-      if (!el.animate) return Promise.resolve();
-      el.style.clipPath = '';
-      var an = el.animate(swirlFrames(), { duration: ms, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both', direction: dir });
-      anims.push(an);
-      return an.finished.catch(function () {});
-    }
-    function wait(ms, t) { return new Promise(function (res) { setTimeout(res, ms); }).then(function () { return t === token; }); }
     function whenVisible(t) {                                            // only animate while the splash screen is on show
       return new Promise(function (res) {
         (function chk() { if (t !== token) return res(false); var el = bg(); if (el && el.getClientRects().length) return res(true); setTimeout(chk, 700); })();
@@ -118,7 +121,6 @@
       for (var k = 0; k < pages.length; k++) if (!pages[k].style.backgroundImage) pages[k].style.backgroundImage = 'url("' + img.u + '")';
       el.style.backgroundImage = 'url("' + img.u + '")';
     }
-    // pan geometry for the current image: from / to / distance
     function panInfo() {
       var vw = window.innerWidth, vh = window.innerHeight;
       var scale = Math.max(vw / cur.w, vh / cur.h), rw = cur.w * scale, rh = cur.h * scale;
@@ -128,55 +130,81 @@
       if (cropY > PAN_THRESHOLD)                   return { from: '50% 0%', to: '50% 100%', dist: rh - vh };
       return null;
     }
-    // One full life of one splash image: swirl out of the centre → pan once (or hold) → swirl back into the centre → next image
-    function play(skipIn) {
-      var el = bg(); if (!el || !cur) return;
-      var t = ++token;
-      cancelAnims();
-      el.classList.remove('sp-pan');
-      var pan = panInfo();
-      el.style.backgroundPosition = pan ? pan.from : '50% 50%';
-      el.style.clipPath = (reduce || skipIn) ? '' : 'circle(0% at 50% 50%)';   // hidden until the swirl starts (no flash)
-      el.classList.add('sp-ready');
-      var nextP = null;
-      whenVisible(t).then(function (ok) {
-        if (!ok) return;
-        return (reduce || skipIn ? Promise.resolve() : run(0, SWIRL_IN_MS, 'normal'))
-          .then(function () {
-            if (t !== token) return false;
-            if (reduce) return false;                                    // reduced motion: static picture, no cycle
-            nextP = nextImage();                                         // load the next one while this one is shown
-            if (pan && el.animate) {
-              var ms = Math.max(8, Math.min(90, pan.dist / PAN_SPEED)) * 1000;
-              var an = el.animate([{ backgroundPosition: pan.from }, { backgroundPosition: pan.to }], { duration: ms, easing: 'linear', fill: 'forwards' });
-              anims.push(an);
-              return an.finished.then(function () { return t === token; }, function () { return false; });
-            }
-            return wait(HOLD_MS, t);
-          });
-      }).then(function (go) {
-        if (!go || t !== token) return;
-        return whenVisible(t).then(function (ok) {
+    // show picture number "pos" of the order list and run its life; at the end go to pos+1
+    function show(i, skipBloom) {
+      var t = ++token; cancelAnims();
+      pictureAt(i, i >= pos ? 1 : -1).then(function (img) {
+        if (t !== token) return;
+        var el = bg(); if (!el) return;
+        if (!img) { el.classList.add('sp-ready'); return; }
+        pos = i; setImage(img); updateCtl();
+        el.classList.remove('sp-pan');
+        var pan = panInfo();
+        el.style.backgroundPosition = pan ? pan.from : '50% 50%';
+        el.classList.add('sp-ready');
+        if (reduce) { el.style.opacity = ''; return; }
+        el.style.opacity = '0';                                          // hidden until the bloom starts (no flash)
+        var nextP = null;
+        whenVisible(t).then(function (ok) {
           if (!ok) return;
-          return run(0, SWIRL_OUT_MS, 'reverse').then(function () { return nextP; }).then(function (img) {
-            if (t !== token) return;
-            if (img) setImage(img);
-            play(false);
+          // 1. BLOOM: a speck at the centre that swirls open slowly, from very dim to full brightness
+          var bloom = skipBloom ? Promise.resolve(true) : phase(el, [
+            { opacity: 0, filter: 'brightness(0.3) blur(14px)', transform: 'rotate(' + TURN + 'deg) scale(0.25)', clipPath: 'circle(0% at 50% 50%)' },
+            { opacity: 0.55, filter: 'brightness(0.6) blur(6px)', transform: 'rotate(' + (TURN * 0.4) + 'deg) scale(0.7)', clipPath: 'circle(30% at 50% 50%)', offset: 0.55 },
+            { opacity: 1, filter: 'brightness(1) blur(0px)', transform: 'rotate(0deg) scale(1)', clipPath: 'circle(80% at 50% 50%)' }
+          ], BLOOM_MS, t, 'cubic-bezier(.3,.1,.2,1)');
+          return bloom.then(function (go) {
+            if (!go) return false;
+            el.style.opacity = '1';
+            pictureAt(pos + 1, 1).then(function (n) { nextP = n; });      // warm up the next picture
+            // 2. PAN once, or HOLD
+            if (pan) {
+              var ms = Math.max(8, Math.min(90, pan.dist / PAN_SPEED)) * 1000;
+              return phase(el, [{ opacity: 1, backgroundPosition: pan.from }, { opacity: 1, backgroundPosition: pan.to }], ms, t, 'linear');
+            }
+            return phase(el, [{ opacity: 1 }, { opacity: 1 }], HOLD_MS, t, 'linear');
+          }).then(function (go2) {
+            if (!go2) return false;
+            // 3. DIM OUT completely
+            return phase(el, [{ opacity: 1, filter: 'brightness(1)', backgroundPosition: pan ? pan.to : '50% 50%' }, { opacity: 0, filter: 'brightness(0.25)', backgroundPosition: pan ? pan.to : '50% 50%' }], DIM_MS, t, 'ease-in');
           });
-        });
+        }).then(function (go3) { if (go3 && t === token) show(pos + 1, false); });
       });
+    }
+
+    // ── the player ──
+    var lastPrevTap = 0;
+    function updateCtl() {
+      if (!ctl) return;
+      ctl.querySelector('[data-act="pp"]').textContent = paused ? '▶' : '❚❚';
+      ctl.querySelector('[data-act="pp"]').setAttribute('aria-label', paused ? 'Play' : 'Pause');
+    }
+    function act(a) {
+      if (a === 'pp') { paused = !paused; anims.forEach(function (x) { try { paused ? x.pause() : x.play(); } catch (e) {} }); updateCtl(); return; }
+      var wasPaused = paused; paused = false;
+      if (a === 'next') show(pos + 1, false);
+      else if (a === 'prev') {
+        var now = Date.now();
+        if (now - lastPrevTap < 650 && pos > 0) { lastPrevTap = 0; show(pos - 1, false); }          // twice = the previous picture
+        else { lastPrevTap = now; show(pos, false); }                                                 // once = this picture again from the start
+      }
+      updateCtl();
+    }
+    function buildCtl() {
+      var screen = bg() && bg().parentNode; if (!screen || ctl) return;
+      ctl = document.createElement('div'); ctl.className = 'sp-splash-ctl';
+      ctl.innerHTML = '<div class="sp-splash-btns"><button type="button" class="sp-btn sp-splash-btn" data-act="prev" aria-label="Replay or previous">⏮</button><button type="button" class="sp-btn sp-splash-btn" data-act="pp" aria-label="Pause">❚❚</button><button type="button" class="sp-btn sp-splash-btn" data-act="next" aria-label="Next">⏭</button></div><div class="sp-hint">⏮ once: replay · twice: previous picture</div>';
+      ctl.addEventListener('click', function (e) { e.stopPropagation(); var b = e.target.closest && e.target.closest('[data-act]'); if (b) act(b.getAttribute('data-act')); });
+      screen.appendChild(ctl);
     }
     window.addEventListener('resize', function () {                      // rotated / resized (ignore phone address-bar height changes)
       clearTimeout(resizeT);
-      resizeT = setTimeout(function () { if (cur && Math.abs(window.innerWidth - lastVw) > 40) play(true); }, 300);
+      resizeT = setTimeout(function () { if (cur && Math.abs(window.innerWidth - lastVw) > 40) show(pos, true); }, 300);
     });
-    loadList().then(function (list) {
+    loadList().then(function (l) {
+      list = l; if (!list.length) { var solid = bg(); if (solid) solid.classList.add('sp-ready'); return; }   // no picture: solid colour background (#00004a)
       var last = ''; try { last = localStorage.getItem(opt.key) || ''; } catch (e) {}
-      order = shuffle(list, last);
-      return nextImage();
-    }).then(function (img) {
-      if (!img) { var solid = bg(); if (solid) solid.classList.add('sp-ready'); return; }   // no image: solid colour background (#00004a, set in spgo-core.css)
-      setImage(img); play(false);
+      order = shuffle(list, last); buildCtl(); show(0, false);
     });
   };
 
@@ -290,10 +318,16 @@
     });
   };
 
-  // ── 6. Date picker: [📅] [Day] [Month] [Year]  (+ monthly calendar pop-up). Look: .sp-dp / .sp-cal in spgo-core.css ──
+  // ── 6. Date picker: [📅] [Day] [Month] [Year] buttons — each opens a grid of buttons (no drop-downs) + monthly calendar pop-up. Look: .sp-dp / .sp-cal in spgo-core.css ──
   // var dp = SPGo.datePicker({ mount: element, label: 'Or pick another date:', onPick: function (y, m, d) {…},
-  //                            selected: function () { return {y, m, d} or null }, weekStart: 1, yearsBack: 1, yearsAhead: 3 })
-  //   onPick   = a day chosen in the calendar.     dp.get() = {y,m,d} from the three fields.     dp.set(y,m,d)     dp.refresh() = today's date changed
+  //                            selected: function () { return {y, m, d} or null }, weekStart: 1,
+  //                            years: { mode: 'current' | 'center', center: 1984, min: 1900, max: 2099,
+  //                                     available: function (force) { return Promise → [years that exist] }, cacheKey: 'x', note: 'n.a.y' } })
+  //   onPick   = a day chosen in the calendar.     dp.get() = {y,m,d}.     dp.set(y,m,d)     dp.close()
+  //   years.mode 'current' (default): the Year grid starts with this year (top left, lime) and goes back to years.min; scroll for more.
+  //   years.mode 'center': years.min … years.max, opened with years.center in the middle of the 5x5 window (used by 2Hs: 1984, 1900–2099).
+  //   years.available (optional): years not in the returned list are disabled with the note under them. The answer is saved (localStorage, cacheKey) and only
+  //   asked again when the ⟳ button above the year grid is pressed ("Checking for available years. Please wait…").
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var ARROWS = {
     yy_l: '<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>', m_l: '<path d="m15 18-6-6 6-6"/>',
@@ -302,30 +336,103 @@
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ARROWS[k] + '</svg>'; }
   window.SPGo.datePicker = function (opt) {
     var weekStart = opt.weekStart === undefined ? 1 : opt.weekStart;
-    var back = opt.yearsBack === undefined ? 1 : opt.yearsBack, ahead = opt.yearsAhead === undefined ? 3 : opt.yearsAhead;
+    var YO = opt.years || {};
+    var now = new Date(), thisYear = now.getFullYear();
+    var yMode = YO.mode || 'current', yMin = YO.min || 1900, yMax = YO.max || thisYear, yCenter = YO.center || thisYear, yNote = YO.note || 'n.a.y';
     var root = document.createElement('div'); root.className = 'sp-dp';
     root.innerHTML = (opt.label ? '<label class="sp-dp-label"></label>' : '') +
       '<div class="sp-dp-row"><button class="sp-dp-icon" type="button" aria-label="Open calendar"><img alt="" data-link="calendar-icon"></button>' +
-      '<select class="sp-dp-day" aria-label="Day"></select><select class="sp-dp-month" aria-label="Month"></select><select class="sp-dp-year" aria-label="Year"></select></div>';
+      '<button class="sp-btn sp-dp-btn sp-dp-day" type="button" data-f="d" aria-label="Day"></button><button class="sp-btn sp-dp-btn sp-dp-month" type="button" data-f="m" aria-label="Month"></button><button class="sp-btn sp-dp-btn sp-dp-year" type="button" data-f="y" aria-label="Year"></button></div>';
     if (opt.label) root.querySelector('.sp-dp-label').textContent = opt.label;
     SPGo.applyLinks(root);   // the calendar picture comes from links.txt (name: calendar-icon)
     opt.mount.appendChild(root);
-    var dEl = root.querySelector('.sp-dp-day'), mEl = root.querySelector('.sp-dp-month'), yEl = root.querySelector('.sp-dp-year');
+    var bD = root.querySelector('.sp-dp-day'), bM = root.querySelector('.sp-dp-month'), bY = root.querySelector('.sp-dp-year');
+    var vy = (yMode === 'center') ? yCenter : thisYear, touched = false, vm = now.getMonth() + 1, vd = now.getDate();
+    function dim(y, m) { return new Date(y, m, 0).getDate(); }
+    function paint() { bD.textContent = vd; bM.textContent = MONTHS[vm - 1]; bY.textContent = vy; }
+    function set(y, m, d) { vy = y; vm = m; vd = Math.min(d || vd, dim(y, m)); paint(); }
+    set(vy, vm, vd);
 
-    var now = new Date(), thisYear = now.getFullYear(), html = '';
-    for (var y = thisYear + ahead; y >= thisYear - back; y--) html += '<option value="' + y + '">' + y + '</option>';
-    yEl.innerHTML = html;
-    mEl.innerHTML = MONTHS.map(function (n, i) { return '<option value="' + (i + 1) + '">' + n + '</option>'; }).join('');
-    function fillDays(keep) {
-      var y = parseInt(yEl.value, 10), m = parseInt(mEl.value, 10), n = new Date(y, m, 0).getDate(), h = '';
-      keep = keep || parseInt(dEl.value, 10) || 1;
-      for (var d = 1; d <= n; d++) h += '<option value="' + d + '">' + d + '</option>';
-      dEl.innerHTML = h; dEl.value = String(Math.min(keep, n));
+    // ── pick-list pop-up (one per picker): grid of buttons ──
+    var avail = null, loading = false;                                   // avail = list of years that exist (null = every year is allowed)
+    var ck = YO.cacheKey ? 'spgo_years_' + YO.cacheKey : '';
+    if (YO.available && ck) { try { var c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && c.length) avail = c; } catch (e) {} }
+    var gp = document.createElement('div'); gp.className = 'sp-pop sp-pop-clear sp-dp-pop';
+    gp.innerHTML = '<div class="sp-pop-card"><button class="sp-pop-x" type="button" aria-label="Close">✕</button><div class="sp-pop-title"></div>' +
+      '<button class="sp-btn sp-dp-refresh" type="button" style="display:none;">⟳ Refresh years</button>' +
+      '<div class="sp-status sp-dp-status" style="display:none;"></div><div class="sp-dp-scroll"><div class="sp-dp-grid"></div></div>' +
+      '<div class="sp-dp-more" style="display:none;"><div class="sp-hint">Scroll for more years</div><svg class="sp-chevrons" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg></div></div>';
+    document.body.appendChild(gp);
+    var gTitle = gp.querySelector('.sp-pop-title'), gGrid = gp.querySelector('.sp-dp-grid'), gScroll = gp.querySelector('.sp-dp-scroll'),
+        gRef = gp.querySelector('.sp-dp-refresh'), gStat = gp.querySelector('.sp-dp-status'), gMore = gp.querySelector('.sp-dp-more'), curField = '';
+    function cell(txt, val, cls, off, note) {
+      return '<div class="sp-dp-cell"><button type="button" class="sp-btn sp-choice sp-dp-pick ' + cls + '" data-v="' + val + '"' + (off ? ' disabled' : '') + '>' + txt + '</button>' + (note ? '<span class="sp-hint sp-dp-note">' + note + '</span>' : '') + '</div>';
     }
-    function set(y, m, d) { yEl.value = String(y); mEl.value = String(m); fillDays(d); }
-    mEl.addEventListener('change', function () { fillDays(); });
-    yEl.addEventListener('change', function () { fillDays(); });
-    set(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    function yearList() {
+      var a = [], y;
+      if (yMode === 'center') { for (y = yMin; y <= yMax; y++) a.push(y); } else { for (y = thisYear; y >= yMin; y--) a.push(y); }
+      return a;
+    }
+    function drawGrid(field) {
+      var h = '', i;
+      gGrid.className = 'sp-dp-grid' + (field === 'm' ? ' sp-dp-grid--4' : '');
+      if (field === 'd') {
+        var n = dim(vy, vm), isNowMonth = vy === thisYear && vm === now.getMonth() + 1;
+        for (i = 1; i <= 31; i++) h += cell(i, i, (i === vd ? 'is-on ' : '') + (isNowMonth && i === now.getDate() ? 'is-now' : ''), i > n);
+      } else if (field === 'm') {
+        for (i = 1; i <= 12; i++) h += cell(MONTHS[i - 1], i, (i === vm ? 'is-on ' : '') + (vy === thisYear && i === now.getMonth() + 1 ? 'is-now' : ''), false);
+      } else {
+        var ys = yearList(), pad = 0;
+        if (yMode === 'center') pad = ((2 - ((yCenter - yMin) % 5)) % 5 + 5) % 5;   // the centre year sits in the middle column
+        for (i = 0; i < pad; i++) h += '<div class="sp-dp-cell"></div>';
+        ys.forEach(function (y) {
+          var off = avail ? avail.indexOf(y) < 0 : false;
+          h += cell(y, y, (y === vy ? 'is-on ' : '') + (y === thisYear ? 'is-now' : ''), off, off ? yNote : '');
+        });
+      }
+      gGrid.innerHTML = h;
+    }
+    function openList(field) {
+      curField = field;
+      gTitle.textContent = field === 'd' ? 'Day' : field === 'm' ? 'Month' : 'Year';
+      gRef.style.display = (field === 'y' && YO.available) ? '' : 'none';
+      gStat.style.display = 'none';
+      gScroll.className = 'sp-dp-scroll' + (field === 'y' ? ' sp-dp-scroll--years' : '');
+      drawGrid(field);
+      gMore.style.display = field === 'y' ? '' : 'none';
+      gp.style.display = 'flex';
+      if (field === 'y') {
+        var tgt = gGrid.querySelector('.is-on') || gGrid.querySelector('.is-now');
+        if (yMode === 'center' && !touched) tgt = gGrid.querySelector('[data-v="' + yCenter + '"]') || tgt;   // not chosen yet: the centre year (1984 in 2Hs) in the middle
+        gScroll.scrollTop = 0;
+        if (tgt) { var ce = tgt.parentNode, rowH = ce.offsetHeight + 8; gScroll.scrollTop = Math.max(0, ce.getBoundingClientRect().top - gScroll.getBoundingClientRect().top - 2 * rowH); }   // the chosen / centre year in the middle row of the 5 rows
+      }
+    }
+    function closeList() { gp.style.display = 'none'; }
+    function loadYears(force) {
+      if (!YO.available || loading) return;
+      loading = true;
+      if (force) { gStat.textContent = 'Checking for available years. Please wait …'; gStat.style.display = ''; gGrid.style.opacity = '0.3'; gRef.disabled = true; }
+      Promise.resolve(YO.available(!!force)).then(function (list) {
+        if (list && list.length) { avail = list.map(Number); if (ck) try { localStorage.setItem(ck, JSON.stringify(avail)); } catch (e) {} }
+        gStat.style.display = 'none';
+      }).catch(function () { if (force) { gStat.textContent = 'Could not check the years. Please try again.'; } }).then(function () {
+        loading = false; gGrid.style.opacity = ''; gRef.disabled = false;
+        if (gp.style.display === 'flex' && curField === 'y') { var keep = gScroll.scrollTop; drawGrid('y'); gScroll.scrollTop = keep; }
+      });
+    }
+    gRef.addEventListener('click', function () { loadYears(true); });
+    gp.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t === gp || (t.closest && t.closest('.sp-pop-x'))) { closeList(); return; }
+      var b = t.closest && t.closest('.sp-dp-pick'); if (!b || b.disabled) return;
+      var v = parseInt(b.getAttribute('data-v'), 10);
+      touched = true;
+      if (curField === 'd') set(vy, vm, v); else if (curField === 'm') set(vy, v, vd); else set(v, vm, vd);
+      closeList();
+    });
+    [bD, bM, bY].forEach(function (b) { b.addEventListener('click', function () { openList(b.getAttribute('data-f')); }); });
+    if (YO.available && !avail) loadYears(false);                        // first time ever: ask once, then remember
 
     // calendar pop-up (built once; no onclick attributes on the overlay, so touching it never shrinks it)
     var pop = document.createElement('div'); pop.className = 'sp-pop';
@@ -370,9 +477,9 @@
       calY = b.getFullYear(); calM = b.getMonth(); render(); pop.style.display = 'flex';
     });
     return {
-      get: function () { return { y: parseInt(yEl.value, 10), m: parseInt(mEl.value, 10), d: parseInt(dEl.value, 10) }; },
+      get: function () { return { y: vy, m: vm, d: vd }; },
       set: set,
-      close: close
+      close: function () { close(); closeList(); }
     };
   };
 
@@ -520,36 +627,92 @@
     });
   };
 
-  // ── 9. Standard header filled from the app's own txt:  <div class="sp-header" data-header="app-header.txt" data-name=".." data-logo=".." data-sub=".."> ──
-  // app-header.txt lines:  name | …    logo | https://…png    sub | …      (data-* attributes are the fallback if the txt is missing)
+  // ── 9. HEADERS ──
+  // APP HEADER  (Header_App.txt:  name | …   logo | https://…png   sub | …   logo-scale | 1)
+  //   • dormant: only the app logo, small, floating at the top centre of every page (tap = the app's home page)
+  //   • full (logo + name + sub-line) on the login page, and on every loading / busy screen: centred in the upper half, the status text on the middle line
+  // SUB-APP HEADER = PAGE HEADER  (Header_SubApp.txt:  page-key | title | image link | subtitle   — page-key = the id of the screen)
+  //   • every <div class="sp-header"> inside a page shows ITS page's title / picture / subtitle. A missing line or an empty part shows "—" (the space is kept).
+  //   • optional line  scale | 0.7  = size of the page picture (1 = standard).
+  // Old apps that have no Header_App.txt / Header_SubApp.txt keep the old header (app-header.txt).
+  function fetchTxt(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }); }
+  function parseLines(t, fn) {
+    t.split(/\r?\n/).forEach(function (l) {
+      l = l.replace(/^﻿/, '').trim();
+      if (!l || l.charAt(0) === '#') return;
+      fn(l.split('|').map(function (x) { return x.trim(); }));
+    });
+  }
+  function legacyHeader(els, appTxt) {
+    var cache = {};
+    return Promise.all(Array.prototype.map.call(els, function (el) {
+      var u = el.getAttribute('data-header') || 'app-header.txt';
+      return (cache[u] || (cache[u] = readTxt(u))).then(function (t) {
+        var v = { name: el.getAttribute('data-name') || '', logo: el.getAttribute('data-logo') || '', sub: el.getAttribute('data-sub') || '', scale: 1 };
+        parseLines(t, function (p) { var k = p[0], val = p.slice(1).join('|').trim(); if (k === 'name' || k === 'logo' || k === 'sub') v[k] = val; if (k === 'logo-scale') v.scale = parseFloat(val); });
+        buildHeader(el, v.name, v.logo, v.sub, v.scale, false);
+      });
+    }));
+  }
+  function buildHeader(el, name, logo, sub, scale, isPage) {
+    el.innerHTML = '';
+    var okScale = scale > 0 && scale <= 1.5;
+    if (okScale) el.style.setProperty('--hdr-logo-scale', String(scale)); else el.style.removeProperty('--hdr-logo-scale');
+    el.classList.toggle('sp-header--scaled', okScale && scale < 1);
+    el.classList.toggle('sp-header--nosub', !sub);
+    var n = document.createElement('div'); n.className = 'sp-header-name'; n.textContent = name; el.appendChild(n);
+    if (logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(logo); el.appendChild(im); }
+    else if (isPage) { var ph = document.createElement('div'); ph.className = 'sp-header-logo sp-header-logo--empty'; ph.textContent = '—'; el.appendChild(ph); }
+    var sb = document.createElement('div'); sb.className = 'sp-header-sub'; sb.textContent = sub; el.appendChild(sb);
+    watchGlow(el);
+  }
+  function screenOf(el) { var e = el; while (e && !(e.classList && e.classList.contains('screen'))) e = e.parentElement; return e; }
+  var appHdr = { name: '', logo: '', sub: '' };
+  // full App Header inside a loading screen / busy overlay (centred in the upper half; the status text sits on the middle line)
+  function addFullHeader(host) {
+    if (!host || host.querySelector(':scope > .sp-apphdr-full')) return;
+    var d = document.createElement('div'); d.className = 'sp-apphdr-full';
+    d.innerHTML = '<div class="sp-header-name"></div>' + (appHdr.logo ? '<img class="sp-apphdr-logo" alt="">' : '') + '<div class="sp-header-sub"></div>';
+    d.querySelector('.sp-header-name').textContent = appHdr.name; d.querySelector('.sp-header-sub').textContent = appHdr.sub;
+    if (appHdr.logo) d.querySelector('img').src = clean(appHdr.logo);
+    host.classList.add('sp-apphdr-host'); host.insertBefore(d, host.firstChild);
+  }
+  function dormantLogo() {
+    var el = document.getElementById('sp-app-logo');
+    if (!appHdr.logo) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = document.createElement('img'); el.id = 'sp-app-logo'; el.alt = 'Home'; el.setAttribute('role', 'button');
+      el.addEventListener('click', function () { if (guardCfg && guardCfg.home && typeof window.goTo === 'function') window.goTo(guardCfg.home); });
+      document.body.appendChild(el);
+    }
+    el.src = clean(appHdr.logo);
+    function sync() { var act = document.querySelector('.screen.active'); var hide = !act || /-(login|verify|splash)$/.test(act.id); el.style.display = hide ? 'none' : 'block'; }
+    sync();
+    if (!el._obs) { el._obs = true; new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); }
+  }
   window.SPGo.header = function () {
-    var els = document.querySelectorAll('.sp-header[data-header]');
-    if (!els.length) return Promise.resolve();
+    var els = document.querySelectorAll('.sp-header');
     return window.SPGo.config().then(function () {
-      var cache = {};
-      var get = function (u) { return cache[u] || (cache[u] = readTxt(u)); };
-      return Promise.all(Array.prototype.map.call(els, function (el) {
-        return get(el.getAttribute('data-header')).then(function (t) {
-          var v = { name: el.getAttribute('data-name') || '', logo: el.getAttribute('data-logo') || '', sub: el.getAttribute('data-sub') || '', scale: 1 };
-          t.split(/\r?\n/).forEach(function (l) {
-            l = l.replace(/^﻿/, '').trim();
-            if (!l || l.charAt(0) === '#') return;
-            var i = l.indexOf('|'); if (i < 0) return;
-            var k = l.slice(0, i).trim(), val = l.slice(i + 1).trim();
-            if (k === 'name' || k === 'logo' || k === 'sub') v[k] = val;
-            if (k === 'logo-scale') v.scale = parseFloat(val);
-          });
-          el.innerHTML = '';
-          var okScale = v.scale > 0 && v.scale <= 1.5;
-          if (okScale) el.style.setProperty('--hdr-logo-scale', String(v.scale)); else el.style.removeProperty('--hdr-logo-scale');
-          el.classList.toggle('sp-header--scaled', okScale && v.scale < 1);
-          el.classList.toggle('sp-header--nosub', !v.sub);
-          var n = document.createElement('div'); n.className = 'sp-header-name'; n.textContent = v.name; el.appendChild(n);
-          if (v.logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(v.logo); el.appendChild(im); }
-          var s = document.createElement('div'); s.className = 'sp-header-sub'; s.textContent = v.sub; el.appendChild(s);
-          watchGlow(el);
-        });
-      }));
+      return Promise.all([fetchTxt('Header_App.txt').then(function (t) { return t === null ? fetchTxt('app-header.txt') : t; }), fetchTxt('Header_SubApp.txt')]);   // Header_App.txt (the old name app-header.txt still works)
+    }).then(function (r) {
+      var appT = r[0] || '', subT = r[1];
+      if (subT === null) return legacyHeader(els);       // no Header_SubApp.txt: old app, old header
+      var first = els[0] || document.createElement('div'), scaleApp = 1, pageScale = 0.7, pages = {};
+      appHdr = { name: first.getAttribute('data-name') || '', logo: first.getAttribute('data-logo') || '', sub: first.getAttribute('data-sub') || '' };
+      parseLines(appT, function (p) { var k = p[0], v = p.slice(1).join('|').trim(); if (k === 'name' || k === 'logo' || k === 'sub') appHdr[k] = v; if (k === 'logo-scale') scaleApp = parseFloat(v); });
+      parseLines(subT, function (p) {
+        if (p[0] === 'scale') { pageScale = parseFloat(p[1]); return; }
+        pages[p[0]] = { title: p[1] || '', image: p[2] || '', sub: p[3] || '' };
+      });
+      Array.prototype.forEach.call(els, function (el) {
+        var sc = screenOf(el), id = sc ? sc.id : '', kind = el.getAttribute('data-kind') || (/-login$/.test(id) ? 'app' : 'page');
+        if (kind === 'app') { buildHeader(el, appHdr.name, appHdr.logo, appHdr.sub, scaleApp, false); return; }
+        var e = pages[el.getAttribute('data-page') || id] || {};
+        buildHeader(el, e.title && e.title !== '' ? e.title : '—', e.image || '', e.sub && e.sub !== '' ? e.sub : '—', pageScale, true);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (sc) { if (sc.querySelector(':scope > .sp-loading')) addFullHeader(sc); });
+      Array.prototype.forEach.call(document.querySelectorAll('.sp-busy'), addFullHeader);
+      dormantLogo();
     });
   };
   // ── 10. Header glow guard (automatic) ──
