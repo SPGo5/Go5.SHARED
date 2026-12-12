@@ -1087,3 +1087,25 @@ body { isolation: isolate; }
 /* a message (not advice) shown in an oracle pop-up: add class sp-status to the title / text = UI status text */
 .sp-oracle-card .sp-pop-title.sp-status, .sp-oracle-card .sp-pop-text.sp-status { font-family: var(--status-font); font-size: var(--status-size); font-weight: 400; font-style: normal; line-height: 1.4; letter-spacing: 0; color: var(--status-color); }
 .sp-oracle-card .ks-pop-sep { background: rgba(0,229,255,0.25); }
+
+/* ============================================================
+   FORM + CHOICE PARTS (shared) — used by new apps (Dice Roller, 24JQ, Fortune Wheel …)
+   .sp-label  : small caps label above a field or a group of choices        <div class="sp-label">How many dice?</div>
+   .sp-input  : one-line text field;  <textarea class="sp-input"> : multi-line field (same look)
+   .sp-choice : a pressable choice tile ( = .sp-btn ).  Put  is-on  on the chosen one. Round version: .sp-choice--round
+                <button class="sp-btn sp-choice is-on">…</button>   <div class="sp-choice-row"> groups them in a centred row
+   An app only changes colours through the --btn-* tokens, never the shape.
+   ============================================================ */
+.sp-label { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.55); text-align: center; width: 100%; margin: 0; }
+.sp-input { width: 100%; box-sizing: border-box; padding: 12px 14px; font-family: 'Crimson Pro', serif; font-size: 16px; line-height: 1.5; color: #ffffff; -webkit-text-fill-color: #ffffff; background: rgba(0,0,0,0.35); border: 1px solid rgba(0,191,255,0.3); border-radius: 10px; outline: none; color-scheme: dark; box-shadow: none; }
+.sp-input::placeholder { color: rgba(255,255,255,0.35); -webkit-text-fill-color: rgba(255,255,255,0.35); }
+.sp-input:focus { border-color: var(--sky); }
+.sp-input:-webkit-autofill { -webkit-text-fill-color: #ffffff; box-shadow: inset 0 0 0 1000px rgba(0,0,60,0.95); }
+textarea.sp-input { resize: none; }
+.sp-choice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+.sp-choice { padding: 10px 14px; font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.08em; opacity: 0.55; }
+.sp-choice.is-on { opacity: 1; --btn-bg: rgba(0,191,255,0.2); --btn-border: var(--sky); --btn-glow: 0,191,255; }
+.sp-choice--round { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.sp-choice--tile { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 110px; }
+.sp-choice--tile img { width: 56px; height: 56px; object-fit: contain; transition: transform 0.2s; }
+.sp-choice--tile.is-on img { transform: scale(1.12); }
