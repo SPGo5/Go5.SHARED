@@ -379,7 +379,7 @@ html, body {
    <div class="brand brand--md"><div class="brand-title">Kosame DSS</div><img class="brand-logo" src="…"><div class="brand-sub">DS (iii) Ajisai</div></div>
    Sizes: brand--lg (splash), brand--md (login, main), brand--sm (inner screens). Logo glow colour: --brand-glow (r,g,b) in :root, #CBFFC0 for portals. */
 .brand { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; }
-.brand-title { font-family: var(--font-han); font-size: 30px; line-height: 1.15; color: var(--status-color, #CCFF00); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
+.brand-title { font-family: var(--font-han); font-size: 30px; line-height: 1.15; color: var(--hdr-name-color, #f5f0e8); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
 .brand-logo {
   width: auto; object-fit: contain; height: 110px; margin: 12px 0 10px;
   filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow),0.25));
@@ -1080,6 +1080,9 @@ body { isolation: isolate; }
 .sp-exit, .sp-cam { width: 34px; height: 34px; border-radius: 50%; }
 .sp-exit { top: 10px; right: 22px; border: 1.5px solid rgba(255,255,255,0.7); background: #d62828 !important; color: #ffffff !important; box-shadow: 0 0 10px rgba(255,60,60,0.55); }
 .sp-cam  { top: 150px; right: 22px; display: none; border: 1.5px solid rgba(0,191,255,0.7); background: rgba(0,0,60,0.75) !important; color: #00BFFF !important; box-shadow: 0 0 10px rgba(0,191,255,0.35); }
+.sp-rf   { position: fixed; left: 10px; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); z-index: 9991; width: 38px; height: 38px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,40,0.55) !important; color: rgba(255,255,255,0.75) !important; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.sp-rf.spin svg { animation: spRfSpin 0.8s linear infinite; }
+@keyframes spRfSpin { to { transform: rotate(360deg); } }
 .sp-fs   { left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,40,0.55) !important; color: rgba(255,255,255,0.75) !important; display: none; }
 .sp-exit svg, .sp-cam svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sp-fs svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1134,11 +1137,14 @@ textarea.sp-input { resize: none; }
 .sp-dp-grid--4 { grid-template-columns: repeat(4, 1fr); }
 .sp-dp-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; }
 .sp-dp-pick { width: 100%; height: 44px; padding: 0; border-radius: 10px; font-family: 'Crimson Pro', serif; font-size: 17px; letter-spacing: 0; }
-.sp-dp-pick.is-now { color: var(--status-color); --btn-border: var(--status-color); --btn-glow: 204,255,0; opacity: 1; }   /* CURRENT (today / this month / this year) = the status colour, everywhere */
-.sp-dp-pick:disabled { opacity: 0.3; }
+.sp-dp-pick.is-now { background: var(--status-color); border-color: var(--status-color); color: #00004a; --btn-bg: var(--status-color); --btn-border: var(--status-color); --btn-glow: 204,255,0; opacity: 1; }   /* CURRENT (today / this month / this year) = the status colour, everywhere */
+.sp-dp-pick:disabled { opacity: 0.16; filter: grayscale(1); text-decoration: line-through; box-shadow: none; }
 .sp-dp-note { margin: 0; font-size: 10px; line-height: 1; }
 .sp-dp-scroll--years { max-height: calc(5 * 44px + 4 * 8px + 18px); overflow-y: auto; padding: 4px; }
-.sp-dp-refresh { align-self: center; margin: 0 auto 10px; padding: 9px 18px; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.1em; }
+.sp-dp-refrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 0 4px; height: 26px; margin-bottom: 2px; }   /* same 5 columns as the years: the icon floats above the 5th year button of the first row */
+.sp-dp-refresh { grid-column: 5; justify-self: center; width: 28px; height: 26px; padding: 0; border: none; background: none; box-shadow: none; color: rgba(255,255,255,0.8); cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+.sp-dp-refresh svg, .sp-rf svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sp-dp-refresh:disabled { opacity: 0.35; }
 .sp-dp-status { text-align: center; margin: 0 0 10px; }
 .sp-dp-more { text-align: center; margin-top: 6px; }
 .sp-dp-more .sp-chevrons { margin-bottom: 0; }
