@@ -220,6 +220,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       ctl.querySelector('[data-act="pp"]').setAttribute('aria-label', paused ? 'Play' : 'Pause');
     }
     function act(a) {
+      if (a === 'info') { window.SPGo.infoKey('splash.info'); return; }
       if (a === 'pp') { paused = !paused; anims.forEach(function (x) { try { paused ? x.pause() : x.play(); } catch (e) {} }); updateCtl(); return; }
       var wasPaused = paused; paused = false;
       if (a === 'next') show(pos + 1, false);
@@ -231,15 +232,26 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       updateCtl();
     }
     // plain white signs (no circle, no background)
+    var IC_INFO = '\u2139\uFE0F';
     var IC_PREV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M19 5 9 12l10 7z"/></svg>', IC_NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z"/></svg>',
         IC_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14"/><path d="M16 5v14"/></svg>', IC_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>';
     function buildCtl() {
       var screen = bg() && bg().parentNode; if (!screen || ctl) return;
       ctl = document.createElement('div'); ctl.className = 'sp-splash-ctl';
-      ctl.innerHTML = '<div class="sp-splash-btns"><button type="button" class="sp-splash-btn" data-act="prev" aria-label="Replay or previous splash">' + IC_PREV + '</button><button type="button" class="sp-splash-btn" data-act="pp" aria-label="Pause">' + IC_PAUSE + '</button><button type="button" class="sp-splash-btn" data-act="next" aria-label="Next splash">' + IC_NEXT + '</button></div><div class="sp-hint">once: replay · twice: previous splash</div>';
+      ctl.innerHTML = '<div class="sp-splash-btns"><button type="button" class="sp-splash-btn sp-splash-btn--info" data-act="info" aria-label="About this screen">' + IC_INFO + '</button><button type="button" class="sp-splash-btn" data-act="prev" aria-label="Replay or previous splash">' + IC_PREV + '</button><button type="button" class="sp-splash-btn" data-act="pp" aria-label="Pause">' + IC_PAUSE + '</button><button type="button" class="sp-splash-btn" data-act="next" aria-label="Next splash">' + IC_NEXT + '</button></div>';
       ctl.addEventListener('click', function (e) { e.stopPropagation(); var b = e.target.closest && e.target.closest('[data-act]'); if (b) act(b.getAttribute('data-act')); });
       screen.appendChild(ctl);
     }
+    // keep the phone awake while the splash is on show (Screen Wake Lock; where the browser has none, nothing happens)
+    var wake = null, wakeBusy = false;
+    function wakeSync() {
+      var el = bg(), on = !!(el && el.getClientRects().length && document.visibilityState === 'visible');
+      if (on && !wake && !wakeBusy && navigator.wakeLock && navigator.wakeLock.request) {
+        wakeBusy = true;
+        navigator.wakeLock.request('screen').then(function (l) { wakeBusy = false; wake = l; window.__spWake = true; l.addEventListener('release', function () { if (wake === l) { wake = null; window.__spWake = false; } }); }, function () { wakeBusy = false; });
+      } else if (!on && wake) { try { wake.release(); } catch (e) {} wake = null; window.__spWake = false; }
+    }
+    setInterval(wakeSync, 2000); document.addEventListener('visibilitychange', wakeSync); wakeSync();
     window.addEventListener('resize', function () {                      // rotated / resized (ignore phone address-bar height changes)
       clearTimeout(resizeT);
       resizeT = setTimeout(function () { if (cur && Math.abs(window.innerWidth - lastVw) > 40) show(pos, true); }, 300);
@@ -552,7 +564,14 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   }
   function fsIcon() { if (!fsB) return; fsB.style.display = fsOK() ? 'flex' : 'none'; fsB.innerHTML = fsOn() ? ICON_FS_ON : ICON_FS_OFF; }
   // exit sits above the profile picture, the camera below it; all three are centred on the same line
+  function splashShown() { var e = document.querySelector('.sp-splash-bg'); return !!(e && e.getClientRects().length); }
+  function placeRf() {
+    if (!rfB) return;
+    rfB.style.display = splashShown() ? 'flex' : 'none';
+    rfB.style.bottom = (fsB && fsB.style.display !== 'none' && getComputedStyle(fsB).display !== 'none') ? 'calc(56px + env(safe-area-inset-bottom, 0px))' : 'calc(10px + env(safe-area-inset-bottom, 0px))';
+  }
   function placeRail() {
+    placeRf();
     var pc = document.getElementById('profile-corner'), vis = pc && getComputedStyle(pc).display !== 'none';
     if (!vis && document.body && document.body.hasAttribute('data-rail-solo')) {    // page without a profile (public page, e.g. Structure): exit on top, camera right below it
       exitB.style.right = '15px'; camB.style.right = '15px'; exitB.style.top = '10px'; camB.style.top = (10 + 34 + GAP) + 'px'; camB.style.display = 'flex'; return;
@@ -561,7 +580,6 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var r = pc.getBoundingClientRect();                                           // the profile box has a fixed width (50px) so the picture, its label and the buttons share one centre line
     var cx = r.left + r.width / 2, right = Math.round(document.documentElement.clientWidth - cx - 17);
     exitB.style.right = right + 'px'; camB.style.right = right + 'px';
-    if (rfB) rfB.style.bottom = (fsB && fsB.style.display !== 'none' && getComputedStyle(fsB).display !== 'none') ? 'calc(56px + env(safe-area-inset-bottom, 0px))' : 'calc(10px + env(safe-area-inset-bottom, 0px))';
     exitB.style.top = Math.max(6, Math.round(r.top - GAP - 34)) + 'px';
     camB.style.top = Math.round(r.bottom + GAP) + 'px'; camB.style.display = 'flex';
   }
@@ -571,7 +589,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     exitB.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
     camB = document.createElement('button'); camB.type = 'button'; camB.className = 'sp-cam'; camB.setAttribute('aria-label', 'Save screenshot'); camB.innerHTML = ICON_CAM;
     fsB = document.createElement('button'); fsB.type = 'button'; fsB.className = 'sp-fs'; fsB.setAttribute('aria-label', 'Full screen');
-    rfB = document.createElement('button'); rfB.type = 'button'; rfB.className = 'sp-rf'; rfB.setAttribute('aria-label', 'Reload the text files'); rfB.innerHTML = ICON_SYNC;
+    rfB = document.createElement('button'); rfB.type = 'button'; rfB.className = 'sp-rf'; rfB.setAttribute('aria-label', 'Reload the text files'); rfB.innerHTML = ICON_SYNC; rfB.style.display = 'none';
     rfB.addEventListener('click', function () { rfB.classList.add('spin'); window.SPGo.refreshTxt(); });
     var pop = document.createElement('div'); pop.className = 'sp-pop'; pop.style.zIndex = '99999';
     pop.innerHTML = '<div class="sp-pop-card light-box" style="max-width:320px"><div class="sp-exit-text">Close the app?</div>' +
@@ -587,6 +605,141 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     document.body.appendChild(exitB); document.body.appendChild(camB); document.body.appendChild(fsB); document.body.appendChild(rfB); document.body.appendChild(pop);
     document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
     fsIcon(); placeRail(); setInterval(placeRail, 400); window.addEventListener('resize', placeRail);
+    profileMenu();
+  }
+
+
+  // ── 7b. UI texts (Go5.SHARED/ui.txt), the standard INFO BOX, the profile menu (Profile / Settings) and the app trail at the top ──
+  // ui.txt:  name | text   (\n = new paragraph)   --info-bg / --info-color / --info-font = the info box look;  google-font | Inter:wght@400;500;600
+  // Missing line / file = the built-in text below.
+  var UIDEF = {
+    '--info-bg': '#e4e7ee', '--info-color': '#000073', '--info-font': "'Inter', sans-serif", 'google-font': 'Inter:wght@400;500;600',
+    'menu.profile': 'Profile 📝', 'menu.settings': 'Settings ⚙️',
+    'profile.title': 'Profile 📝',
+    'settings.title': 'Settings ⚙️', 'settings.refresh': 'Reload text files',
+    'settings.info.title': 'Reload text files',
+    'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
+    'splash.info.title': 'About this screen',
+    'splash.info.text': '⏮  once: play this picture again from the start; twice quickly: the previous picture.\n⏯  pause / play the picture show.\n⏭  the next picture.\n🔄  (bottom left) Reload text files: fetches the newest wording, links and settings of the app, instead of the copy kept on your device for 7 days. The page reloads once.\nYour screen stays awake while this show plays.'
+  };
+  var UI = null, uiLoading = null;
+  function uiLoad() {
+    if (!uiLoading) uiLoading = window.__spTxt('/Go5.SHARED/ui.txt').then(function (t) {
+      UI = {}; var css = [];
+      Object.keys(UIDEF).forEach(function (k) { UI[k] = UIDEF[k]; });
+      (t || '').split(/\r?\n/).forEach(function (l) {
+        l = l.replace(/^﻿/, '').trim(); if (!l || l.charAt(0) === '#') return;
+        var i = l.indexOf('|'); if (i < 0) return;
+        var k = l.slice(0, i).trim(), v = l.slice(i + 1).trim().replace(/\\n/g, '\n'); if (k && v) UI[k] = v;
+      });
+      ['--info-bg', '--info-color', '--info-font'].forEach(function (k) { document.documentElement.style.setProperty(k, UI[k]); });
+      if (UI['google-font']) { var a = document.createElement('link'); a.rel = 'stylesheet'; a.href = 'https://fonts.googleapis.com/css2?family=' + UI['google-font'] + '&display=swap'; document.head.appendChild(a); }
+    });
+    return uiLoading;
+  }
+  function say(k) { return (UI && UI[k] !== undefined) ? UI[k] : (UIDEF[k] !== undefined ? UIDEF[k] : ''); }
+  function mkEl(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  window.SPGo = window.SPGo || {};
+  window.SPGo.say = say;
+  window.SPGo.uiLoad = uiLoad;
+  // THE info box (use it for every ℹ️ message): light grey, Inter, navy text; ℹ️ top left, ✕ top right closes it; no other button.
+  //   SPGo.info({ title: '…', text: '…\nsecond paragraph' })  → returns a close function
+  window.SPGo.info = function (o) {
+    var pop = mkEl('div', 'sp-pop sp-info-pop'), card = mkEl('div', 'sp-pop-card light-box sp-info-card'); pop.appendChild(card);
+    function close() { if (pop.parentNode) pop.parentNode.removeChild(pop); if (o && o.onClose) o.onClose(); }
+    card.appendChild(mkEl('span', 'sp-info-i', 'ℹ️'));
+    var x = mkEl('button', 'sp-pop-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close; card.appendChild(x);
+    if (o && o.title) card.appendChild(mkEl('div', 'sp-info-title', o.title));
+    String((o && o.text) || '').split('\n').forEach(function (p) { if (p) card.appendChild(mkEl('div', 'sp-info-text', p)); });
+    pop.addEventListener('click', function (e) { if (e.target === pop) close(); });
+    document.body.appendChild(pop); pop.style.display = 'flex'; return close;
+  };
+  window.SPGo.infoKey = function (key) { return uiLoad().then(function () { return window.SPGo.info({ title: say(key + '.title'), text: say(key + '.text') }); }); };
+
+  // plain pop-up with a ✕ (menus)
+  function menuPop(title, build) {
+    var pop = mkEl('div', 'sp-pop'), card = mkEl('div', 'sp-pop-card light-box'); pop.appendChild(card);
+    pop.style.zIndex = '99998';
+    function close() { if (pop.parentNode) pop.parentNode.removeChild(pop); }
+    var x = mkEl('button', 'sp-pop-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close; card.appendChild(x);
+    card.appendChild(mkEl('div', 'sp-pop-title', title));
+    var row = mkEl('div', 'sp-pop-choices'); card.appendChild(row);
+    build(row, close);
+    pop.addEventListener('click', function (e) { if (e.target === pop) close(); });
+    document.body.appendChild(pop); pop.style.display = 'flex'; return close;
+  }
+  // the menu that opens when the profile picture is pressed:  Profile 📝 · Settings ⚙️ · Log out   (built here for every app from the app's own #logout-popup)
+  function profileMenu() {
+    var lp = document.getElementById('logout-popup'); if (!lp || lp.getAttribute('data-sp-menu')) return;
+    var pics = [], out = null;
+    Array.prototype.forEach.call(lp.querySelectorAll('button'), function (b) {
+      var oc = b.getAttribute('onclick') || '';
+      if (/showProfilePicUploader|useDefaultProfilePic/.test(oc)) pics.push({ text: b.textContent.trim(), fn: /showProfilePicUploader/.test(oc) ? 'showProfilePicUploader' : 'useDefaultProfilePic' });
+      else if (/doLogout/.test(oc)) out = b;
+    });
+    if (!pics.length) return;
+    lp.setAttribute('data-sp-menu', '1');
+    Array.prototype.forEach.call(lp.querySelectorAll('button'), function (b) { if (b !== out) b.parentNode.removeChild(b); });
+    function item(key, fn) {
+      var b = mkEl('button', 'btn-blue sp-menu-item', say(key)); b.type = 'button';
+      b.onclick = function (e) { e.stopPropagation(); lp.style.display = 'none'; fn(); };
+      lp.insertBefore(b, out); return b;
+    }
+    var bp = item('menu.profile', function () {
+      menuPop(say('profile.title'), function (row, close) {
+        pics.forEach(function (c) { var b = mkEl('button', 'sp-btn', c.text); b.type = 'button'; b.onclick = function () { close(); if (typeof window[c.fn] === 'function') window[c.fn](); }; row.appendChild(b); });
+      });
+    });
+    var bs = item('menu.settings', function () {
+      menuPop(say('settings.title'), function (row) {
+        var line = mkEl('div', 'sp-set-line');
+        var rb = mkEl('button', 'sp-btn sp-set-refresh'); rb.type = 'button'; rb.innerHTML = '<span class="sp-set-ico">' + ICON_SYNC + '</span>'; rb.appendChild(mkEl('span', '', say('settings.refresh')));
+        rb.onclick = function () { rb.classList.add('spin'); window.SPGo.refreshTxt(); };
+        var ib = mkEl('button', 'sp-set-info', 'ℹ️'); ib.type = 'button'; ib.setAttribute('aria-label', 'About this'); ib.onclick = function () { window.SPGo.infoKey('settings.info'); };
+        line.appendChild(rb); line.appendChild(ib); row.appendChild(line);
+      });
+    });
+    uiLoad().then(function () { bp.textContent = say('menu.profile'); bs.textContent = say('menu.settings'); });
+  }
+
+  // ── app trail: top centre  [ SPGo › Kosame › Jikan ]  — the apps you came through (small, tap = go back there) and the app you are in (larger) ──
+  var TRAILKEY = 'spgo_trail';
+  function repoNow() { return location.pathname.split('/').filter(Boolean)[0] || ''; }
+  function trailBuild() {
+    var R = repoNow(); if (!R) return [];
+    var t = []; try { t = JSON.parse(sessionStorage.getItem(TRAILKEY) || '[]'); } catch (e) {}
+    if (!Array.isArray(t)) t = [];
+    var q = new URLSearchParams(location.search), par = '', f = (q.get('from') || '').toLowerCase();
+    if (f) { par = (t.filter(function (r) { return r.toLowerCase().indexOf(f) >= 0 && r !== R; })[0]) || ('Go5.DSS' + f.charAt(0).toUpperCase() + f.slice(1)); }
+    else { try { var u = new URL(document.referrer); if (u.origin === location.origin) par = u.pathname.split('/').filter(Boolean)[0] || ''; } catch (e) {} }
+    var i = t.indexOf(R);
+    if (i >= 0) t = t.slice(0, i + 1);                                     // coming back to an app already on the trail: everything after it goes
+    else if (R === 'Go5') t = [R];                                         // the launcher is always the first
+    else if (par && par !== R) { var k = t.indexOf(par); t = (k >= 0 ? t.slice(0, k + 1) : [par]).concat([R]); }
+    else t = [R];
+    try { sessionStorage.setItem(TRAILKEY, JSON.stringify(t)); } catch (e) {}
+    return t;
+  }
+  function trailLogo(repo) {
+    return window.__spTxt('/' + repo + '/Header_App.txt').then(function (t) { return t === null ? window.__spTxt('/' + repo + '/app-header.txt') : t; }).then(function (t) {
+      var logo = ''; (t || '').split(/\r?\n/).forEach(function (l) { l = l.trim(); if (!l || l.charAt(0) === '#') return; var p = l.split('|'); if (p[0].trim() === 'logo') logo = p.slice(1).join('|').trim(); });
+      return logo;
+    });
+  }
+  function trailRender(box, cur) {
+    var t = trailBuild(), parents = t.slice(0, -1);
+    Array.prototype.slice.call(box.querySelectorAll('.sp-trail-p, .sp-trail-sep')).forEach(function (n) { n.parentNode.removeChild(n); });
+    if (!parents.length) return;
+    Promise.all(parents.map(trailLogo)).then(function (logos) {
+      var frag = document.createDocumentFragment();
+      parents.forEach(function (repo, i) {
+        if (!logos[i]) return;
+        var im = mkEl('img', 'sp-trail-p'); im.alt = repo; im.src = clean(logos[i]); im.setAttribute('role', 'button');
+        im.onclick = function () { location.href = '/' + repo + '/' + (repo === 'Go5.DSSKosame' ? '?resume=1' : ''); };
+        frag.appendChild(im); frag.appendChild(mkEl('span', 'sp-trail-sep', '›'));
+      });
+      box.insertBefore(frag, cur);
+    });
   }
 
   // ── 8. Screenshot of the screen on show (top to bottom): no back button, no menu buttons, profile kept; downloaded straight away ──
@@ -740,15 +893,16 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     host.classList.add('sp-apphdr-host'); host.insertBefore(d, host.firstChild);
   }
   function dormantLogo() {
-    var el = document.getElementById('sp-app-logo');
-    if (!appHdr.logo) { if (el) el.style.display = 'none'; return; }
+    var el = document.getElementById('sp-app-logo'), box = document.getElementById('sp-trail');
+    if (!appHdr.logo) { if (box) box.style.display = 'none'; return; }
+    if (!box) { box = document.createElement('div'); box.id = 'sp-trail'; document.body.appendChild(box); }
     if (!el) {
       el = document.createElement('img'); el.id = 'sp-app-logo'; el.alt = 'Home'; el.setAttribute('role', 'button');
       el.addEventListener('click', function () { if (guardCfg && guardCfg.home && typeof window.goTo === 'function') window.goTo(guardCfg.home); });
-      document.body.appendChild(el);
+      box.appendChild(el); trailRender(box, el);
     }
     el.src = clean(appHdr.logo);
-    function sync() { var act = document.querySelector('.screen.active'); var hide = !act || /-(login|verify|splash)$/.test(act.id); el.style.display = hide ? 'none' : 'block'; }
+    function sync() { var act = document.querySelector('.screen.active'); var hide = !act || /-(login|verify|splash)$/.test(act.id); box.style.display = hide ? 'none' : 'flex'; }
     sync();
     if (!el._obs) { el._obs = true; new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); }
   }
@@ -1034,10 +1188,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
 (function () {
   var DEF = {
  "default-method": "quantum",
- "line-before": "The default randomness method is",
- "line-after": "Click on it to change.",
+ "line-before": "Default randomness method:",
+ "line-hint": "Click on it to change.",
  "pick-title": "Choose your source of randomness",
- "info-close": "Close",
  "method.quantum.icon": "⚛️",
  "method.quantum.name": "Quantum",
  "method.quantum.desc": "Quantum vacuum",
@@ -1068,7 +1221,6 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
  "intro.link-text": "Get your free ANU key ↗",
  "intro.link-url": "https://quantumnumbers.anu.edu.au/",
  "intro.check": "Understood. Do not show again",
- "intro.close": "Close",
  "warn.count": "⚠️ You have only {left} ANU draws left this month, and {n} dice need {n} draws. Choose fewer dice, or tap the emoji above to use another method.",
  "err.sharedlimit.title": "ANU draws used up",
  "err.sharedlimit.text": "You have used your 3 draws using ANU this month (shared by all apps / features using ANU draws, like GYO, Dice Roller, Fortune Wheeler, etc.). Use a different method, wait for next month, or submit your own API key (free).",
@@ -1141,11 +1293,8 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
 
   // ── info (ℹ️) pop-up of one method ──
   function showInfo(m) {
-    popup(function (card, close) {
-      card.appendChild(el('div', 'sp-pop-title sp-status', T('method.' + m + '.icon') + ' ' + T('method.' + m + '.name')));
-      paras(card, T('method.' + m + '.info'));
-      var row = el('div', 'sp-pop-choices'); row.appendChild(btn(T('info-close'), close)); card.appendChild(row);
-    });
+    if (window.SPGo.uiLoad) window.SPGo.uiLoad();
+    window.SPGo.info({ title: T('method.' + m + '.icon') + ' ' + T('method.' + m + '.name'), text: T('method.' + m + '.info') });
   }
   // ── the 3-method pick pop-up (ℹ️ sits exactly on the bottom-right corner of each method button) ──
   function showPicker() {
@@ -1162,12 +1311,13 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       card.appendChild(row);
     });
   }
-  // ── the one line:  The default randomness method is [⚛️]. Click on it to change. ──
+  // ── the two lines:  Default randomness method: [⚛️]   /   Click on it to change. ──
   function render(box) {
-    box.textContent = ''; box.classList.add('sp-rng-line', 'sp-hint');
-    box.appendChild(document.createTextNode(T('line-before') + ' '));
-    var b = el('button', 'sp-btn sp-rng-cur', T('method.' + method() + '.icon')); b.type = 'button'; b.setAttribute('aria-label', T('method.' + method() + '.name')); b.onclick = showPicker;
-    box.appendChild(b); box.appendChild(document.createTextNode('. ' + T('line-after')));
+    box.textContent = ''; box.classList.add('sp-rng-line');
+    var l1 = el('div', 'sp-status sp-rng-l1');
+    l1.appendChild(document.createTextNode(T('line-before') + ' '));
+    var b = el('button', 'sp-rng-cur', T('method.' + method() + '.icon')); b.type = 'button'; b.setAttribute('aria-label', T('method.' + method() + '.name')); b.onclick = showPicker;
+    l1.appendChild(b); box.appendChild(l1); box.appendChild(el('div', 'sp-hint sp-rng-l2', T('line-hint')));
   }
   function rerender() { mounted.forEach(render); }
   function mount(box) { if (!box) return; if (mounted.indexOf(box) < 0) mounted.push(box); render(box); load(); }
@@ -1249,8 +1399,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
           t.forEach(function (p) { if (p) card.appendChild(el('div', 'sp-pop-text sp-status', p)); });
           var a = el('a', 'sp-btn sp-rng-btn sp-rng-link', T('intro.link-text')); a.href = T('intro.link-url'); a.target = '_blank'; a.rel = 'noopener noreferrer'; card.appendChild(a);
           var lab = el('label', 'sp-rng-check'); chk = el('input'); chk.type = 'checkbox'; lab.appendChild(chk); lab.appendChild(el('span', 'sp-hint', T('intro.check'))); card.appendChild(lab);
-          var row = el('div', 'sp-pop-choices'); row.appendChild(btn(T('intro.close'), close)); card.appendChild(row);
-        }, { closable: false, onClose: function () { if (chk && chk.checked) { try { localStorage.setItem(introKey(), '1'); } catch (e) {} } resolve(); } });
+        }, { onClose: function () { if (chk && chk.checked) { try { localStorage.setItem(introKey(), '1'); } catch (e) {} } resolve(); } });
       });
     });
   }
