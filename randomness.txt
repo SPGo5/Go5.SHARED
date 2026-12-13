@@ -11,11 +11,10 @@
 # NOTE
 default-method | quantum
 
-# ── the one-line picker ──
-line-before | The default randomness method is
-line-after | Click on it to change.
+# ── the two lines (statement + hint) ──
+line-before | Default randomness method:
+line-hint | Click on it to change.
 pick-title | Choose your source of randomness
-info-close | Close
 
 # ── the three methods (icon | name | short line | text in the ℹ️ pop-up; \n = new paragraph) ──
 method.quantum.icon | ⚛️
@@ -56,7 +55,6 @@ intro.text | ANU Quantum is the recommended method for generating true randomnes
 intro.link-text | Get your free ANU key ↗
 intro.link-url | https://quantumnumbers.anu.edu.au/
 intro.check | Understood. Do not show again
-intro.close | Close
 
 # ── warning when a person picks more dice than ANU draws left (Dice Roller; {left} = draws left, {n} = dice chosen) ──
 warn.count | ⚠️ You have only {left} ANU draws left this month, and {n} dice need {n} draws. Choose fewer dice, or tap the emoji above to use another method.
