@@ -74,6 +74,7 @@ err.timeout.title | ANU server not responding
 err.timeout.text | The ANU server took too long to answer. You may try again or switch to another source.
 err.network.title | ANU unreachable
 err.network.text | The ANU server could not be reached (no connection, or the request was blocked). You may try again or switch to another source.
+err.technical | Technical detail:
 err.retry | ↺ Try Again
 err.use-random-org | 📡 Use Atm.
 err.use-crypto | 🔐 Use Crypto
