@@ -1331,7 +1331,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       var t = setTimeout(function () { clean(); reject('Timeout'); }, ms || 15000);
       function clean() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
       window[cb] = function (d) { clean(); resolve(d); }; s.onerror = function () { clean(); reject('Script load failed'); };
-      document.head.appendChild(s); s.src = window.GAS_URL + '?' + params + '&callback=' + cb;
+      document.head.appendChild(s); s.src = (typeof GAS_URL !== 'undefined' ? GAS_URL : window.GAS_URL) + '?' + params + '&callback=' + cb;
     });
   }
   function qerr(kind, msg) { var e = new Error(msg || kind); e.kind = kind; return e; }
