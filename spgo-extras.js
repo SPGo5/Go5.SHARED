@@ -1,3 +1,24 @@
+/* TXT CACHE: every .txt file (Shared and per-app) is kept on the device after the first read and NOT asked for again (7 days at most).
+   The round refresh button (bottom-left) forgets them all and reloads the page, so edited txt files are read fresh. */
+(function () {
+  if (!window.fetch || window.__spFetchCached) return; window.__spFetchCached = 1;
+  var of = window.fetch.bind(window), P = 'spgo_txt:', TTL = 7 * 24 * 3600 * 1000;
+  window.fetch = function (input, init) {
+    var u = ''; try { u = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href).href; } catch (e) {}
+    var get = !init || !init.method || String(init.method).toUpperCase() === 'GET';
+    if (!u || !get || !/\.txt(\?|#|$)/i.test(u) || !(u.indexOf(location.origin) === 0 || u.indexOf('https://spgo5.github.io/') === 0)) return of(input, init);
+    try {
+      var c = JSON.parse(localStorage.getItem(P + u) || 'null');
+      if (c && Date.now() - c.t < TTL) return Promise.resolve(new Response(c.ok ? c.b : '', { status: c.ok ? 200 : 404 }));
+    } catch (e) {}
+    return of(input, init).then(function (r) {
+      if (r.ok || r.status === 404) { var cl = r.clone(); cl.text().then(function (t) { try { localStorage.setItem(P + u, JSON.stringify({ t: Date.now(), ok: r.ok, b: r.ok ? t : '' })); } catch (e) {} }).catch(function () {}); }
+      return r;
+    });
+  };
+  window.SPGo = window.SPGo || {};
+  window.SPGo.refreshTxt = function () { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(P) === 0) localStorage.removeItem(k); }); } catch (e) {} location.reload(); };
+})();
 /* one request per txt file per page load (every part of the system asks through this): text, or null when it cannot be read */
 window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u) { return m[u] || (m[u] = fetch(u, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; })); }; })();
 /* ============================================================
@@ -356,6 +377,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     m_r: '<path d="m9 18 6-6-6-6"/>', yy_r: '<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>'
   };
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ARROWS[k] + '</svg>'; }
+  var SYNC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a8 8 0 0 1 13.6-3.6L20 8.8"/><path d="M20 4.5v4.3h-4.3"/><path d="M19.5 13.5a8 8 0 0 1-13.6 3.6L4 15.2"/><path d="M4 19.5v-4.3h4.3"/></svg>';
   window.SPGo.datePicker = function (opt) {
     var weekStart = opt.weekStart === undefined ? 1 : opt.weekStart;
     var YO = opt.years || {};
@@ -381,12 +403,12 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     if (YO.available && ck) { try { var c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && c.length) avail = c; } catch (e) {} }
     var gp = document.createElement('div'); gp.className = 'sp-pop sp-pop-clear sp-dp-pop';
     gp.innerHTML = '<div class="sp-pop-card"><button class="sp-pop-x" type="button" aria-label="Close">✕</button><div class="sp-pop-title"></div>' +
-      '<button class="sp-btn sp-dp-refresh" type="button" style="display:none;">⟳ Refresh years</button>' +
+      '<div class="sp-dp-refrow" style="display:none;"><button class="sp-dp-refresh" type="button" aria-label="Refresh years">' + SYNC_SVG + '</button></div>' +
       '<div class="sp-status sp-dp-status" style="display:none;"></div><div class="sp-dp-scroll"><div class="sp-dp-grid"></div></div>' +
       '<div class="sp-dp-more" style="display:none;"><div class="sp-hint">Scroll for more years</div><svg class="sp-chevrons" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg></div></div>';
     document.body.appendChild(gp);
     var gTitle = gp.querySelector('.sp-pop-title'), gGrid = gp.querySelector('.sp-dp-grid'), gScroll = gp.querySelector('.sp-dp-scroll'),
-        gRef = gp.querySelector('.sp-dp-refresh'), gStat = gp.querySelector('.sp-dp-status'), gMore = gp.querySelector('.sp-dp-more'), curField = '';
+        gRefRow = gp.querySelector('.sp-dp-refrow'), gRef = gp.querySelector('.sp-dp-refresh'), gStat = gp.querySelector('.sp-dp-status'), gMore = gp.querySelector('.sp-dp-more'), curField = '';
     function cell(txt, val, cls, off, note) {
       return '<div class="sp-dp-cell"><button type="button" class="sp-btn sp-choice sp-dp-pick ' + cls + '" data-v="' + val + '"' + (off ? ' disabled' : '') + '>' + txt + '</button>' + (note ? '<span class="sp-hint sp-dp-note">' + note + '</span>' : '') + '</div>';
     }
@@ -417,7 +439,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     function openList(field) {
       curField = field;
       gTitle.textContent = field === 'd' ? 'Day' : field === 'm' ? 'Month' : 'Year';
-      gRef.style.display = (field === 'y' && YO.available) ? '' : 'none';
+      gRefRow.style.display = (field === 'y' && YO.available) ? '' : 'none';
       gStat.style.display = 'none';
       gScroll.className = 'sp-dp-scroll' + (field === 'y' ? ' sp-dp-scroll--years' : '');
       drawGrid(field);
@@ -539,14 +561,18 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var r = pc.getBoundingClientRect();                                           // the profile box has a fixed width (50px) so the picture, its label and the buttons share one centre line
     var cx = r.left + r.width / 2, right = Math.round(document.documentElement.clientWidth - cx - 17);
     exitB.style.right = right + 'px'; camB.style.right = right + 'px';
+    if (rfB) rfB.style.bottom = (fsB && fsB.style.display !== 'none' && getComputedStyle(fsB).display !== 'none') ? 'calc(56px + env(safe-area-inset-bottom, 0px))' : 'calc(10px + env(safe-area-inset-bottom, 0px))';
     exitB.style.top = Math.max(6, Math.round(r.top - GAP - 34)) + 'px';
     camB.style.top = Math.round(r.bottom + GAP) + 'px'; camB.style.display = 'flex';
   }
+  var rfB = null, ICON_SYNC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a8 8 0 0 1 13.6-3.6L20 8.8"/><path d="M20 4.5v4.3h-4.3"/><path d="M19.5 13.5a8 8 0 0 1-13.6 3.6L4 15.2"/><path d="M4 19.5v-4.3h4.3"/></svg>';
   function initRail() {
     exitB = document.createElement('button'); exitB.type = 'button'; exitB.className = 'sp-exit'; exitB.setAttribute('aria-label', 'Exit the app');
     exitB.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
     camB = document.createElement('button'); camB.type = 'button'; camB.className = 'sp-cam'; camB.setAttribute('aria-label', 'Save screenshot'); camB.innerHTML = ICON_CAM;
     fsB = document.createElement('button'); fsB.type = 'button'; fsB.className = 'sp-fs'; fsB.setAttribute('aria-label', 'Full screen');
+    rfB = document.createElement('button'); rfB.type = 'button'; rfB.className = 'sp-rf'; rfB.setAttribute('aria-label', 'Reload the text files'); rfB.innerHTML = ICON_SYNC;
+    rfB.addEventListener('click', function () { rfB.classList.add('spin'); window.SPGo.refreshTxt(); });
     var pop = document.createElement('div'); pop.className = 'sp-pop'; pop.style.zIndex = '99999';
     pop.innerHTML = '<div class="sp-pop-card light-box" style="max-width:320px"><div class="sp-exit-text">Close the app?</div>' +
       '<div class="sp-exit-btns"><button type="button" class="btn-light" data-act="no">Stay</button><button type="button" class="btn-light" data-act="yes">Exit</button></div></div>';
@@ -558,7 +584,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     exitB.addEventListener('click', function () { pop.style.display = 'flex'; });
     camB.addEventListener('click', function () { window.SPGo.screenshot(); });
     fsB.addEventListener('click', fsToggle);
-    document.body.appendChild(exitB); document.body.appendChild(camB); document.body.appendChild(fsB); document.body.appendChild(pop);
+    document.body.appendChild(exitB); document.body.appendChild(camB); document.body.appendChild(fsB); document.body.appendChild(rfB); document.body.appendChild(pop);
     document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
     fsIcon(); placeRail(); setInterval(placeRail, 400); window.addEventListener('resize', placeRail);
   }
@@ -1043,6 +1069,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
  "intro.link-url": "https://quantumnumbers.anu.edu.au/",
  "intro.check": "Understood. Do not show again",
  "intro.close": "Close",
+ "warn.count": "⚠️ You have only {left} ANU draws left this month, and {n} dice need {n} draws. Choose fewer dice, or tap the emoji above to use another method.",
  "err.sharedlimit.title": "ANU draws used up",
  "err.sharedlimit.text": "You have used your 3 draws using ANU this month (shared by all apps / features using ANU draws, like GYO, Dice Roller, Fortune Wheeler, etc.). Use a different method, wait for next month, or submit your own API key (free).",
  "err.quota.title": "ANU draws used up",
@@ -1062,6 +1089,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
  "err.use-crypto": "🔐 Use Crypto",
  "err.cancel": "Cancel"
 };
+
 
   var TXT = null, loading = null, qStatus = null, introResolve = null, mounted = [], changeFns = [];
   var METHODS = ['quantum', 'random-org', 'crypto'], STORE = 'spgo_rng_method';
@@ -1180,12 +1208,12 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       if (vals.length >= count) return Promise.resolve(vals);
       if (++calls > maxCalls) return Promise.reject(qerr('server', 'too many retries'));
       return gas('action=qrng&email=' + encodeURIComponent(em) + '&max=' + max + '&count=' + (count - vals.length), 25000).then(function (d) {
-        if (d && d.ok === true && Array.isArray(d.numbers) && d.numbers.length === count - vals.length) { vals = vals.concat(d.numbers); return vals; }   // backend that honours max / count
+        if (d && d.ok === true && Array.isArray(d.numbers) && d.numbers.length === count - vals.length) { vals = vals.concat(d.numbers); if (qStatus && typeof d.drawsLeft === 'number') { qStatus.drawsLeft = d.drawsLeft; qStatus.sharedLeft = d.sharedLeft; } return vals; }   // backend that honours max / count
         if (d && d.ok === true && typeof d.number === 'number') {                // backend that gives ONE number 1..100: keep it only if it can be used without bias
           if (max > 100) throw qerr('server', 'range too big for this backend');
           var lim = Math.floor(100 / max) * max;
           if (d.number >= 1 && d.number <= lim) vals.push(((d.number - 1) % max) + 1);
-          if (qStatus && typeof d.sharedLeft === 'number') qStatus.sharedLeft = d.sharedLeft;
+          if (qStatus && typeof d.sharedLeft === 'number') { qStatus.sharedLeft = d.sharedLeft; if (typeof qStatus.drawsLeft === 'number') qStatus.drawsLeft = Math.max(0, qStatus.drawsLeft - 1); }
           return one();
         }
         throw qerr((d && map[d.code]) || 'server', 'GAS code ' + (d && (d.code || d.error)));
@@ -1196,11 +1224,22 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   // ── notice before an ANU draw for people without their own key ──
   function introKey() { return 'spgo_anu_intro_hidden_' + (email() || 'guest'); }
   function introHidden() { try { return localStorage.getItem(introKey()) === '1'; } catch (e) { return false; } }
+  function statusOf() {                                                    // ANU status of this person (cached for the page): { registered, hasOwnKey, sharedLeft, drawsLeft }
+    var em = email(); if (!em) return Promise.resolve(null);
+    if (qStatus && qStatus.__email === em) return Promise.resolve(qStatus);
+    return gas('action=qrngStatus&email=' + encodeURIComponent(em), 15000).then(function (s) { if (s && s.registered) { s.__email = em; qStatus = s; return s; } return null; }, function () { return null; });
+  }
+  function checkCount(n) {                                                 // '' = fine, or the warning text when n draws are more than the ANU draws left
+    if (method() !== 'quantum') return Promise.resolve('');
+    return Promise.all([load(), statusOf()]).then(function (r) {
+      var s = r[1], l = s && (typeof s.drawsLeft === 'number' ? s.drawsLeft : s.sharedLeft);
+      return (typeof l === 'number' && n > l) ? T('warn.count', { left: l, n: n }) : '';
+    });
+  }
   function preflight() {
     if (introHidden()) return Promise.resolve();
     var em = email(); if (!em) return Promise.resolve();
-    var st = (qStatus && qStatus.__email === em) ? Promise.resolve(qStatus) : gas('action=qrngStatus&email=' + encodeURIComponent(em), 15000).then(function (s) { if (s && s.registered) { s.__email = em; qStatus = s; return s; } return null; }, function () { return null; });
-    return st.then(function (s) {
+    return statusOf().then(function (s) {
       if (!s || s.hasOwnKey !== false || !(s.sharedLeft > 0)) return;
       return new Promise(function (resolve) {
         var chk;
@@ -1260,7 +1299,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     });
   }
   window.SPGo.random = {
-    mount: mount, draw: draw, method: method, setMethod: setMethod, load: load, text: T,
+    mount: mount, draw: draw, checkCount: checkCount, method: method, setMethod: setMethod, load: load, text: T,
     onChange: function (f) { changeFns.push(f); },
     label: function (src) { return T('label.' + src) || src; },
     fate: function (src) { return T('fate.' + src); },
