@@ -58,6 +58,9 @@ intro.link-url | https://quantumnumbers.anu.edu.au/
 intro.check | Understood. Do not show again
 intro.close | Close
 
+# ── warning when a person picks more dice than ANU draws left (Dice Roller; {left} = draws left, {n} = dice chosen) ──
+warn.count | ⚠️ You have only {left} ANU draws left this month, and {n} dice need {n} draws. Choose fewer dice, or tap the emoji above to use another method.
+
 # ── problems with a draw (title | text) — the buttons under them are fixed: Try again (only where it can help), Use Atm., Use Crypto, Cancel ──
 err.sharedlimit.title | ANU draws used up
 err.sharedlimit.text | You have used your 3 draws using ANU this month (shared by all apps / features using ANU draws, like GYO, Dice Roller, Fortune Wheeler, etc.). Use a different method, wait for next month, or submit your own API key (free).
