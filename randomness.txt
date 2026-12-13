@@ -1,0 +1,79 @@
+# randomness.txt (Go5.SHARED) — EVERY wording of the randomness-method feature, for ALL apps that draw random numbers
+# (GYO, Dice Roller, Fortune Wheel, and any later app). Change a line here and all of them change.   Format:   name | text
+# Do not change the names on the left. In a text, \n starts a new paragraph. {left} = ANU draws left this month.
+# If a line is missing or this file cannot be read, the built-in wording (the same as here) is used.
+# default-method can be: quantum | random-org | crypto  (what a person has before they choose; their own choice is remembered on their device)
+#
+# The drawing rules live in the page code (Go5.SHARED/spgo-extras.js, section 14) and the monthly counting in Apps Script:
+#   no personal ANU key = 3 ANU draws per month in total across all apps; with personal key(s) = 100 per key per month across all apps.
+
+
+# NOTE
+default-method | quantum
+
+# ── the one-line picker ──
+line-before | The default randomness method is
+line-after | Click on it to change.
+pick-title | Choose your source of randomness
+info-close | Close
+
+# ── the three methods (icon | name | short line | text in the ℹ️ pop-up; \n = new paragraph) ──
+method.quantum.icon | ⚛️
+method.quantum.name | Quantum
+method.quantum.desc | Quantum vacuum
+method.quantum.info | Quantum: true randomness measured from the quantum fluctuations of the vacuum, by the Australian National University (ANU Quantum Random Number service, quantumnumbers.anu.edu.au).\nWithout your own ANU key you have only 3 draws per month, shared by all apps / features that use ANU draws (GYO, Dice Roller, Fortune Wheeler, etc.). With your own key you get 100 draws per month per key, across all apps.
+method.random-org.icon | 📡
+method.random-org.name | Atm.
+method.random-org.desc | Atmospheric noise
+method.random-org.info | Atmospheric: random numbers made from radio noise in the atmosphere, by the random.org service (www.random.org). No monthly limit here. If random.org cannot be reached, the app quietly uses Crypto instead and says so.
+method.crypto.icon | 🔐
+method.crypto.name | Crypto
+method.crypto.desc | Hardware entropy
+method.crypto.info | Crypto: random numbers from your own device (the browser's secure random generator, fed by hardware entropy). Always available, works offline, no limit.
+
+# ── words shown with a result (short label | line under the result | text on the flash screen) ──
+label.quantum | ⚛️ Quantum
+label.random-org | 📡 Atm.
+label.crypto | 🔐 Crypto
+fate.quantum | Quantum chance has decided
+fate.random-org | The atmosphere has chosen
+fate.crypto | Hardware entropy has decided
+
+# ── long form of the source (Fortune Wheel chapter card) ──
+source.quantum | ⚛ ANU Quantum RNG (Australian National University)
+source.random-org | 🌩 Atmospheric RNG via Random.org
+source.crypto | 🔒 Browser Web Crypto API
+
+# ── status line while drawing ──
+status.quantum | Querying quantum vacuum…
+status.random-org | Contacting random.org…
+status.crypto | Gathering entropy…
+status.fallback | Atm. unreachable — using crypto
+
+# ── notice before an ANU draw for people WITHOUT their own ANU key ({left} = ANU draws left this month) ──
+intro.title | ⚛️ ANU Quantum draws
+intro.text | ANU Quantum is the recommended method for generating true randomness.\nYou have only 3 draws using ANU per month in all apps / features using ANU draws, like GYO, Dice Roller, Fortune Wheeler, etc. (draws left this month: {left}). When they are used up, please switch to Atmospheric or Crypto.\nTo increase your limit to 100 draws per month, sign up for a free key from ANU and send it to me in a message so I can add it to the system.\nFollow the instructions to get your key here:
+intro.link-text | Get your free ANU key ↗
+intro.link-url | https://quantumnumbers.anu.edu.au/
+intro.check | Understood. Do not show again
+intro.close | Close
+
+# ── problems with a draw (title | text) — the buttons under them are fixed: Try again (only where it can help), Use Atm., Use Crypto, Cancel ──
+err.sharedlimit.title | ANU draws used up
+err.sharedlimit.text | You have used your 3 draws using ANU this month (shared by all apps / features using ANU draws, like GYO, Dice Roller, Fortune Wheeler, etc.). Use a different method, wait for next month, or submit your own API key (free).
+err.quota.title | ANU draws used up
+err.quota.text | Your ANU keys and the shared ANU draws are all used up for this month, in all apps. Please use a different method or wait for the next month.
+err.sharedempty.title | Shared ANU key used up
+err.sharedempty.text | The shared ANU key has no draws left this month. Please use a different method, or submit your own API key (free) to get your own monthly allowance.
+err.auth.title | ANU access problem
+err.auth.text | Your account could not be matched to a working ANU key (or you are not signed in). Please use a different method for now.
+err.server.title | ANU server problem
+err.server.text | The ANU server could not give a number right now. You may try again or switch to another source.
+err.timeout.title | ANU server not responding
+err.timeout.text | The ANU server took too long to answer. You may try again or switch to another source.
+err.network.title | ANU unreachable
+err.network.text | The ANU server could not be reached (no connection, or the request was blocked). You may try again or switch to another source.
+err.retry | ↺ Try Again
+err.use-random-org | 📡 Use Atm.
+err.use-crypto | 🔐 Use Crypto
+err.cancel | Cancel
