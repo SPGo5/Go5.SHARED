@@ -1,3 +1,5 @@
+/* one request per txt file per page load (every part of the system asks through this): text, or null when it cannot be read */
+window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u) { return m[u] || (m[u] = fetch(u, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; })); }; })();
 /* ============================================================
    spgo-extras.js — shared by all SPGo apps (lives in Go5.SHARED, next to spgo-core.js/css)
    Self-contained: nothing to add to the pages except the <script> tag. Looks come from spgo-core.css.
@@ -262,7 +264,7 @@
   //   any other word | text           a text, read by the page / footer (e.g.  credit | Developed by ...)
   var CFG = {};
   function readTxt(url) {
-    return fetch(url, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; });
+    return window.__spTxt(url).then(function (t) { return t == null ? '' : t; });
   }
   function applyConfig(txt) {
     txt.split(/\r?\n/).forEach(function (l) {
@@ -669,7 +671,7 @@
   //   • every <div class="sp-header"> inside a page shows ITS page's title / picture / subtitle. A missing line or an empty part shows "—" (the space is kept).
   //   • optional line  scale | 0.7  = size of the page picture (1 = standard).
   // Old apps that have no Header_App.txt / Header_SubApp.txt keep the old header (app-header.txt).
-  function fetchTxt(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }); }
+  function fetchTxt(u) { return window.__spTxt(u); }
   function parseLines(t, fn) {
     t.split(/\r?\n/).forEach(function (l) {
       l = l.replace(/^﻿/, '').trim();
@@ -730,7 +732,12 @@
       return Promise.all([fetchTxt('Header_App.txt').then(function (t) { return t === null ? fetchTxt('app-header.txt') : t; }), fetchTxt('Header_SubApp.txt')]);   // Header_App.txt (the old name app-header.txt still works)
     }).then(function (r) {
       var appT = r[0] || '', subT = r[1];
-      if (subT === null) return legacyHeader(els);       // no Header_SubApp.txt: old app, old header
+      if (subT === null) {                                // no Header_SubApp.txt: old header, BUT the splash still takes its name / logo / sub-line from Header_App.txt (or app-header.txt)
+        appHdr = { name: '', logo: '', sub: '' };
+        parseLines(appT, function (p) { var k = p[0], v = p.slice(1).join('|').trim(); if (k === 'name' || k === 'logo' || k === 'sub') appHdr[k] = v; });
+        fillSplashBrand();
+        return legacyHeader(els);
+      }
       var first = els[0] || document.createElement('div'), scaleApp = 1, pageScale = 0.7, pages = {};
       appHdr = { name: first.getAttribute('data-name') || '', logo: first.getAttribute('data-logo') || '', sub: first.getAttribute('data-sub') || '' };
       parseLines(appT, function (p) { var k = p[0], v = p.slice(1).join('|').trim(); if (k === 'name' || k === 'logo' || k === 'sub') appHdr[k] = v; if (k === 'logo-scale') scaleApp = parseFloat(v); });
@@ -751,6 +758,7 @@
   };
   // the splash (name / logo / sub-line on top of the picture) and the small logos of the loading screens come from Header_App.txt too
   function fillSplashBrand() {
+    document.documentElement.classList.add('sp-brand-ready');          // the splash name / logo stay hidden until this runs, so the built-in (old) text never flashes
     Array.prototype.forEach.call(document.querySelectorAll('.screen[id$="-splash"] .brand'), function (b) {
       var t = b.querySelector('.brand-title'), l = b.querySelector('.brand-logo'), u = b.querySelector('.brand-sub');
       if (t && appHdr.name) t.textContent = appHdr.name;
@@ -878,7 +886,7 @@
       .map(function (l) { return l.split('|').map(function (x) { return x.trim(); }); });
   }
   window.SPGo.hourList = function () {
-    var get = function (u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }); };
+    var get = function (u) { return window.__spTxt(u).then(function (t) { return t == null ? '' : t; }); };
     return Promise.all([get('/Go5.SHARED/hours.txt'), get('/Go5.SHARED/hanviet.txt')]).then(function (t) {
       var dict = {};
       txtLines(t[1]).forEach(function (p) { if (p[0]) dict[p[0]] = { hv: p[1] || '', en: p[2] || '' }; });
@@ -919,6 +927,7 @@
     side.innerHTML = '';
     (marks || []).forEach(function (t) { var e = document.createElement('span'); e.className = 'sp-hour-mark'; e.textContent = t; side.appendChild(e); });
   };
+  setTimeout(function () { document.documentElement.classList.add('sp-brand-ready'); }, 3500);   // safety: never leave the splash name hidden
   function initAll() { initRail(); window.SPGo.header(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 
@@ -931,7 +940,7 @@
   };
   var linksP = null;
   window.SPGo.links = function () {            // Promise -> { name: link }   (builtin, overridden by links.txt)
-    if (!linksP) linksP = fetch('/Go5.SHARED/links.txt', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
+    if (!linksP) linksP = window.__spTxt('/Go5.SHARED/links.txt').then(function (t) { return t == null ? '' : t; })
       .then(function (t) {
         var m = {}; Object.keys(LINKS_BUILTIN).forEach(function (k) { m[k] = LINKS_BUILTIN[k]; });
         txtLines(t).forEach(function (p) { if (p[0] && p.length > 1) m[p[0]] = p[1]; });
@@ -984,4 +993,277 @@
     function start() { mark(document); try { new MutationObserver(function () { mark(document); }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {} }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   })();
+})();
+
+// ════════════════════════════════════════════════════════════════
+// 14. RANDOMNESS — ONE place for every app that draws random numbers (GYO, Dice Roller, Fortune Wheel, …)
+//   - the one-line picker + the 3-method pop-up + the ℹ️ info pop-ups     SPGo.random.mount(element)
+//   - the drawing itself (ANU quantum via Apps Script with the monthly counting, random.org, browser crypto)
+//        const r = await SPGo.random.draw(max, count, { onStatus: fn });   → { values:[1..max …], source:'quantum'|'random-org'|'crypto' }
+//        (rejects with {cancelled:true} when the person cancels a problem pop-up)
+//   - all wording from Go5.SHARED/randomness.txt   (the built-in copy below is only the fallback)
+//   - the person's chosen method is remembered on the device and is the SAME in every app
+//   ANU counting (Apps Script, one count per person across ALL apps): no personal key = 3 draws / month; personal key(s) = 100 per key / month.
+// ════════════════════════════════════════════════════════════════
+(function () {
+  var DEF = {
+ "default-method": "quantum",
+ "line-before": "The default randomness method is",
+ "line-after": "Click on it to change.",
+ "pick-title": "Choose your source of randomness",
+ "info-close": "Close",
+ "method.quantum.icon": "⚛️",
+ "method.quantum.name": "Quantum",
+ "method.quantum.desc": "Quantum vacuum",
+ "method.quantum.info": "Quantum: true randomness measured from the quantum fluctuations of the vacuum, by the Australian National University (ANU Quantum Random Number service, quantumnumbers.anu.edu.au).\nWithout your own ANU key you have only 3 draws per month, shared by all apps / features that use ANU draws (GYO, Dice Roller, Fortune Wheeler, etc.). With your own key you get 100 draws per month per key, across all apps.",
+ "method.random-org.icon": "📡",
+ "method.random-org.name": "Atm.",
+ "method.random-org.desc": "Atmospheric noise",
+ "method.random-org.info": "Atmospheric: random numbers made from radio noise in the atmosphere, by the random.org service (www.random.org). No monthly limit here. If random.org cannot be reached, the app quietly uses Crypto instead and says so.",
+ "method.crypto.icon": "🔐",
+ "method.crypto.name": "Crypto",
+ "method.crypto.desc": "Hardware entropy",
+ "method.crypto.info": "Crypto: random numbers from your own device (the browser's secure random generator, fed by hardware entropy). Always available, works offline, no limit.",
+ "label.quantum": "⚛️ Quantum",
+ "label.random-org": "📡 Atm.",
+ "label.crypto": "🔐 Crypto",
+ "fate.quantum": "Quantum chance has decided",
+ "fate.random-org": "The atmosphere has chosen",
+ "fate.crypto": "Hardware entropy has decided",
+ "source.quantum": "⚛ ANU Quantum RNG (Australian National University)",
+ "source.random-org": "🌩 Atmospheric RNG via Random.org",
+ "source.crypto": "🔒 Browser Web Crypto API",
+ "status.quantum": "Querying quantum vacuum…",
+ "status.random-org": "Contacting random.org…",
+ "status.crypto": "Gathering entropy…",
+ "status.fallback": "Atm. unreachable — using crypto",
+ "intro.title": "⚛️ ANU Quantum draws",
+ "intro.text": "ANU Quantum is the recommended method for generating true randomness.\nYou have only 3 draws using ANU per month in all apps / features using ANU draws, like GYO, Dice Roller, Fortune Wheeler, etc. (draws left this month: {left}). When they are used up, please switch to Atmospheric or Crypto.\nTo increase your limit to 100 draws per month, sign up for a free key from ANU and send it to me in a message so I can add it to the system.\nFollow the instructions to get your key here:",
+ "intro.link-text": "Get your free ANU key ↗",
+ "intro.link-url": "https://quantumnumbers.anu.edu.au/",
+ "intro.check": "Understood. Do not show again",
+ "intro.close": "Close",
+ "err.sharedlimit.title": "ANU draws used up",
+ "err.sharedlimit.text": "You have used your 3 draws using ANU this month (shared by all apps / features using ANU draws, like GYO, Dice Roller, Fortune Wheeler, etc.). Use a different method, wait for next month, or submit your own API key (free).",
+ "err.quota.title": "ANU draws used up",
+ "err.quota.text": "Your ANU keys and the shared ANU draws are all used up for this month, in all apps. Please use a different method or wait for the next month.",
+ "err.sharedempty.title": "Shared ANU key used up",
+ "err.sharedempty.text": "The shared ANU key has no draws left this month. Please use a different method, or submit your own API key (free) to get your own monthly allowance.",
+ "err.auth.title": "ANU access problem",
+ "err.auth.text": "Your account could not be matched to a working ANU key (or you are not signed in). Please use a different method for now.",
+ "err.server.title": "ANU server problem",
+ "err.server.text": "The ANU server could not give a number right now. You may try again or switch to another source.",
+ "err.timeout.title": "ANU server not responding",
+ "err.timeout.text": "The ANU server took too long to answer. You may try again or switch to another source.",
+ "err.network.title": "ANU unreachable",
+ "err.network.text": "The ANU server could not be reached (no connection, or the request was blocked). You may try again or switch to another source.",
+ "err.retry": "↺ Try Again",
+ "err.use-random-org": "📡 Use Atm.",
+ "err.use-crypto": "🔐 Use Crypto",
+ "err.cancel": "Cancel"
+};
+
+  var TXT = null, loading = null, qStatus = null, introResolve = null, mounted = [], changeFns = [];
+  var METHODS = ['quantum', 'random-org', 'crypto'], STORE = 'spgo_rng_method';
+  window.SPGo = window.SPGo || {};
+  function parse(txt) {
+    var o = {};
+    String(txt || '').split(/\r?\n/).forEach(function (l) {
+      l = l.replace(/^﻿/, '').trim(); if (!l || l.charAt(0) === '#') return;
+      var i = l.indexOf('|'); if (i < 0) return;
+      var k = l.slice(0, i).trim(), v = l.slice(i + 1).trim().replace(/\\n/g, '\n'); if (k && v) o[k] = v;
+    });
+    return o;
+  }
+  function load() {
+    if (!loading) loading = window.__spTxt('/Go5.SHARED/randomness.txt').then(function (t) { return t == null ? '' : t; })
+      .then(function (t) { TXT = parse(t); rerender(); });
+    return loading;
+  }
+  function T(k, vars) {
+    var v = (TXT && TXT[k] !== undefined) ? TXT[k] : DEF[k]; if (v === undefined) v = '';
+    if (vars) Object.keys(vars).forEach(function (n) { v = v.split('{' + n + '}').join(vars[n]); });
+    return v;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function paras(box, text, cls) { String(text).split('\n').forEach(function (p) { if (p) box.appendChild(el('div', cls || 'sp-pop-text sp-status', p)); }); }
+
+  // ── chosen method (same in every app) ──
+  function method() {
+    var m = ''; try { m = localStorage.getItem(STORE) || ''; } catch (e) {}
+    if (METHODS.indexOf(m) < 0) m = T('default-method'); if (METHODS.indexOf(m) < 0) m = 'quantum';
+    return m;
+  }
+  function setMethod(m) {
+    if (METHODS.indexOf(m) < 0) return; try { localStorage.setItem(STORE, m); } catch (e) {}
+    rerender(); changeFns.forEach(function (f) { try { f(m); } catch (e) {} });
+  }
+
+  // ── pop-up frame ──
+  function popup(build, opt) {
+    var pop = el('div', 'sp-pop sp-rng-pop'), card = el('div', 'sp-pop-card light-box sp-oracle-card'); pop.appendChild(card);
+    function close() { if (pop.parentNode) pop.parentNode.removeChild(pop); if (opt && opt.onClose) opt.onClose(); }
+    if (!opt || opt.closable !== false) {
+      var x = el('button', 'sp-pop-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close; card.appendChild(x);
+      pop.addEventListener('click', function (e) { if (e.target === pop) close(); });
+    }
+    build(card, close); document.body.appendChild(pop); pop.style.display = 'flex'; return close;
+  }
+  function btn(text, fn, cls) { var b = el('button', 'sp-btn ' + (cls || 'sp-rng-btn'), text); b.type = 'button'; b.onclick = fn; return b; }
+
+  // ── info (ℹ️) pop-up of one method ──
+  function showInfo(m) {
+    popup(function (card, close) {
+      card.appendChild(el('div', 'sp-pop-title sp-status', T('method.' + m + '.icon') + ' ' + T('method.' + m + '.name')));
+      paras(card, T('method.' + m + '.info'));
+      var row = el('div', 'sp-pop-choices'); row.appendChild(btn(T('info-close'), close)); card.appendChild(row);
+    });
+  }
+  // ── the 3-method pick pop-up (ℹ️ sits exactly on the bottom-right corner of each method button) ──
+  function showPicker() {
+    popup(function (card, close) {
+      card.appendChild(el('div', 'sp-hint', T('pick-title')));
+      var row = el('div', 'sp-choice-row sp-rng-opts');
+      METHODS.forEach(function (m) {
+        var wrap = el('div', 'sp-rng-opt'), b = el('button', 'sp-btn sp-choice sp-choice--tile sp-rng-tile' + (method() === m ? ' is-on' : '')); b.type = 'button';
+        b.appendChild(el('span', 'sp-rng-icon', T('method.' + m + '.icon'))); b.appendChild(el('span', '', T('method.' + m + '.name'))); b.appendChild(el('span', 'sp-rng-desc', T('method.' + m + '.desc')));
+        b.onclick = function () { setMethod(m); close(); };
+        var i = el('button', 'sp-rng-info', 'ℹ️'); i.type = 'button'; i.setAttribute('aria-label', 'About ' + T('method.' + m + '.name')); i.onclick = function (e) { e.stopPropagation(); showInfo(m); };
+        wrap.appendChild(b); wrap.appendChild(i); row.appendChild(wrap);
+      });
+      card.appendChild(row);
+    });
+  }
+  // ── the one line:  The default randomness method is [⚛️]. Click on it to change. ──
+  function render(box) {
+    box.textContent = ''; box.classList.add('sp-rng-line', 'sp-hint');
+    box.appendChild(document.createTextNode(T('line-before') + ' '));
+    var b = el('button', 'sp-btn sp-rng-cur', T('method.' + method() + '.icon')); b.type = 'button'; b.setAttribute('aria-label', T('method.' + method() + '.name')); b.onclick = showPicker;
+    box.appendChild(b); box.appendChild(document.createTextNode('. ' + T('line-after')));
+  }
+  function rerender() { mounted.forEach(render); }
+  function mount(box) { if (!box) return; if (mounted.indexOf(box) < 0) mounted.push(box); render(box); load(); }
+
+  // ── helpers ──
+  function email() { try { var s = JSON.parse(localStorage.getItem('go_saved_user') || 'null'); return (s && s.email) ? String(s.email) : ''; } catch (e) { return ''; } }
+  function gas(params, ms) {
+    return new Promise(function (resolve, reject) {
+      var cb = 'rngCB_' + Date.now() + '_' + Math.floor(Math.random() * 9999), s = document.createElement('script');
+      var t = setTimeout(function () { clean(); reject('Timeout'); }, ms || 15000);
+      function clean() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+      window[cb] = function (d) { clean(); resolve(d); }; s.onerror = function () { clean(); reject('Script load failed'); };
+      document.head.appendChild(s); s.src = window.GAS_URL + '?' + params + '&callback=' + cb;
+    });
+  }
+  function qerr(kind, msg) { var e = new Error(msg || kind); e.kind = kind; return e; }
+  function cryptoN(max, count) {                                           // unbiased (rejection sampling on 32 bits)
+    var out = [], lim = Math.floor(4294967296 / max) * max, a = new Uint32Array(1);
+    while (out.length < count) { crypto.getRandomValues(a); if (a[0] < lim) out.push((a[0] % max) + 1); }
+    return out;
+  }
+  function atmN(max, count) {
+    return fetch('https://www.random.org/integers/?num=' + count + '&min=1&max=' + max + '&col=1&base=10&format=plain&rnd=new', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('unavailable');
+      return r.text();
+    }).then(function (t) {
+      var v = t.trim().split(/\s+/).map(function (x) { return parseInt(x, 10); });
+      if (v.length !== count || v.some(function (n) { return isNaN(n) || n < 1 || n > max; })) throw new Error('bad response');
+      return v;
+    });
+  }
+  // ── ANU quantum through the Apps Script (it holds the keys and counts the draws per person across ALL apps) ──
+  function quantumN(max, count) {
+    var em = email(); if (!em) return Promise.reject(qerr('auth', 'no saved email'));
+    var map = { not_registered: 'auth', auth: 'auth', shared_limit: 'sharedlimit', shared_empty: 'sharedempty', quota: 'quota', server: 'server', network: 'network' };
+    var vals = [], calls = 0, maxCalls = count * 8;
+    function one() {
+      if (vals.length >= count) return Promise.resolve(vals);
+      if (++calls > maxCalls) return Promise.reject(qerr('server', 'too many retries'));
+      return gas('action=qrng&email=' + encodeURIComponent(em) + '&max=' + max + '&count=' + (count - vals.length), 25000).then(function (d) {
+        if (d && d.ok === true && Array.isArray(d.numbers) && d.numbers.length === count - vals.length) { vals = vals.concat(d.numbers); return vals; }   // backend that honours max / count
+        if (d && d.ok === true && typeof d.number === 'number') {                // backend that gives ONE number 1..100: keep it only if it can be used without bias
+          if (max > 100) throw qerr('server', 'range too big for this backend');
+          var lim = Math.floor(100 / max) * max;
+          if (d.number >= 1 && d.number <= lim) vals.push(((d.number - 1) % max) + 1);
+          if (qStatus && typeof d.sharedLeft === 'number') qStatus.sharedLeft = d.sharedLeft;
+          return one();
+        }
+        throw qerr((d && map[d.code]) || 'server', 'GAS code ' + (d && (d.code || d.error)));
+      }, function (e) { throw qerr(String(e) === 'Timeout' ? 'timeout' : 'network', 'GAS: ' + e); });
+    }
+    return one();
+  }
+  // ── notice before an ANU draw for people without their own key ──
+  function introKey() { return 'spgo_anu_intro_hidden_' + (email() || 'guest'); }
+  function introHidden() { try { return localStorage.getItem(introKey()) === '1'; } catch (e) { return false; } }
+  function preflight() {
+    if (introHidden()) return Promise.resolve();
+    var em = email(); if (!em) return Promise.resolve();
+    var st = (qStatus && qStatus.__email === em) ? Promise.resolve(qStatus) : gas('action=qrngStatus&email=' + encodeURIComponent(em), 15000).then(function (s) { if (s && s.registered) { s.__email = em; qStatus = s; return s; } return null; }, function () { return null; });
+    return st.then(function (s) {
+      if (!s || s.hasOwnKey !== false || !(s.sharedLeft > 0)) return;
+      return new Promise(function (resolve) {
+        var chk;
+        popup(function (card, close) {
+          card.appendChild(el('div', 'sp-pop-title sp-status', T('intro.title')));
+          var t = T('intro.text', { left: s.sharedLeft }).split('\n');
+          t.forEach(function (p) { if (p) card.appendChild(el('div', 'sp-pop-text sp-status', p)); });
+          var a = el('a', 'sp-btn sp-rng-btn sp-rng-link', T('intro.link-text')); a.href = T('intro.link-url'); a.target = '_blank'; a.rel = 'noopener noreferrer'; card.appendChild(a);
+          var lab = el('label', 'sp-rng-check'); chk = el('input'); chk.type = 'checkbox'; lab.appendChild(chk); lab.appendChild(el('span', 'sp-hint', T('intro.check'))); card.appendChild(lab);
+          var row = el('div', 'sp-pop-choices'); row.appendChild(btn(T('intro.close'), close)); card.appendChild(row);
+        }, { closable: false, onClose: function () { if (chk && chk.checked) { try { localStorage.setItem(introKey(), '1'); } catch (e) {} } resolve(); } });
+      });
+    });
+  }
+  // ── a problem with the chosen method: the person decides ──
+  function problem(kind) {
+    var retryable = (kind === 'server' || kind === 'timeout' || kind === 'network');
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin(v, close) { if (done) return; done = true; if (close) close(); resolve(v); }
+      popup(function (card, close) {
+        card.appendChild(el('div', 'sp-rng-warn', '⚠️'));
+        card.appendChild(el('div', 'sp-pop-title sp-status', T('err.' + kind + '.title') || T('err.network.title')));
+        card.appendChild(el('div', 'sp-pop-text sp-status', T('err.' + kind + '.text') || T('err.network.text')));
+        var row = el('div', 'sp-pop-choices');
+        if (retryable) row.appendChild(btn(T('err.retry'), function () { fin('retry', close); }));
+        row.appendChild(btn(T('err.use-random-org'), function () { fin('random-org', close); }));
+        row.appendChild(btn(T('err.use-crypto'), function () { fin('crypto', close); }));
+        row.appendChild(btn(T('err.cancel'), function () { fin('cancel', close); }));
+        card.appendChild(row);
+      }, { closable: false });
+    });
+  }
+  function status(o, k) { if (o && o.onStatus) try { o.onStatus(T('status.' + k)); } catch (e) {} }
+
+  // ── THE draw: SPGo.random.draw(max, count, {onStatus}) ──
+  function draw(max, count, o) {
+    count = count || 1;
+    return load().then(function () {
+      var m = method();
+      function attempt() {
+        var p;
+        if (m === 'crypto') { status(o, 'crypto'); p = new Promise(function (r) { setTimeout(r, 200); }).then(function () { return { values: cryptoN(max, count), source: 'crypto' }; }); }
+        else if (m === 'random-org') {
+          status(o, 'random-org');
+          p = atmN(max, count).then(function (v) { return { values: v, source: 'random-org' }; }, function () { status(o, 'fallback'); return { values: cryptoN(max, count), source: 'crypto' }; });
+        } else { status(o, 'quantum'); p = preflight().then(function () { return quantumN(max, count); }).then(function (v) { return { values: v, source: 'quantum' }; }); }
+        return p.catch(function (e) {
+          return problem(e && e.kind).then(function (c) {
+            if (c === 'cancel') { var ce = new Error('cancelled'); ce.cancelled = true; throw ce; }
+            if (c !== 'retry') { m = c; setMethod(c); }
+            return attempt();
+          });
+        });
+      }
+      return attempt();
+    });
+  }
+  window.SPGo.random = {
+    mount: mount, draw: draw, method: method, setMethod: setMethod, load: load, text: T,
+    onChange: function (f) { changeFns.push(f); },
+    label: function (src) { return T('label.' + src) || src; },
+    fate: function (src) { return T('fate.' + src); },
+    source: function (src) { return T('source.' + src) || src; }
+  };
 })();
