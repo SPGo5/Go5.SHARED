@@ -1236,6 +1236,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
  "err.timeout.text": "The ANU server took too long to answer. You may try again or switch to another source.",
  "err.network.title": "ANU unreachable",
  "err.network.text": "The ANU server could not be reached (no connection, or the request was blocked). You may try again or switch to another source.",
+ "err.technical": "Technical detail:",
  "err.retry": "↺ Try Again",
  "err.use-random-org": "📡 Use Atm.",
  "err.use-crypto": "🔐 Use Crypto",
@@ -1366,7 +1367,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
           if (qStatus && typeof d.sharedLeft === 'number') { qStatus.sharedLeft = d.sharedLeft; if (typeof qStatus.drawsLeft === 'number') qStatus.drawsLeft = Math.max(0, qStatus.drawsLeft - 1); }
           return one();
         }
-        throw qerr((d && map[d.code]) || 'server', 'GAS code ' + (d && (d.code || d.error)));
+        throw qerr((d && map[d.code]) || 'server', 'GAS code ' + (d && (d.code || d.error)) + (d && d.detail ? ' / ' + d.detail : ''));
       }, function (e) { throw qerr(String(e) === 'Timeout' ? 'timeout' : 'network', 'GAS: ' + e); });
     }
     return one();
@@ -1404,7 +1405,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     });
   }
   // ── a problem with the chosen method: the person decides ──
-  function problem(kind) {
+  function problem(kind, detail) {
     var retryable = (kind === 'server' || kind === 'timeout' || kind === 'network');
     return new Promise(function (resolve) {
       var done = false;
@@ -1413,6 +1414,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         card.appendChild(el('div', 'sp-rng-warn', '⚠️'));
         card.appendChild(el('div', 'sp-pop-title sp-status', T('err.' + kind + '.title') || T('err.network.title')));
         card.appendChild(el('div', 'sp-pop-text sp-status', T('err.' + kind + '.text') || T('err.network.text')));
+        if (detail) card.appendChild(el('div', 'sp-hint', T('err.technical') + ' ' + detail));
         var row = el('div', 'sp-pop-choices');
         if (retryable) row.appendChild(btn(T('err.retry'), function () { fin('retry', close); }));
         row.appendChild(btn(T('err.use-random-org'), function () { fin('random-org', close); }));
@@ -1437,7 +1439,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
           p = atmN(max, count).then(function (v) { return { values: v, source: 'random-org' }; }, function () { status(o, 'fallback'); return { values: cryptoN(max, count), source: 'crypto' }; });
         } else { status(o, 'quantum'); p = preflight().then(function () { return quantumN(max, count); }).then(function (v) { return { values: v, source: 'quantum' }; }); }
         return p.catch(function (e) {
-          return problem(e && e.kind).then(function (c) {
+          return problem(e && e.kind, e && e.message).then(function (c) {
             if (c === 'cancel') { var ce = new Error('cancelled'); ce.cancelled = true; throw ce; }
             if (c !== 'retry') { m = c; setMethod(c); }
             return attempt();
