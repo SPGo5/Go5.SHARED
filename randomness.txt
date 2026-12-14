@@ -12,7 +12,7 @@
 default-method | quantum
 
 # ── the two lines (statement + hint) ──
-line-before | Default randomness method:
+line-before | Randomness Generator:
 line-hint | Click on it to change.
 pick-title | Choose your source of randomness
 
