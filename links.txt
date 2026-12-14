@@ -5,6 +5,7 @@
 
 # Pictures
 calendar-icon | https://i.postimg.cc/zDsXP3LX/Monthly-calendar-search-192x192.png
+sora-icon | https://i.postimg.cc/9Xkd7C53/Enso_black.png
 
 # Scripts (libraries)
 html2canvas | https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
