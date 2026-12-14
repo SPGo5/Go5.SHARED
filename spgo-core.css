@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
+@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+You+Like+A+Sister&family=New+Tegomin&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -144,9 +144,15 @@ button:active, a.card:active, [onclick]:active {
   --hint-size: 12px;     --hint-color: #B0B2C6;     /* lighter than the original #888888 so it reads on navy */
   --hand-color: #00E5FF; --hand-line: 1.5;
   --status-size: 18px;   --status-color: #CCFF00;     /* inline status text (errors, empty states) */
-  --status-screen-size: clamp(40px, 13.5vw, 72px);    /* status text that owns the screen (Loading…, busy): about half the width of a phone screen */
+  --status-screen-size: 20px;    /* status text that owns the screen (Loading…, Scanning hours…, busy) */
+  --font-hv:             'New Tegomin', serif;   /* ALL Han Viet text */
+  --color-hv:            #9900ff;
+  --font-pinyin:         'New Tegomin', serif;   /* ALL pinyin text */
+  --color-pinyin:        #980000;
+  --font-opinion:        'Love You Like A Sister', cursive;   /* the owner's own opinions / comments */
+  --color-opinion:       #ff007f;
   --font-han:            'Klee One', 'Ma Shan Zheng', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* all Chinese text */
-  --color-gloss-hv:      rgba(255,255,255,0.55);   /* Han Viet line under Chinese */
+  --color-gloss-hv:      #9900ff;   /* Han Viet line under Chinese */
   --color-gloss-en:      rgba(255,255,255,0.38);   /* English line under Chinese */
   --font-han-2:          'Iansui', 'Klee One', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* 2nd Chinese font (e.g. 12DO) */
   --color-message:       #00E5FF;                  /* light blue of messages / info text (pop-up messages, 12DO...) */
@@ -379,7 +385,7 @@ html, body {
    <div class="brand brand--md"><div class="brand-title">Kosame DSS</div><img class="brand-logo" src="…"><div class="brand-sub">DS (iii) Ajisai</div></div>
    Sizes: brand--lg (splash), brand--md (login, main), brand--sm (inner screens). Logo glow colour: --brand-glow (r,g,b) in :root, #CBFFC0 for portals. */
 .brand { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; }
-.brand-title { font-family: var(--font-han); font-size: 30px; line-height: 1.15; color: var(--hdr-name-color, #f5f0e8); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
+.brand-title { font-family: 'Cinzel', var(--font-han); font-size: 30px; line-height: 1.15; color: var(--hdr-name-color, #f5f0e8); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
 .brand-logo {
   width: auto; object-fit: contain; height: 110px; margin: 12px 0 10px;
   filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)) drop-shadow(0 0 60px rgba(var(--brand-glow),0.25));
@@ -393,7 +399,7 @@ html, body {
 .brand--sm .brand-sub   { font-size: 8px; }
 
 .han-gloss { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; line-height: 1.25; }
-.han-gloss-hv { font-family: 'Crimson Pro', serif; font-size: 12px; color: var(--color-gloss-hv); }
+.han-gloss-hv { font-family: var(--font-hv); font-size: 12px; color: var(--color-gloss-hv); }
 .han-gloss-en { font-family: 'Crimson Pro', serif; font-size: 11px; color: var(--color-gloss-en); }
 
 /* RESULT BOX — universal container for result lists/panels.
@@ -828,7 +834,7 @@ body { isolation: isolate; }
 .sp-hour-animal { font-size: 16px; line-height: 18px; height: 18px; color: #fff; opacity: 1; filter: none; }
 .sp-hour-han { font-family: var(--font-han); font-size: 26px; line-height: 1.1; color: var(--sp-hour-top-fg, #f5f0e8); }
 .sp-hour-gloss { font-family: 'Crimson Pro', serif; font-size: 11px; line-height: 1.3; white-space: nowrap; margin-top: 2px; }
-.sp-hour-gloss .hv { color: var(--sp-hour-top-fg, var(--color-gloss-hv)); }
+.sp-hour-gloss .hv { font-family: var(--font-hv); color: var(--sp-hour-top-fg, var(--color-gloss-hv)); }
 .sp-hour-gloss .en { color: var(--sp-hour-top-fg, var(--color-gloss-en)); }
 .sp-hour-time { font-family: 'Crimson Pro', serif; font-size: clamp(9px, 2.6vw, 11px); line-height: 1.25; margin-top: 0; white-space: nowrap; color: var(--sp-hour-bot-fg, var(--color-gloss-hv)); }
 .sp-hour-extra { font-family: 'Crimson Pro', serif; font-size: 11px; line-height: 1.25; min-height: 18px; white-space: nowrap; color: var(--sp-hour-bot-fg, var(--color-gloss-en)); }
@@ -1013,7 +1019,7 @@ body { isolation: isolate; }
   --hdr-height:      min(20svh, 190px);          /* whole header: 1/5 of the screen (OnePlus 13 ≈ 180px) */
   --hdr-gap:         6px;
   --hdr-pad-top:     14px;                       /* standard space between the top edge of the screen / the section above and the app name */
-  --hdr-name-font:   var(--font-han);
+  --hdr-name-font:   'Cinzel', var(--font-han);   /* Latin letters = Cinzel, Chinese characters = the Chinese font (a title may mix both) */
   --hdr-name-size:   22px;
   --hdr-name-color:  #f5f0e8;
   --hdr-sub-font:    'Cinzel', serif;
@@ -1124,11 +1130,12 @@ textarea.sp-input { resize: none; }
 .sp-choice--tile.is-on img { transform: scale(1.12); }
 
 /* ── SPLASH PLAYER (bottom right of a splash that has pictures): ⏮ replay / previous, ⏯ pause, ⏭ next + a one-line note ── */
-.sp-splash-ctl { position: absolute; right: 8px; bottom: calc(130px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; flex-direction: column; align-items: center; }   /* stacked, above the footer */
+.sp-splash-ctl { position: absolute; right: 8px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; flex-direction: column; align-items: center; }   /* stacked, above the footer */
 .sp-splash-btns { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .sp-splash-btn { width: 40px; height: 40px; padding: 0; background: none; border: none; box-shadow: none; filter: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* plain white sign: no circle, no background */
 .sp-splash-btn svg { width: 20px; height: 20px; fill: #fff; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 1px 3px rgba(0,0,40,0.8)); }
 .sp-splash-btn--info { font-size: 20px; line-height: 1; filter: drop-shadow(0 1px 3px rgba(0,0,40,0.8)); }
+.sp-splash-info { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 8px; z-index: 6; }   /* ℹ️ of the splash: top left */
 
 /* ── DATE PICKER buttons + grids (SPGo.datePicker): Day / Month / Year are buttons that open a grid of buttons ── */
 .sp-dp-btn { flex: 1; min-width: 0; padding: 12px 6px; font-family: 'Crimson Pro', serif; font-size: 18px; letter-spacing: 0; text-align: center; }
@@ -1166,18 +1173,19 @@ textarea.sp-input { resize: none; }
 .sp-header-logo--empty { display: flex; align-items: center; justify-content: center; width: var(--hdr-logo-h); min-width: 40px; color: rgba(255,255,255,0.35); font-size: 28px; filter: none; }
 
 /* ── SPLASH CREDIT (centre-bottom, above the player): text after the | in splashes.txt, changes with the picture ── */
-.sp-splash-credit { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 6; width: max-content; max-width: calc(100% - 32px); margin: 0; text-align: center; font-size: 12px; text-shadow: 0 1px 4px rgba(0,0,40,0.9); pointer-events: none; }
+.sp-splash-credit { position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 6; width: max-content; max-width: calc(100% - 110px); margin: 0; text-align: center; font-size: 12px; text-shadow: 0 1px 4px rgba(0,0,40,0.9); pointer-events: none; }
 
 /* splash name / logo / sub-line wait for Header_App.txt (spgo-extras.js adds html.sp-brand-ready), so the built-in text in a page never shows first */
 html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 
 /* ── RANDOMNESS picker (SPGo.random, spgo-extras.js section 14) ── */
 .sp-rng-line { margin: 0; text-align: center; }
-.sp-rng-l1 { margin: 0; }
-.sp-rng-l2 { margin: 4px 0 0; }
-.sp-rng-cur { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 4px; margin: 0 2px; font-size: 24px; line-height: 1; vertical-align: middle; background: none; border: none; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: spRngGlow 2.4s ease-in-out infinite; }   /* pressable = glows in the CURRENT colour (no frame, no background) */
-@keyframes spRngGlow { 0%, 100% { filter: drop-shadow(0 0 3px var(--status-color,#CCFF00)); } 50% { filter: drop-shadow(0 0 7px var(--status-color,#CCFF00)) drop-shadow(0 0 14px var(--status-color,#CCFF00)); } }
-@media (prefers-reduced-motion: reduce) { .sp-rng-cur { animation: none; filter: drop-shadow(0 0 5px var(--status-color,#CCFF00)); } }
+.sp-rng-l1 { margin: 0; line-height: 1.2; }
+.sp-rng-l2 { margin: 2px 0 0; }
+.sp-rng-lbl { color: rgba(255,255,255,0.75); }   /* neutral: only the chosen method (the button) is in the CURRENT colour */
+.sp-rng-cur { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 3px; margin: 0 2px; font-size: 22px; line-height: 1; vertical-align: middle; background: none; border: none; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: spRngGlow 5s ease-in-out infinite; }   /* pressable = a calm glow in the CURRENT colour (no frame, no background) */
+@keyframes spRngGlow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(204,255,0,0.55)); } 50% { filter: drop-shadow(0 0 5px rgba(204,255,0,0.8)); } }
+@media (prefers-reduced-motion: reduce) { .sp-rng-cur { animation: none; filter: drop-shadow(0 0 3px rgba(204,255,0,0.7)); } }
 .sp-rng-opts { gap: 18px; margin-top: 16px; padding-bottom: 14px; }
 .sp-rng-opt { position: relative; flex: 1; max-width: 110px; display: flex; }
 .sp-rng-tile { flex: 1; max-width: none; width: 100%; padding-bottom: 14px; }
@@ -1217,3 +1225,40 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-set-refresh { padding: 12px 16px; min-height: 44px; font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.08em; }
 .sp-pop-choices .sp-btn { padding: 12px 16px; min-height: 44px; }
 .sp-trail-sep { font-family: Arial, sans-serif; font-size: 22px; }
+
+.sp-info-sep { height: 1px; background: var(--info-color, #000073); opacity: 0.18; margin: 12px 0; }
+.sp-footer--compact { padding-top: 14px; }
+.sp-footer-logo--compact { height: var(--ftr-compact-logo-height, 30px); width: auto; max-width: 50%; object-fit: contain; opacity: 0.9; margin: 0 auto 4px; display: block; cursor: pointer; }
+.sp-footer-logo { cursor: pointer; }
+.sp-footer-compact-label { font-family: var(--ftr-font, 'Cinzel', serif); font-size: var(--ftr-compact-size, 10px); letter-spacing: 0.2em; color: var(--ftr-credit-color, rgba(255,255,255,0.3)); }
+.screen[id$="-splash"] .sp-footer { display: none !important; }
+
+/* CURRENT date button (Today, this year…): status colour as BACKGROUND, dark text — the same everywhere (also the date-picker .is-now) */
+.sp-btn.is-current, .sp-btn.is-current:not(:disabled) { background: var(--status-color) !important; border-color: var(--status-color) !important; color: #00004a !important; font-weight: 700; --btn-bg: var(--status-color); --btn-border: var(--status-color); --btn-glow: 204,255,0; }
+.sp-cal-day.today { background: var(--status-color) !important; color: #00004a !important; font-weight: 700; }
+
+.sp-latin { font-family: var(--hdr-latin-font, 'Cinzel', serif); }   /* Latin letters inside a title (the Chinese letters keep --hdr-name-font) */
+
+/* The two standard sizes of a text button (the LOOK is always .sp-btn): main action (Draw Lots, Look Up…) and ordinary button */
+.sp-btn--main { font-family: 'Cinzel', serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; padding: 14px 0; width: 66%; max-width: 277px; }
+.sp-btn--std  { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.08em; padding: 12px 14px; }
+.sp-rng-line { margin-bottom: 14px; }
+
+
+/* ── Text roles (one class each, every app; regular weight; they beat the plain font of the info box) ── */
+.sp-hv      { font-family: var(--font-hv) !important;      color: var(--color-hv) !important;      font-weight: 400 !important; }   /* Han Viet */
+.sp-py      { font-family: var(--font-pinyin) !important;  color: var(--color-pinyin) !important;  font-weight: 400 !important; }   /* pinyin */
+.sp-opinion { font-family: var(--font-opinion) !important; color: var(--color-opinion) !important; font-weight: 400 !important; }   /* the owner's opinion / comment */
+
+/* ── Tappable list row: no button, just a quiet ⓘ at the right end + a soft press highlight ── */
+.sp-tappable { position: relative; cursor: pointer; padding-right: 30px !important; -webkit-tap-highlight-color: rgba(255,255,255,0.12); }
+.sp-tappable::after { content: 'ⓘ'; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-family: system-ui, sans-serif; font-size: 17px; font-weight: 400; color: rgba(255,255,255,0.38); }
+.sp-tappable:active { background: rgba(255,255,255,0.06); }
+
+/* ── Star info box ── */
+.sp-star-name { font-family: var(--font-han); font-size: 20px; line-height: 1.35; color: var(--info-color, #000073); margin-bottom: 8px; }
+.sp-star-row { font-size: 16px; line-height: 1.5; min-height: 1.5em; margin-bottom: 4px; color: var(--info-color, #000073); }
+.sp-star-sora { display: block; margin: 12px 0 28px; width: 44px; }
+.sp-star-sora img { width: 40px; height: 40px; display: block; }
+.sp-star-sora.is-off { opacity: 0.25; pointer-events: none; filter: grayscale(1); }
+.sp-star-note { font-size: 13.5px; line-height: 1.6; color: var(--info-color, #000073); }
