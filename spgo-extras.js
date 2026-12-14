@@ -238,9 +238,11 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     function buildCtl() {
       var screen = bg() && bg().parentNode; if (!screen || ctl) return;
       ctl = document.createElement('div'); ctl.className = 'sp-splash-ctl';
-      ctl.innerHTML = '<div class="sp-splash-btns"><button type="button" class="sp-splash-btn sp-splash-btn--info" data-act="info" aria-label="About this screen">' + IC_INFO + '</button><button type="button" class="sp-splash-btn" data-act="prev" aria-label="Replay or previous splash">' + IC_PREV + '</button><button type="button" class="sp-splash-btn" data-act="pp" aria-label="Pause">' + IC_PAUSE + '</button><button type="button" class="sp-splash-btn" data-act="next" aria-label="Next splash">' + IC_NEXT + '</button></div>';
+      ctl.innerHTML = '<div class="sp-splash-btns"><button type="button" class="sp-splash-btn" data-act="prev" aria-label="Replay or previous splash">' + IC_PREV + '</button><button type="button" class="sp-splash-btn" data-act="pp" aria-label="Pause">' + IC_PAUSE + '</button><button type="button" class="sp-splash-btn" data-act="next" aria-label="Next splash">' + IC_NEXT + '</button></div>';
       ctl.addEventListener('click', function (e) { e.stopPropagation(); var b = e.target.closest && e.target.closest('[data-act]'); if (b) act(b.getAttribute('data-act')); });
       screen.appendChild(ctl);
+      var ib = document.createElement('button'); ib.type = 'button'; ib.className = 'sp-splash-btn sp-splash-btn--info sp-splash-info'; ib.setAttribute('aria-label', 'About this splash screen'); ib.textContent = IC_INFO;
+      ib.addEventListener('click', function (e) { e.stopPropagation(); act('info'); }); screen.appendChild(ib);
     }
     // keep the phone awake while the splash is on show (Screen Wake Lock; where the browser has none, nothing happens)
     var wake = null, wakeBusy = false;
@@ -347,31 +349,45 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
     return 'Last Updated: ' + m + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
   }
+  // FULL footer (visits · divider · logo · credit · copyright · last updated) = HOME pages only. COMPACT footer (logo + "SPGo") = every working page.
+  // The logo (both) opens SPGo (the launcher). Splash screens have NO footer (the credit line of the picture sits there instead).
   window.SPGo.footer = function () {
     var foots = document.querySelectorAll('.sp-footer');
     if (!foots.length) return Promise.resolve();
-    return Promise.all([window.SPGo.config(), readTxt('/Go5.SHARED/footer-logos.txt')]).then(function (r) {
+    return Promise.all([window.SPGo.config(), readTxt('/Go5.SHARED/footer-logos.txt'), window.SPGo.uiLoad()]).then(function (r) {
       var pool = r[1].split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== '#'; });
       var logo = pool.length ? clean(pool[Math.floor(Math.random() * pool.length)]) : '';     // one random logo per page load
       var label = CFG['visits-label'] || 'Visits';
       var credit = CFG.credit || 'Developed by Claude · Conceived & directed by SPGo';
       var copy = CFG.copy || '© 2026 · SPGo · All rights reserved';
-      var upd = lastUpdated();
+      var upd = lastUpdated(), homeUrl = say('footer.home-url') || '/Go5/', counted = false;
       for (var i = 0; i < foots.length; i++) {
-        var f = foots[i], stat = f.getAttribute('data-stat') || '';
+        var f = foots[i], stat = f.getAttribute('data-stat') || '', sc = f.closest ? f.closest('.screen') : null;
         f.innerHTML = '';
+        if (sc && /-splash$/.test(sc.id)) { f.style.display = 'none'; continue; }                       // never on a splash screen
+        var full = f.getAttribute('data-footer') === 'full' || (!!(sc && guardCfg && guardCfg.home) && sc.id === guardCfg.home) || (!guardCfg && !(sc && /-login$/.test(sc.id)) && f.getAttribute('data-footer') !== 'compact');
+        if (!full && f.getAttribute('data-footer') !== 'compact' && !guardCfg) full = true;
+        f.classList.toggle('sp-footer--full', full); f.classList.toggle('sp-footer--compact', !full);
         var add = function (cls, txt) { var d = document.createElement('div'); d.className = cls; d.textContent = txt; f.appendChild(d); return d; };
+        var logoEl = function (cls) { if (!logo) return; var im = document.createElement('img'); im.className = cls; im.alt = 'SPGo'; im.src = logo; im.setAttribute('role', 'link'); im.onerror = function () { this.style.display = 'none'; }; im.onclick = function () { location.href = homeUrl; }; f.appendChild(im); };
+        if (!full) {
+          logoEl('sp-footer-logo sp-footer-logo--compact'); add('sp-footer-compact-label', say('footer.compact.label') || 'SPGo');
+          if (stat && !counted) { counted = true; visitCount(stat, f.getAttribute('data-count') || ''); }       // the visit is counted even if the page shows no number
+          continue;
+        }
         var cnt = add('sp-footer-count', stat ? label + ': —' : '');
         if (!stat) cnt.style.display = 'none';
         add('sp-footer-divider', '');
-        if (logo) { var im = document.createElement('img'); im.className = 'sp-footer-logo'; im.alt = ''; im.src = logo; im.onerror = function () { this.style.display = 'none'; }; f.appendChild(im); }
+        logoEl('sp-footer-logo');
         add('sp-footer-credit', credit);
         add('sp-footer-copy', copy);
         if (upd) add('sp-footer-updated', upd);
+        counted = true;
         (function (el, s, mode) { visitCount(s, mode).then(function (n) { if (n !== null) el.textContent = label + ': ' + Number(n).toLocaleString(); }); })(cnt, stat, f.getAttribute('data-count') || '');
       }
     });
   };
+
 
   // ── 6. Date picker: [📅] [Day] [Month] [Year] buttons — each opens a grid of buttons (no drop-downs) + monthly calendar pop-up. Look: .sp-dp / .sp-cal in spgo-core.css ──
   // var dp = SPGo.datePicker({ mount: element, label: 'Or pick another date:', onPick: function (y, m, d) {…},
@@ -390,6 +406,13 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   };
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ARROWS[k] + '</svg>'; }
   var SYNC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a8 8 0 0 1 13.6-3.6L20 8.8"/><path d="M20 4.5v4.3h-4.3"/><path d="M19.5 13.5a8 8 0 0 1-13.6 3.6L4 15.2"/><path d="M4 19.5v-4.3h4.3"/></svg>';
+  // The years that have data (one tab per year in the spreadsheet, via the backend action kosameYears). Use:  years: SPGo.yearsOpt()
+  window.SPGo.yearsOpt = function (kind) {
+    // kind: 'kosame' (default, spreadsheet KOSAME_SHEET_ID) · 'hours' (Jikan, HOURS_SHEET_ID) · 'kami' (no backend: from 2022 to next year)
+    if (kind === 'kami') return { mode: 'current', min: 2022, max: new Date().getFullYear() + 1, note: 'n.a.y' };
+    var act = kind === 'hours' ? 'hoursYears' : 'kosameYears', key = kind === 'hours' ? 'hours' : 'kosame';
+    return { mode: 'current', min: 1900, cacheKey: key, note: 'n.a.y', available: function () { return new Promise(function (ok, no) { window.gasJsonp('action=' + act, function (d) { if (d && d.years) ok(d.years); else no(); }, no, 20000); }); } };
+  };
   window.SPGo.datePicker = function (opt) {
     var weekStart = opt.weekStart === undefined ? 1 : opt.weekStart;
     var YO = opt.years || {};
@@ -408,6 +431,16 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     function paint() { bD.textContent = vd; bM.textContent = MONTHS[vm - 1]; bY.textContent = vy; }
     function set(y, m, d) { vy = y; vm = m; vd = Math.min(d || vd, dim(y, m)); paint(); }
     set(vy, vm, vd);
+    var mSet = false, needMonth = false;     // mSet: the month was chosen by the person (then the day list stops at the real last day) · needMonth: a day was chosen first and the month must follow
+    // A date that does not exist (31 Feb, 29 Feb in a normal year…) is NEVER accepted: message + choose again
+    function dpError(msg, again) {
+      var pop = document.createElement('div'); pop.className = 'sp-pop sp-pop-clear';
+      pop.innerHTML = '<div class="sp-pop-card sp-oracle-card"><button class="sp-pop-x" type="button" aria-label="Close">✕</button><div class="sp-pop-title sp-status">⚠️ No such date</div><div class="sp-pop-text sp-status"></div></div>';
+      pop.querySelector('.sp-pop-text').textContent = msg + ' Please choose again.';
+      function shut() { if (pop.parentNode) pop.parentNode.removeChild(pop); if (again) openList(again); }
+      pop.querySelector('.sp-pop-x').onclick = shut; pop.addEventListener('click', function (e) { if (e.target === pop) shut(); });
+      document.body.appendChild(pop); pop.style.display = 'flex';
+    }
 
     // ── pick-list pop-up (one per picker): grid of buttons ──
     var avail = null, loading = false;                                   // avail = list of years that exist (null = every year is allowed)
@@ -426,7 +459,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     }
     function yearList() {
       var a = [], y;
-      if (yMode === 'center') { for (y = yMin; y <= yMax; y++) a.push(y); } else { for (y = thisYear; y >= yMin; y--) a.push(y); }
+      if (yMode === 'center') { for (y = yMin; y <= yMax; y++) a.push(y); } else { for (y = yMax; y >= yMin; y--) a.push(y); }
       return a;
     }
     function drawGrid(field) {
@@ -434,9 +467,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       gGrid.className = 'sp-dp-grid' + (field === 'm' ? ' sp-dp-grid--4' : '');
       if (field === 'd') {
         var n = dim(vy, vm), isNowMonth = vy === thisYear && vm === now.getMonth() + 1;
-        for (i = 1; i <= 31; i++) h += cell(i, i, (i === vd ? 'is-on ' : '') + (isNowMonth && i === now.getDate() ? 'is-now' : ''), i > n);
+        for (i = 1; i <= 31; i++) h += cell(i, i, (i === vd ? 'is-on ' : '') + (isNowMonth && i === now.getDate() ? 'is-now' : ''), mSet && i > n);   // month not chosen yet: every day may be chosen
       } else if (field === 'm') {
-        for (i = 1; i <= 12; i++) h += cell(MONTHS[i - 1], i, (i === vm ? 'is-on ' : '') + (vy === thisYear && i === now.getMonth() + 1 ? 'is-now' : ''), false);
+        for (i = 1; i <= 12; i++) h += cell(MONTHS[i - 1], i, (i === vm ? 'is-on ' : '') + (vy === thisYear && i === now.getMonth() + 1 ? 'is-now' : ''), needMonth && dim(vy, i) < vd);
       } else {
         var ys = yearList(), pad = 0;
         if (yMode === 'center') pad = ((2 - ((yCenter - yMin) % 5)) % 5 + 5) % 5;   // the centre year sits in the middle column
@@ -464,7 +497,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         if (tgt) { var ce = tgt.parentNode, rowH = ce.offsetHeight + 8; gScroll.scrollTop = Math.max(0, ce.getBoundingClientRect().top - gScroll.getBoundingClientRect().top - 2 * rowH); }   // the chosen / centre year in the middle row of the 5 rows
       }
     }
-    function closeList() { gp.style.display = 'none'; }
+    function closeList() { gp.style.display = 'none'; if (needMonth) { needMonth = false; vd = Math.min(vd, dim(vy, vm)); paint(); } }   // closed without choosing the month: back to a date that exists
     function loadYears(force) {
       if (!YO.available || loading) return;
       loading = true;
@@ -484,8 +517,19 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       var b = t.closest && t.closest('.sp-dp-pick'); if (!b || b.disabled) return;
       var v = parseInt(b.getAttribute('data-v'), 10);
       touched = true;
-      if (curField === 'd') set(vy, vm, v); else if (curField === 'm') set(vy, v, vd); else set(v, vm, vd);
-      closeList();
+      var f = curField;
+      if (f === 'd') {
+        if (!mSet && v > dim(vy, vm)) { vd = v; paint(); needMonth = true; openList('m'); return; }      // day first (e.g. 31): now the month must be chosen (only months that have that day)
+        set(vy, vm, v); closeList(); return;
+      }
+      var ny = f === 'y' ? v : vy, nm = f === 'm' ? v : vm;
+      if (vd > dim(ny, nm)) {                                                                            // the day already chosen does not exist in that month / year
+        var wasNeed = needMonth; needMonth = false; closeList();
+        dpError('There is no ' + vd + ' ' + MONTHS[nm - 1] + ' ' + ny + '.', f);
+        return;
+      }
+      needMonth = false; if (f === 'm') mSet = true;
+      set(ny, nm, vd); closeList();
     });
     [bD, bM, bY].forEach(function (b) { b.addEventListener('click', function () { openList(b.getAttribute('data-f')); }); });
     if (YO.available && !avail) loadYears(false);                        // first time ever: ask once, then remember
@@ -526,7 +570,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       if (mv) { var x = new Date(calY, calM + parseInt(mv.getAttribute('data-mv'), 10), 1); calY = x.getFullYear(); calM = x.getMonth(); render(); return; }
       if (t.closest('.sp-cal-today')) { var n2 = new Date(); calY = n2.getFullYear(); calM = n2.getMonth(); render(); return; }
       var dd = t.closest('.sp-cal-day');
-      if (dd) { close(); set(calY, calM + 1, parseInt(dd.getAttribute('data-d'), 10)); if (opt.onPick) opt.onPick(calY, calM + 1, parseInt(dd.getAttribute('data-d'), 10)); }
+      if (dd) { close(); mSet = true; set(calY, calM + 1, parseInt(dd.getAttribute('data-d'), 10)); if (opt.onPick) opt.onPick(calY, calM + 1, parseInt(dd.getAttribute('data-d'), 10)); }
     });
     root.querySelector('.sp-dp-icon').addEventListener('click', function () {
       var s = opt.selected ? opt.selected() : null, b = s ? new Date(s.y, s.m - 1, 1) : new Date();
@@ -534,7 +578,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     });
     return {
       get: function () { return { y: vy, m: vm, d: vd }; },
-      set: set,
+      set: function (y, m, d) { mSet = true; set(y, m, d); },
       close: function () { close(); closeList(); }
     };
   };
@@ -619,8 +663,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     'settings.title': 'Settings ⚙️', 'settings.refresh': 'Reload text files',
     'settings.info.title': 'Reload text files',
     'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
-    'splash.info.title': 'About this screen',
-    'splash.info.text': '⏮  once: play this picture again from the start; twice quickly: the previous picture.\n⏯  pause / play the picture show.\n⏭  the next picture.\n🔄  (bottom left) Reload text files: fetches the newest wording, links and settings of the app, instead of the copy kept on your device for 7 days. The page reloads once.\nYour screen stays awake while this show plays.'
+    'splash.info.title': 'About this splash screen',
+    '--ftr-compact-logo-height': '30px', '--ftr-compact-size': '10px', 'footer.compact.label': 'SPGo', 'footer.home-url': '/Go5/',
+    'splash.info.text': '⏮  Press once: play this picture again from the start. Press twice quickly: go to the previous picture.\n⏯  Pause / play the picture show.\n⏭  Go to the next picture.\n🔄  (bottom left) Reload text files: fetches the newest wording, links and settings of the app, instead of the copy kept on your device for 7 days. The page reloads once.\nThe line at the bottom credits the picture on show. Your screen stays awake while the splash screen is on.'
   };
   var UI = null, uiLoading = null;
   function uiLoad() {
@@ -632,7 +677,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         var i = l.indexOf('|'); if (i < 0) return;
         var k = l.slice(0, i).trim(), v = l.slice(i + 1).trim().replace(/\\n/g, '\n'); if (k && v) UI[k] = v;
       });
-      ['--info-bg', '--info-color', '--info-font'].forEach(function (k) { document.documentElement.style.setProperty(k, UI[k]); });
+      ['--info-bg', '--info-color', '--info-font', '--ftr-compact-logo-height', '--ftr-compact-size'].forEach(function (k) { document.documentElement.style.setProperty(k, UI[k]); });
       if (UI['google-font']) { var a = document.createElement('link'); a.rel = 'stylesheet'; a.href = 'https://fonts.googleapis.com/css2?family=' + UI['google-font'] + '&display=swap'; document.head.appendChild(a); }
     });
     return uiLoading;
@@ -650,7 +695,8 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     card.appendChild(mkEl('span', 'sp-info-i', 'ℹ️'));
     var x = mkEl('button', 'sp-pop-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close; card.appendChild(x);
     if (o && o.title) card.appendChild(mkEl('div', 'sp-info-title', o.title));
-    String((o && o.text) || '').split('\n').forEach(function (p) { if (p) card.appendChild(mkEl('div', 'sp-info-text', p)); });
+    if (o && o.node) card.appendChild(o.node);                    // any ready-made content (e.g. a legend)
+    var first = true; String((o && o.text) || '').split('\n').forEach(function (p) { if (!p) return; if (!first) card.appendChild(mkEl('div', 'sp-info-sep')); first = false; card.appendChild(mkEl('div', 'sp-info-text', p)); });
     pop.addEventListener('click', function (e) { if (e.target === pop) close(); });
     document.body.appendChild(pop); pop.style.display = 'flex'; return close;
   };
@@ -869,13 +915,23 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       });
     }));
   }
+  // a title may mix Chinese and Latin letters: Chinese keeps the Chinese font, every Latin run gets its own font (.sp-latin = --hdr-latin-font, Cinzel)
+  function mixText(el, text) {
+    el.textContent = '';
+    String(text || '').split(/([\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+)/).forEach(function (part) {
+      if (!part) return;
+      if (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(part.charAt(0))) el.appendChild(document.createTextNode(part));
+      else { var sp = document.createElement('span'); sp.className = 'sp-latin'; sp.textContent = part; el.appendChild(sp); }
+    });
+  }
+  window.SPGo.mixText = mixText;
   function buildHeader(el, name, logo, sub, scale, isPage) {
     el.innerHTML = '';
     var okScale = scale > 0 && scale <= 1.5;
     if (okScale) el.style.setProperty('--hdr-logo-scale', String(scale)); else el.style.removeProperty('--hdr-logo-scale');
     el.classList.toggle('sp-header--scaled', okScale && scale < 1);
     el.classList.toggle('sp-header--nosub', !sub);
-    var n = document.createElement('div'); n.className = 'sp-header-name'; n.textContent = name; el.appendChild(n);
+    var n = document.createElement('div'); n.className = 'sp-header-name'; mixText(n, name); el.appendChild(n);
     if (logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(logo); el.appendChild(im); }
     else if (isPage) { var ph = document.createElement('div'); ph.className = 'sp-header-logo sp-header-logo--empty'; ph.textContent = '—'; el.appendChild(ph); }
     var sb = document.createElement('div'); sb.className = 'sp-header-sub'; sb.textContent = sub; el.appendChild(sb);
@@ -888,7 +944,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     if (!host || host.querySelector(':scope > .sp-apphdr-full')) return;
     var d = document.createElement('div'); d.className = 'sp-apphdr-full';
     d.innerHTML = '<div class="sp-header-name"></div>' + (appHdr.logo ? '<img class="sp-apphdr-logo" alt="">' : '') + '<div class="sp-header-sub"></div>';
-    d.querySelector('.sp-header-name').textContent = appHdr.name; d.querySelector('.sp-header-sub').textContent = appHdr.sub;
+    mixText(d.querySelector('.sp-header-name'), appHdr.name); d.querySelector('.sp-header-sub').textContent = appHdr.sub;
     if (appHdr.logo) d.querySelector('img').src = clean(appHdr.logo);
     host.classList.add('sp-apphdr-host'); host.insertBefore(d, host.firstChild);
   }
@@ -941,7 +997,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     document.documentElement.classList.add('sp-brand-ready');          // the splash name / logo stay hidden until this runs, so the built-in (old) text never flashes
     Array.prototype.forEach.call(document.querySelectorAll('.screen[id$="-splash"] .brand'), function (b) {
       var t = b.querySelector('.brand-title'), l = b.querySelector('.brand-logo'), u = b.querySelector('.brand-sub');
-      if (t && appHdr.name) t.textContent = appHdr.name;
+      if (t && appHdr.name) mixText(t, appHdr.name);
       if (l && appHdr.logo) l.src = clean(appHdr.logo);
       if (u && appHdr.sub) u.textContent = appHdr.sub;
     });
@@ -1188,7 +1244,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
 (function () {
   var DEF = {
  "default-method": "quantum",
- "line-before": "Default randomness method:",
+ "line-before": "Randomness Generator:",
  "line-hint": "Click on it to change.",
  "pick-title": "Choose your source of randomness",
  "method.quantum.icon": "⚛️",
@@ -1312,11 +1368,11 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       card.appendChild(row);
     });
   }
-  // ── the two lines:  Default randomness method: [⚛️]   /   Click on it to change. ──
+  // ── the two lines:  Randomness Generator: [⚛️]   /   Click on it to change. ──
   function render(box) {
     box.textContent = ''; box.classList.add('sp-rng-line');
     var l1 = el('div', 'sp-status sp-rng-l1');
-    l1.appendChild(document.createTextNode(T('line-before') + ' '));
+    l1.appendChild(el('span', 'sp-rng-lbl', T('line-before') + ' '));
     var b = el('button', 'sp-rng-cur', T('method.' + method() + '.icon')); b.type = 'button'; b.setAttribute('aria-label', T('method.' + method() + '.name')); b.onclick = showPicker;
     l1.appendChild(b); box.appendChild(l1); box.appendChild(el('div', 'sp-hint sp-rng-l2', T('line-hint')));
   }
@@ -1453,6 +1509,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     mount: mount, draw: draw, checkCount: checkCount, method: method, setMethod: setMethod, load: load, text: T,
     onChange: function (f) { changeFns.push(f); },
     label: function (src) { return T('label.' + src) || src; },
+    icon: function (src) { return T('method.' + src + '.icon') || ''; },
     fate: function (src) { return T('fate.' + src); },
     source: function (src) { return T('source.' + src) || src; }
   };
