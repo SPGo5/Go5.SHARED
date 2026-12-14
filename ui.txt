@@ -1,0 +1,27 @@
+# ui.txt (Go5.SHARED) — wording and looks shared by ALL apps for: the INFO BOX (every ℹ️ message), the profile menu (Profile / Settings) and the splash ℹ️.
+# Format:   name | text      (\n = new paragraph;  # = comment).  A missing line = the built-in text.   Do not change the names on the left.
+
+# ── INFO BOX look (every ℹ️ pop-up in every app): light grey box, navy text, Inter font; ℹ️ top left, ✕ top right ──
+--info-bg | #e4e7ee
+--info-color | #000073
+--info-font | 'Inter', sans-serif
+google-font | Inter:wght@400;500;600
+
+# ── the menu that opens when the profile picture is pressed ──
+menu.profile | Profile 📝
+menu.settings | Settings ⚙️
+profile.title | Profile 📝
+settings.title | Settings ⚙️
+settings.refresh | Reload text files
+settings.info.title | Reload text files
+settings.info.text | To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.
+
+# ── ℹ️ on the splash screen ──
+splash.info.title | About this splash screen
+splash.info.text | ⏮  Press once: play this picture again from the start. Press twice quickly: go to the previous picture.\n⏯  Pause / play the picture show.\n⏭  Go to the next picture.\n🔄  (bottom left) Reload text files: fetches the newest wording, links and settings of the app, instead of the copy kept on your device for 7 days. The page reloads once.\nThe line at the bottom credits the picture on show. Your screen stays awake while the splash screen is on.
+
+# ── footers: FULL footer (visits, logo, credit…) = home pages only;  COMPACT footer = every working page: SPGo logo + a word below it. Tap the logo = open SPGo ──
+footer.compact.label | SPGo
+footer.home-url | /Go5/
+--ftr-compact-logo-height | 30px
+--ftr-compact-size | 10px
