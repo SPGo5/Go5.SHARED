@@ -663,6 +663,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     'settings.title': 'Settings ⚙️', 'settings.refresh': 'Reload text files',
     'settings.info.title': 'Reload text files',
     'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
+    'star.denote.p': 'Personal', 'star.denote.α': 'Annual', 'star.denote.σ': 'Seasonal', 'star.denote.λ': 'Lunar', 'star.denote.ς': '28 constellation-based', 'star.denote.卦': 'Bagua-based', 'star.denote.υ': 'Uncertain', 'star.denote.β': 'beta/testing',
     'splash.info.title': 'About this splash screen',
     '--ftr-compact-logo-height': '30px', '--ftr-compact-size': '10px', 'footer.compact.label': 'SPGo', 'footer.home-url': '/Go5/',
     'splash.info.text': '⏮  Press once: play this picture again from the start. Press twice quickly: go to the previous picture.\n⏯  Pause / play the picture show.\n⏭  Go to the next picture.\n🔄  (bottom left) Reload text files: fetches the newest wording, links and settings of the app, instead of the copy kept on your device for 7 days. The page reloads once.\nThe line at the bottom credits the picture on show. Your screen stays awake while the splash screen is on.'
@@ -701,6 +702,48 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     document.body.appendChild(pop); pop.style.display = 'flex'; return close;
   };
   window.SPGo.infoKey = function (key) { return uiLoad().then(function () { return window.SPGo.info({ title: say(key + '.title'), text: say(key + '.text') }); }); };
+
+  // ── Star info: press a star name -> info box with the sheet's data (Chinese name · Han Viet · English (JY) · English (owner's opinion) · Sora link + what the (p)(α)(σ)… marks mean) ──
+  // Backend: action=starInfo  ->  { stars:[ {e, g, h, i, j} ] }  (Stars_Info.gs: tab "Data", columns E, G, H, I, J). Kept on the device for 1 day.
+  var STARKEY = 'spgo_starinfo', STAR_DENOTE = ['p', 'α', 'σ', 'λ', 'ς', '卦', 'υ', 'β'], starP = null;
+  function starNorm(s) { return String(s || '').replace(/️/g, '').replace(/\s+/g, ' ').trim(); }
+  function starLoad() {
+    if (starP) return starP;
+    starP = new Promise(function (ok) {
+      try { var c = JSON.parse(localStorage.getItem(STARKEY) || 'null'); if (c && c.t && Date.now() - c.t < 86400000 && c.d) { ok(c.d); return; } } catch (e) {}
+      if (typeof window.gasJsonp !== 'function') { ok({}); return; }
+      window.gasJsonp('action=starInfo', function (d) {
+        var m = {}; ((d && d.stars) || []).forEach(function (r) { var k = starNorm(r.e); if (k && !m[k]) m[k] = r; });
+        if (d && d.stars) { try { localStorage.setItem(STARKEY, JSON.stringify({ t: Date.now(), d: m })); } catch (e) {} }
+        ok(m);
+      }, function () { ok({}); }, 20000);
+    }).then(function (m) { if (!Object.keys(m).length) starP = null; return m; });
+    return starP;
+  }
+  function starMarks(name) {            // the marks used in this name, in the order they appear:  (σ) 離别 (υ) -> σ, υ ;  (α-ς) -> α, ς
+    var out = [], re = /\(([^)]*)\)/g, m;
+    while ((m = re.exec(name))) Array.prototype.forEach.call(m[1], function (ch) { if (STAR_DENOTE.indexOf(ch) >= 0 && out.indexOf(ch) < 0) out.push(ch); });
+    return out;
+  }
+  window.SPGo.starInfoPreload = function () { starLoad(); };
+  window.SPGo.starInfo = function (name) {
+    return Promise.all([starLoad(), uiLoad(), SPGo.links()]).then(function (r) {
+      var row = r[0][starNorm(name)] || {}, links = r[2], node = mkEl('div', 'sp-star');
+      node.appendChild(mkEl('div', 'sp-star-name', row.e || name));
+      node.appendChild(mkEl('div', 'sp-star-row sp-hv', row.g || ''));
+      node.appendChild(mkEl('div', 'sp-star-row', row.h || ''));
+      node.appendChild(mkEl('div', 'sp-star-row sp-opinion', row.i || ''));
+      var a = mkEl('a', 'sp-star-sora'), img = document.createElement('img'); img.alt = 'Sora'; img.src = links['sora-icon'] || ''; a.appendChild(img);
+      if (row.j) { a.href = row.j; a.target = '_blank'; a.rel = 'noopener'; } else a.className += ' is-off';
+      node.appendChild(a);
+      var marks = starMarks(row.e || name);
+      if (marks.length) {
+        node.appendChild(mkEl('div', 'sp-info-sep'));
+        marks.forEach(function (k) { node.appendChild(mkEl('div', 'sp-star-note', '(' + k + ') ~ ' + say('star.denote.' + k))); });
+      }
+      return window.SPGo.info({ node: node });
+    });
+  };
 
   // plain pop-up with a ✕ (menus)
   function menuPop(title, build) {
@@ -1171,6 +1214,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   // Built-in addresses below are only the safety net when links.txt cannot be read. An EMPTY link in the txt = "no picture" (the emoji is shown instead).
   var LINKS_BUILTIN = {
     'calendar-icon': 'https://i.postimg.cc/zDsXP3LX/Monthly-calendar-search-192x192.png',
+    'sora-icon': 'https://i.postimg.cc/9Xkd7C53/Enso_black.png',
     'html2canvas': 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
     'font-clock': 'https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap'
   };
