@@ -25,3 +25,14 @@ footer.compact.label | SPGo
 footer.home-url | /Go5/
 --ftr-compact-logo-height | 30px
 --ftr-compact-size | 10px
+
+
+# ── Star info box (press a star): what the marks in the star names mean. Only the marks found in the pressed name are shown. ──
+star.denote.p | Personal
+star.denote.α | Annual
+star.denote.σ | Seasonal
+star.denote.λ | Lunar
+star.denote.ς | 28 constellation-based
+star.denote.卦 | Bagua-based
+star.denote.υ | Uncertain
+star.denote.β | beta/testing
