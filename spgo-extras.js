@@ -665,6 +665,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     'settings.info.title': 'Reload text files',
     'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
     'star.denote.p': 'Personal', 'star.denote.α': 'Annual', 'star.denote.σ': 'Seasonal', 'star.denote.λ': 'Lunar', 'star.denote.ς': '28 constellation-based', 'star.denote.卦': 'Bagua-based', 'star.denote.υ': 'Uncertain', 'star.denote.β': 'beta/testing',
+    'tip.camera': 'Save a picture of this screen', 'tip.fullscreen': 'Full screen on / off', 'tip.reload': 'Reload the text files (after you edit a txt file)', 'tip.more': 'Scroll down to see more', 'tip.splash-prev': 'Play this picture again · press twice: previous picture', 'tip.splash-pp': 'Pause / play the picture show', 'tip.splash-next': 'Next picture', 'tip.calendar': 'Open the monthly calendar', 'tip.refresh-years': 'Check again which years are available', 'tip.cal-prev-year': 'Previous year', 'tip.cal-prev-month': 'Previous month', 'tip.cal-next-month': 'Next month', 'tip.cal-next-year': 'Next year', 'tip.rng': 'Randomness method: click to change', 'tip.zoom-in': 'Zoom in', 'tip.zoom-out': 'Zoom out', 'tip.fit': 'Fit the whole diagram to the screen', 'tip.open-all': 'Open every box', 'tip.close-all': 'Back to the starting view', 'tip.quick-m1': 'Yesterday', 'tip.quick-p1': 'Tomorrow', 'tip.quick-p2': 'The day after tomorrow', 'tip.wake': 'Keep the screen awake on / off', 'ghost.dont': "Don't show this again", 'ghost.structure': 'Scroll up to zoom in, scroll down to zoom out — or use the buttons on the right.\nDrag the diagram to move it.',
     'splash.info.title': 'About this splash screen',
     '--ftr-compact-logo-height': '30px', '--ftr-compact-size': '10px', 'footer.compact.label': 'SPGo', 'footer.home-url': '/Go5/',
     'splash.info.text': '⏮  Press once: play this picture again from the start. Press twice quickly: go to the previous picture.\n⏯  Pause / play the picture show.\n⏭  Go to the next picture.\n🔄  (bottom left) Reload text files: fetches the newest wording, links and settings of the app, instead of the copy kept on your device for 7 days. The page reloads once.\nThe line at the bottom credits the picture on show. Your screen stays awake while the splash screen is on.'
@@ -760,6 +761,48 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       return window.SPGo.info({ node: node });
     });
   };
+  // ── Tooltips: hover (mouse) over an icon-only button = a small label saying what it does. Texts: ui.txt  tip.<key>.  An app's own button: data-tip="<key>". ──
+  var TIPMAP = [['.sp-cam', 'camera'], ['.sp-fs', 'fullscreen'], ['.sp-rf', 'reload'], ['.sp-more', 'more'], ['[data-act="prev"]', 'splash-prev'], ['[data-act="pp"]', 'splash-pp'], ['[data-act="next"]', 'splash-next'],
+    ['.sp-dp-icon', 'calendar'], ['.sp-dp-refresh', 'refresh-years'], ['.sp-cal-nav[data-mv="-12"]', 'cal-prev-year'], ['.sp-cal-nav[data-mv="-1"]', 'cal-prev-month'], ['.sp-cal-nav[data-mv="1"]', 'cal-next-month'], ['.sp-cal-nav[data-mv="12"]', 'cal-next-year'],
+    ['.sp-rng-cur', 'rng'], ['.sp-wake', 'wake']];
+  function tipKey(el) {
+    var d = el.closest ? el.closest('[data-tip]') : null; if (d) return { el: d, key: d.getAttribute('data-tip') };
+    for (var i = 0; i < TIPMAP.length; i++) { var m = el.closest(TIPMAP[i][0]); if (m) return { el: m, key: TIPMAP[i][1] }; }
+    return null;
+  }
+  var tipBox = null, tipTimer = null;
+  function tipHide() { clearTimeout(tipTimer); if (tipBox && tipBox.parentNode) tipBox.parentNode.removeChild(tipBox); tipBox = null; }
+  function tipShow(el, text) {
+    tipHide(); tipBox = mkEl('div', 'sp-tip', text); document.body.appendChild(tipBox);
+    var r = el.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    var x = r.left + r.width / 2 - w / 2, y = r.bottom + 8;
+    if (r.left + r.width / 2 > vw * 0.7) { x = r.left - w - 8; y = r.top + r.height / 2 - h / 2; }       // buttons near the right edge: the label goes to their left
+    else if (y + h > vh - 6) y = r.top - h - 8;
+    tipBox.style.left = Math.max(6, Math.min(x, vw - w - 6)) + 'px'; tipBox.style.top = Math.max(6, y) + 'px';
+  }
+  if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+    document.addEventListener('mouseover', function (e) {
+      var k = e.target.closest ? tipKey(e.target) : null; if (!k) return;
+      clearTimeout(tipTimer); tipTimer = setTimeout(function () { uiLoad().then(function () { var tx = say('tip.' + k.key); if (tx && k.el.matches(':hover')) tipShow(k.el, tx); }); }, 350);
+    });
+    document.addEventListener('mouseout', function (e) { if (e.target.closest && tipKey(e.target)) tipHide(); });
+    document.addEventListener('mousedown', tipHide); document.addEventListener('wheel', tipHide, { passive: true });
+  }
+  // ── Ghost hint: a see-through instruction floating on the screen (no box). ✕ closes it; "Don't show again" is remembered on this device only (clearing the browser data brings it back). ──
+  //   SPGo.ghostHint({ id: 'structure', key: 'ghost.structure', bottom: '260px' })
+  window.SPGo.ghostHint = function (o) {
+    var lk = 'spgo_ghost_' + o.id;
+    try { if (localStorage.getItem(lk) === '1') return; } catch (e) {}
+    uiLoad().then(function () {
+      var g = mkEl('div', 'sp-ghost'); if (o.bottom) g.style.bottom = o.bottom;
+      String(say(o.key)).split('\n').forEach(function (p) { g.appendChild(mkEl('div', 'sp-ghost-line', p)); });
+      var row = mkEl('label', 'sp-ghost-dont'), cb = document.createElement('input'); cb.type = 'checkbox'; row.appendChild(cb); row.appendChild(document.createTextNode(' ' + say('ghost.dont'))); g.appendChild(row);
+      var x = mkEl('button', 'sp-ghost-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
+      x.onclick = function () { if (cb.checked) { try { localStorage.setItem(lk, '1'); } catch (e) {} } g.classList.add('is-gone'); setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 500); };
+      g.appendChild(x); document.body.appendChild(g);
+    });
+  };
+
   // plain pop-up with a ✕ (menus)
   function menuPop(title, build) {
     var pop = mkEl('div', 'sp-pop'), card = mkEl('div', 'sp-pop-card light-box'); pop.appendChild(card);
