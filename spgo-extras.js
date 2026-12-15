@@ -705,20 +705,29 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
 
   // ── Star info: press a star name -> info box with the sheet's data (Chinese name · Han Viet · English (JY) · English (owner's opinion) · Sora link + what the (p)(α)(σ)… marks mean) ──
   // Backend: action=starInfo  ->  { stars:[ {e, g, h, i, j} ] }  (Stars_Info.gs: tab "Data", columns E, G, H, I, J). Kept on the device for 1 day.
-  var STARKEY = 'spgo_starinfo', STAR_DENOTE = ['p', 'α', 'σ', 'λ', 'ς', '卦', 'υ', 'β'], starP = null;
-  function starNorm(s) { return String(s || '').replace(/️/g, '').replace(/\s+/g, ' ').trim(); }
+  var STARKEY = 'spgo_starinfo_v2', STAR_DENOTE = ['p', '\u03b1', '\u03c3', '\u03bb', '\u03c2', '\u5366', '\u03c5', '\u03b2'], starP = null;
+  function starNorm(s) { return String(s || '').replace(/\uFE0F/g, '').replace(/\s+/g, '').trim(); }     // spaces never matter ("quake 「+4C」" = "quake「+4C」")
   function starLoad() {
     if (starP) return starP;
     starP = new Promise(function (ok) {
       try { var c = JSON.parse(localStorage.getItem(STARKEY) || 'null'); if (c && c.t && Date.now() - c.t < 86400000 && c.d) { ok(c.d); return; } } catch (e) {}
       if (typeof window.gasJsonp !== 'function') { ok({}); return; }
       window.gasJsonp('action=starInfo', function (d) {
-        var m = {}; ((d && d.stars) || []).forEach(function (r) { var k = starNorm(r.e); if (k && !m[k]) m[k] = r; });
+        var m = {};
+        ((d && d.stars) || []).forEach(function (r) {
+          [r.e, r.d].forEach(function (nm) { var k = starNorm(nm); if (k && !m[k]) m[k] = { n: nm, f: r.f, g: r.g, h: r.h, i: r.i, j: r.j }; });   // column E = Kosame stars, column D = hour stars
+        });
         if (d && d.stars) { try { localStorage.setItem(STARKEY, JSON.stringify({ t: Date.now(), d: m })); } catch (e) {} }
         ok(m);
       }, function () { ok({}); }, 20000);
     }).then(function (m) { if (!Object.keys(m).length) starP = null; return m; });
     return starP;
+  }
+  function starFind(map, name) {                    // exact first; otherwise the longest sheet name that is part of the star (or contains it): (天) / (地) variants share their family's row
+    var k = starNorm(name), best = '';
+    if (map[k]) return map[k];
+    Object.keys(map).forEach(function (q) { if (q.length > best.length && q.length >= 2 && (k.indexOf(q) >= 0 || q.indexOf(k) >= 0)) best = q; });
+    return best ? map[best] : {};
   }
   function starMarks(name) {            // the marks used in this name, in the order they appear:  (σ) 離别 (υ) -> σ, υ ;  (α-ς) -> α, ς
     var out = [], re = /\(([^)]*)\)/g, m;
@@ -728,15 +737,21 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   window.SPGo.starInfoPreload = function () { starLoad(); };
   window.SPGo.starInfo = function (name) {
     return Promise.all([starLoad(), uiLoad(), SPGo.links()]).then(function (r) {
-      var row = r[0][starNorm(name)] || {}, links = r[2], node = mkEl('div', 'sp-star');
-      node.appendChild(mkEl('div', 'sp-star-name', row.e || name));
-      node.appendChild(mkEl('div', 'sp-star-row sp-hv', row.g || ''));
-      node.appendChild(mkEl('div', 'sp-star-row', row.h || ''));
-      node.appendChild(mkEl('div', 'sp-star-row sp-opinion', row.i || ''));
-      var a = mkEl('a', 'sp-star-sora'), img = document.createElement('img'); img.alt = 'Sora'; img.src = links['sora-icon'] || ''; a.appendChild(img);
+      var row = starFind(r[0], name), links = r[2], node = mkEl('div', 'sp-star'), nm = row.n || name;
+      function line(txt, cls) {                                  // an empty value stays an empty row; a lone dash is plain grey, never coloured
+        var dash = /^[\u2014\u2013\u2012-]+$/.test(String(txt || '').trim());
+        node.appendChild(mkEl('div', 'sp-star-row ' + (dash ? 'sp-star-dash' : cls), txt || ''));
+      }
+      node.appendChild(mkEl('div', 'sp-star-name', nm));
+      line(row.f, 'sp-py');                                      // full Chinese name (column F)
+      line(row.g, 'sp-hv');
+      line(row.h, '');
+      line(row.i, 'sp-opinion');
+      var sl = mkEl('div', 'sp-star-soraline'), a = mkEl('a', 'sp-star-sora'), img = document.createElement('img'); img.alt = 'Sora'; img.src = links['sora-icon'] || ''; a.appendChild(img);
       if (row.j) { a.href = row.j; a.target = '_blank'; a.rel = 'noopener'; } else a.className += ' is-off';
-      node.appendChild(a);
-      var marks = starMarks(row.e || name);
+      sl.appendChild(a); sl.appendChild(mkEl('sub', 'sp-star-lock', '\uD83D\uDD12'));      // subscription only
+      node.appendChild(sl);
+      var marks = starMarks(nm);
       if (marks.length) {
         node.appendChild(mkEl('div', 'sp-info-sep'));
         marks.forEach(function (k) { node.appendChild(mkEl('div', 'sp-star-note', '(' + k + ') ~ ' + say('star.denote.' + k))); });
@@ -744,7 +759,6 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       return window.SPGo.info({ node: node });
     });
   };
-
   // plain pop-up with a ✕ (menus)
   function menuPop(title, build) {
     var pop = mkEl('div', 'sp-pop'), card = mkEl('div', 'sp-pop-card light-box'); pop.appendChild(card);
