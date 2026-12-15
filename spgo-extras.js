@@ -365,7 +365,8 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         var f = foots[i], stat = f.getAttribute('data-stat') || '', sc = f.closest ? f.closest('.screen') : null;
         f.innerHTML = '';
         if (sc && /-splash$/.test(sc.id)) { f.style.display = 'none'; continue; }                       // never on a splash screen
-        var full = f.getAttribute('data-footer') === 'full' || (!!(sc && guardCfg && guardCfg.home) && sc.id === guardCfg.home) || (!guardCfg && !(sc && /-login$/.test(sc.id)) && f.getAttribute('data-footer') !== 'compact');
+        var fa = f.getAttribute('data-footer');            // data-footer="compact" / "full" always wins over the home-screen rule
+        var full = fa === 'compact' ? false : fa === 'full' || (!!(sc && guardCfg && guardCfg.home) && sc.id === guardCfg.home) || (!guardCfg && !(sc && /-login$/.test(sc.id)) && f.getAttribute('data-footer') !== 'compact');
         if (!full && f.getAttribute('data-footer') !== 'compact' && !guardCfg) full = true;
         f.classList.toggle('sp-footer--full', full); f.classList.toggle('sp-footer--compact', !full);
         var add = function (cls, txt) { var d = document.createElement('div'); d.className = cls; d.textContent = txt; f.appendChild(d); return d; };
