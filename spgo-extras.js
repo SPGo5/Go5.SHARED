@@ -692,6 +692,11 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   window.SPGo.uiLoad = uiLoad;
   // THE info box (use it for every ℹ️ message): light grey, Inter, navy text; ℹ️ top left, ✕ top right closes it; no other button.
   //   SPGo.info({ title: '…', text: '…\nsecond paragraph' })  → returns a close function
+  function appLogoClone(cls) {                    // the app's own logo (same picture + glow as in its header), for the corner of info boxes
+    var src = document.querySelector('.brand-logo'); if (!src || !src.getAttribute('src')) return null;
+    var im = document.createElement('img'); im.className = 'brand-logo ' + cls; im.alt = ''; im.src = src.getAttribute('src'); im.onerror = function () { this.style.display = 'none'; }; return im;
+  }
+  window.SPGo.appLogoClone = appLogoClone;
   window.SPGo.info = function (o) {
     var pop = mkEl('div', 'sp-pop sp-info-pop'), card = mkEl('div', 'sp-pop-card light-box sp-info-card'); pop.appendChild(card);
     function close() { if (pop.parentNode) pop.parentNode.removeChild(pop); if (o && o.onClose) o.onClose(); }
@@ -700,6 +705,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     if (o && o.title) card.appendChild(mkEl('div', 'sp-info-title', o.title));
     if (o && o.node) card.appendChild(o.node);                    // any ready-made content (e.g. a legend)
     var first = true; String((o && o.text) || '').split('\n').forEach(function (p) { if (!p) return; if (!first) card.appendChild(mkEl('div', 'sp-info-sep')); first = false; card.appendChild(mkEl('div', 'sp-info-text', p)); });
+    var lg = appLogoClone('sp-info-logo'); if (lg) { card.appendChild(lg); card.classList.add('has-logo'); }
     pop.addEventListener('click', function (e) { if (e.target === pop) close(); });
     document.body.appendChild(pop); pop.style.display = 'flex'; return close;
   };
@@ -707,7 +713,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
 
   // ── Star info: press a star name -> info box with the sheet's data (Chinese name · Han Viet · English (JY) · English (owner's opinion) · Sora link + what the (p)(α)(σ)… marks mean) ──
   // Backend: action=starInfo  ->  { stars:[ {e, g, h, i, j} ] }  (Stars_Info.gs: tab "Data", columns E, G, H, I, J). Kept on the device for 1 day.
-  var STARKEY = 'spgo_starinfo_v2', STAR_DENOTE = ['p', '\u03b1', '\u03c3', '\u03bb', '\u03c2', '\u5366', '\u03c5', '\u03b2'], starP = null;
+  var STARKEY = 'spgo_starinfo_v3', STAR_DENOTE = ['p', '\u03b1', '\u03c3', '\u03bb', '\u03c2', '\u5366', '\u03c5', '\u03b2'], starP = null;
   function starNorm(s) { return String(s || '').replace(/\uFE0F/g, '').replace(/\s+/g, '').trim(); }     // spaces never matter ("quake 「+4C」" = "quake「+4C」")
   function starLoad() {
     if (starP) return starP;
@@ -717,7 +723,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       window.gasJsonp('action=starInfo', function (d) {
         var m = {};
         ((d && d.stars) || []).forEach(function (r) {
-          [r.e, r.d].forEach(function (nm) { var k = starNorm(nm); if (k && !m[k]) m[k] = { n: nm, f: r.f, g: r.g, h: r.h, i: r.i, j: r.j }; });   // column E = Kosame stars, column D = hour stars
+          [r.e, r.d].forEach(function (nm) { var k = starNorm(nm); if (k && !m[k]) m[k] = { n: nm, c: r.c, f: r.f, g: r.g, h: r.h, i: r.i, j: r.j }; });   // column E = Kosame stars, column D = hour stars
         });
         if (d && d.stars) { try { localStorage.setItem(STARKEY, JSON.stringify({ t: Date.now(), d: m })); } catch (e) {} }
         ok(m);
@@ -737,11 +743,14 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     return out;
   }
   window.SPGo.starInfoPreload = function () { starLoad(); };
+  var starMapNow = null;
+  window.SPGo.starReady = function () { return starLoad().then(function (m) { starMapNow = m; return Object.keys(m).length > 0; }); };      // true = the star sheet was read
+  window.SPGo.starLookup = function (name) { var r = starMapNow ? starFind(starMapNow, name) : null; return r && r.n ? r : null; };            // the sheet's row for a star name, or null
   window.SPGo.starInfo = function (name) {
     return Promise.all([starLoad(), uiLoad(), SPGo.links()]).then(function (r) {
       var row = starFind(r[0], name), links = r[2], node = mkEl('div', 'sp-star'), nm = row.n || name;
       function line(txt, cls) {                                  // an empty value stays an empty row; a lone dash is plain grey, never coloured
-        var dash = /^[\u2014\u2013\u2012-]+$/.test(String(txt || '').trim());
+        var dash = /^[\p{Pd}\u2015\u2212\u30FC\u2500\u2501_~\s]+$/u.test(String(txt || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()) && String(txt || '').replace(/[\u200B-\u200D\uFEFF\s]/g, '') !== '';
         node.appendChild(mkEl('div', 'sp-star-row ' + (dash ? 'sp-star-dash' : cls), txt || ''));
       }
       node.appendChild(mkEl('div', 'sp-star-name', nm));
@@ -749,6 +758,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       line(row.g, 'sp-hv');
       line(row.h, '');
       line(row.i, 'sp-opinion');
+      line(row.c, 'sp-satisfy');                                 // column C: the star's name in Satisfy (1.4 x the size of the lines above)
       var sl = mkEl('div', 'sp-star-soraline'), a = mkEl('a', 'sp-star-sora'), img = document.createElement('img'); img.alt = 'Sora'; img.src = links['sora-icon'] || ''; a.appendChild(img);
       if (row.j) { a.href = row.j; a.target = '_blank'; a.rel = 'noopener'; } else a.className += ' is-off';
       sl.appendChild(a); sl.appendChild(mkEl('sub', 'sp-star-lock', '\uD83D\uDD12'));      // subscription only
@@ -795,14 +805,16 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     try { if (localStorage.getItem(lk) === '1') return; } catch (e) {}
     uiLoad().then(function () {
       var g = mkEl('div', 'sp-ghost'); if (o.bottom) g.style.bottom = o.bottom;
-      String(say(o.key)).split('\n').forEach(function (p) { g.appendChild(mkEl('div', 'sp-ghost-line', p)); });
-      var row = mkEl('label', 'sp-ghost-dont'), cb = document.createElement('input'); cb.type = 'checkbox'; row.appendChild(cb); row.appendChild(document.createTextNode(' ' + say('ghost.dont'))); g.appendChild(row);
-      var x = mkEl('button', 'sp-ghost-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
-      x.onclick = function () { if (cb.checked) { try { localStorage.setItem(lk, '1'); } catch (e) {} } g.classList.add('is-gone'); setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 500); };
-      g.appendChild(x); document.body.appendChild(g);
+      var card = mkEl('div', 'sp-pop-card light-box sp-info-card'); g.appendChild(card);       // the standard info-box look, but it does not block the screen
+      card.appendChild(mkEl('span', 'sp-info-i', '\u2139\uFE0F'));
+      var x = mkEl('button', 'sp-pop-x', '\u2715'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); card.appendChild(x);
+      var first = true; String(say(o.key)).split('\n').forEach(function (p) { if (!p) return; if (!first) card.appendChild(mkEl('div', 'sp-info-sep')); first = false; card.appendChild(mkEl('div', 'sp-info-text', p)); });
+      var row = mkEl('label', 'sp-ghost-dont'), cb = document.createElement('input'); cb.type = 'checkbox'; row.appendChild(cb); row.appendChild(document.createTextNode(' ' + say('ghost.dont'))); card.appendChild(row);
+      var lg = appLogoClone('sp-info-logo'); if (lg) { card.appendChild(lg); card.classList.add('has-logo'); }
+      x.onclick = function () { if (cb.checked) { try { localStorage.setItem(lk, '1'); } catch (e) {} } if (g.parentNode) g.parentNode.removeChild(g); };
+      document.body.appendChild(g);
     });
   };
-
   // plain pop-up with a ✕ (menus)
   function menuPop(title, build) {
     var pop = mkEl('div', 'sp-pop'), card = mkEl('div', 'sp-pop-card light-box'); pop.appendChild(card);
@@ -1008,8 +1020,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   function legacyHeader(els, appTxt) {
     var cache = {};
     return Promise.all(Array.prototype.map.call(els, function (el) {
-      var u = el.getAttribute('data-header') || 'app-header.txt';
-      return (cache[u] || (cache[u] = readTxt(u))).then(function (t) {
+      var u = el.getAttribute('data-header') || '';          // no data-header: Header_App.txt, else the old name app-header.txt
+      var key = u || 'APP';
+      return (cache[key] || (cache[key] = u ? readTxt(u) : fetchTxt('Header_App.txt').then(function (x) { return x === null ? fetchTxt('app-header.txt') : x; }))).then(function (t) {
         var v = { name: el.getAttribute('data-name') || '', logo: el.getAttribute('data-logo') || '', sub: el.getAttribute('data-sub') || '', scale: 1 };
         parseLines(t, function (p) { var k = p[0], val = p.slice(1).join('|').trim(); if (k === 'name' || k === 'logo' || k === 'sub') v[k] = val; if (k === 'logo-scale') v.scale = parseFloat(val); });
         buildHeader(el, v.name, v.logo, v.sub, v.scale, false);
