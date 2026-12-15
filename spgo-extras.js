@@ -108,7 +108,8 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     function loadImg(raw) {
       return new Promise(function (res) {
         var u = clean(raw), img = new Image();
-        img.onload = function () { res({ raw: raw, u: u, w: img.naturalWidth, h: img.naturalHeight }); };
+        var done = function () { res({ raw: raw, u: u, w: img.naturalWidth, h: img.naturalHeight }); };
+        img.onload = function () { if (img.decode) img.decode().then(done, done); else done(); };      // fully downloaded AND decoded before the picture is shown, so it never appears half-sharpened
         img.onerror = function () { res(null); };
         img.src = u;
       });
@@ -170,6 +171,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         var el = bg(); if (!el) return;
         if (!img) { el.classList.add('sp-ready'); return; }
         pos = i; setImage(img); updateCtl(); showCredit(img.raw);
+        try { if (order[i + 1] === undefined && list.length) order = order.concat(shuffle(list, order[i] || '')); var nx = new Image(); nx.src = clean(order[i + 1]); } catch (e) {}      // the next picture downloads while this one plays
         el.classList.remove('sp-pan');
         var pan = panInfo();
         el.style.backgroundPosition = pan ? pan.from : '50% 50%';
