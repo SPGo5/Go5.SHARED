@@ -660,10 +660,10 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   // ui.txt:  name | text   (\n = new paragraph)   --info-bg / --info-color / --info-font = the info box look;  google-font | Inter:wght@400;500;600
   // Missing line / file = the built-in text below.
   var UIDEF = {
-    '--info-bg': '#e4e7ee', '--info-color': '#000073', '--info-font': "'Inter', sans-serif", 'google-font': 'Inter:wght@400;500;600',
+    '--info-bg': '#e4e7ee', '--page-dim': '0.78', '--info-color': '#000073', '--info-font': "'Inter', sans-serif", 'google-font': 'Inter:wght@400;500;600',
     'menu.profile': 'Profile 📝', 'menu.settings': 'Settings ⚙️',
     'profile.title': 'Profile 📝',
-    'settings.title': 'Settings ⚙️', 'settings.refresh': 'Reload text files',
+    'settings.title': 'Settings ⚙️', 'settings.refresh': 'Reload text files', 'settings.version': 'Version info', 'version.title': 'Version info', 'version.none': 'Last Updated: not available',
     'settings.info.title': 'Reload text files',
     'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
     'star.denote.p': 'Personal', 'star.denote.α': 'Annual', 'star.denote.σ': 'Seasonal', 'star.denote.λ': 'Lunar', 'star.denote.ς': '28 constellation-based', 'star.denote.卦': 'Bagua-based', 'star.denote.υ': 'Uncertain', 'star.denote.β': 'beta/testing',
@@ -682,7 +682,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         var i = l.indexOf('|'); if (i < 0) return;
         var k = l.slice(0, i).trim(), v = l.slice(i + 1).trim().replace(/\\n/g, '\n'); if (k && v) UI[k] = v;
       });
-      ['--info-bg', '--info-color', '--info-font', '--ftr-compact-logo-height', '--ftr-compact-size'].forEach(function (k) { document.documentElement.style.setProperty(k, UI[k]); });
+      ['--info-bg', '--info-color', '--info-font', '--page-dim', '--ftr-compact-logo-height', '--ftr-compact-size'].forEach(function (k) { document.documentElement.style.setProperty(k, UI[k]); });
       if (UI['google-font']) { var a = document.createElement('link'); a.rel = 'stylesheet'; a.href = 'https://fonts.googleapis.com/css2?family=' + UI['google-font'] + '&display=swap'; document.head.appendChild(a); }
     });
     return uiLoading;
@@ -750,17 +750,17 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   window.SPGo.starLookup = function (name) { var r = starMapNow ? starFind(starMapNow, name) : null; return r && r.n ? r : null; };            // the sheet's row for a star name, or null
   window.SPGo.starInfo = function (name) {
     return Promise.all([starLoad(), uiLoad(), SPGo.links()]).then(function (r) {
-      var row = starFind(r[0], name), links = r[2], node = mkEl('div', 'sp-star'), nm = row.n || name;
-      function line(txt, cls) {                                  // an empty value stays an empty row; a lone dash is plain grey, never coloured
+      var row = starFind(r[0], name), links = r[2], node = mkEl('div', 'sp-star'), nm = name || row.n;   // the heading is the star exactly as the result page shows it (the sheet row only supplies the other lines)
+      function line(txt, cls, pre) {                                  // an empty value stays an empty row; a lone dash is plain grey, never coloured
         var dash = /^[\p{Pd}\u2015\u2212\u30FC\u2500\u2501_~\s]+$/u.test(String(txt || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()) && String(txt || '').replace(/[\u200B-\u200D\uFEFF\s]/g, '') !== '';
-        node.appendChild(mkEl('div', 'sp-star-row ' + (dash ? 'sp-star-dash' : cls), txt || ''));
+        node.appendChild(mkEl('div', 'sp-star-row ' + (dash ? 'sp-star-dash' : cls), txt ? (pre || '') + txt : ''));
       }
       node.appendChild(mkEl('div', 'sp-star-name', nm));
       line(row.f, 'sp-py');                                      // full Chinese name (column F)
       line(row.g, 'sp-hv');
-      line(row.h, '');
-      line(row.i, 'sp-opinion');
-      line(row.c, 'sp-satisfy');                                 // column C: the star's name in Satisfy (1.4 x the size of the lines above)
+      line(row.h, '', '(JY) ');                                 // JY's English translation of the name
+      line(row.i, '', '(VN) ');                                 // VN's own English translation of the name (same footing as JY's; plain, not a comment)
+      line(row.c, 'sp-satisfy sp-star-c');                                 // column C: the star's name in Satisfy (1.4 x the size of the lines above)
       var sl = mkEl('div', 'sp-star-soraline'), a = mkEl('a', 'sp-star-sora'), img = document.createElement('img'); img.alt = 'Sora'; img.src = links['sora-icon'] || ''; a.appendChild(img);
       if (row.j) { a.href = row.j; a.target = '_blank'; a.rel = 'noopener'; } else a.className += ' is-off';
       sl.appendChild(a); sl.appendChild(mkEl('sub', 'sp-star-lock', '\uD83D\uDD12'));      // subscription only
@@ -858,6 +858,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         rb.onclick = function () { rb.classList.add('spin'); window.SPGo.refreshTxt(); };
         var ib = mkEl('button', 'sp-set-info', 'ℹ️'); ib.type = 'button'; ib.setAttribute('aria-label', 'About this'); ib.onclick = function () { window.SPGo.infoKey('settings.info'); };
         line.appendChild(rb); line.appendChild(ib); row.appendChild(line);
+        var vb = mkEl('button', 'sp-btn sp-set-version', say('settings.version')); vb.type = 'button';
+        vb.onclick = function () { window.SPGo.info({ title: say('version.title'), text: lastUpdated() || say('version.none') }); };
+        row.appendChild(vb);
       });
     });
     uiLoad().then(function () { bp.textContent = say('menu.profile'); bs.textContent = say('menu.settings'); });
@@ -1078,12 +1081,22 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     sync();
     if (!el._obs) { el._obs = true; new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); }
   }
+  function setFavicon(u) {
+    u = clean(u); if (!u) return;
+    ['icon', 'apple-touch-icon'].forEach(function (rel) {
+      var l = document.querySelector('link[rel="' + rel + '"]');
+      if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); }
+      l.removeAttribute('sizes'); l.href = u;
+    });
+  }
+  (function () { try { if (!document.querySelector('meta[name="color-scheme"]')) { var m = document.createElement('meta'); m.name = 'color-scheme'; m.content = 'only light'; document.head.appendChild(m); } } catch (e) {} })();
   window.SPGo.header = function () {
     var els = document.querySelectorAll('.sp-header');
     return window.SPGo.config().then(function () {
       return Promise.all([fetchTxt('Header_App.txt').then(function (t) { return t === null ? fetchTxt('app-header.txt') : t; }), fetchTxt('Header_SubApp.txt')]);   // Header_App.txt (the old name app-header.txt still works)
     }).then(function (r) {
       var appT = r[0] || '', subT = r[1];
+      parseLines(appT, function (p) { if (p[0] === 'favicon' && p[1]) setFavicon(p.slice(1).join('|').trim()); });   // favicon | small picture link  (tab icon + home-screen icon)
       if (subT === null) {                                // no Header_SubApp.txt: old header, BUT the splash still takes its name / logo / sub-line from Header_App.txt (or app-header.txt)
         appHdr = { name: '', logo: '', sub: '' };
         parseLines(appT, function (p) { var k = p[0], v = p.slice(1).join('|').trim(); if (k === 'name' || k === 'logo' || k === 'sub') appHdr[k] = v; });
