@@ -5,6 +5,7 @@
 --info-bg | #e4e7ee
 --info-color | #000073
 --info-font | 'Inter', sans-serif
+--page-dim | 0.78
 google-font | Inter:wght@400;500;600
 
 # ── the menu that opens when the profile picture is pressed ──
@@ -13,6 +14,9 @@ menu.settings | Settings ⚙️
 profile.title | Profile 📝
 settings.title | Settings ⚙️
 settings.refresh | Reload text files
+settings.version | Version info
+version.title | Version info
+version.none | Last Updated: not available
 settings.info.title | Reload text files
 settings.info.text | To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.
 
