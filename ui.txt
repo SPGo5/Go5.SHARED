@@ -36,3 +36,32 @@ star.denote.ς | 28 constellation-based
 star.denote.卦 | Bagua-based
 star.denote.υ | Uncertain
 star.denote.β | beta/testing
+
+# ── Hover labels of icon-only buttons (mouse hover) — tip.<key> | text ──
+tip.camera | Save a picture of this screen
+tip.fullscreen | Full screen on / off
+tip.reload | Reload the text files (after you edit a txt file)
+tip.more | Scroll down to see more
+tip.splash-prev | Play this picture again · press twice: previous picture
+tip.splash-pp | Pause / play the picture show
+tip.splash-next | Next picture
+tip.calendar | Open the monthly calendar
+tip.refresh-years | Check again which years are available
+tip.cal-prev-year | Previous year
+tip.cal-prev-month | Previous month
+tip.cal-next-month | Next month
+tip.cal-next-year | Next year
+tip.rng | Randomness method: click to change
+tip.zoom-in | Zoom in
+tip.zoom-out | Zoom out
+tip.fit | Fit the whole diagram to the screen
+tip.open-all | Open every box
+tip.close-all | Back to the starting view
+tip.quick-m1 | Yesterday
+tip.quick-p1 | Tomorrow
+tip.quick-p2 | The day after tomorrow
+tip.wake | Keep the screen awake on / off
+
+# ── Ghost hints (see-through instruction on the screen) ──
+ghost.dont | Don't show this again
+ghost.structure | Scroll up to zoom in, scroll down to zoom out — or use the buttons on the right.\nDrag the diagram to move it.
