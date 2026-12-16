@@ -80,7 +80,21 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   function clean(u) { return String(u).trim().replace(/[^\x21-\x7E]/g, function (c) { return encodeURIComponent(c); }); }
 
   window.SPGo = window.SPGo || {};
+  // BACKGROUND RULE (one rule for every app that has a splash): every screen EXCEPT splash / login / verify / loading shows the splash picture, dimmed, behind its content.
+  // The layers are added here automatically, so no screen can be forgotten.
+  function pageBgs() {
+    if (!document.querySelector('.screen[id$="-splash"]')) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (sc) {
+      if (/-(splash|login|verify|loading)$/.test(sc.id) || sc.querySelector(':scope > .sp-page-bg')) return;
+      var a = document.createElement('div'); a.className = 'sp-page-bg'; var b = document.createElement('div'); b.className = 'sp-page-bg-dim';
+      sc.insertBefore(b, sc.firstChild); sc.insertBefore(a, sc.firstChild); sc.classList.add('sp-has-bg');
+      var cur = document.querySelector('.sp-page-bg[style*="background-image"]'); if (cur) a.style.backgroundImage = cur.style.backgroundImage;
+    });
+  }
+  window.SPGo.pageBgs = pageBgs;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pageBgs); else pageBgs();
   window.SPGo.splash = function (opt) {
+    pageBgs();
     // List of pictures (txt) → one picture at a time: BLOOM (like a star forming from a speck of dust, slow, dim → bright) → PAN once (or HOLD) → DIM OUT → next picture.
     // A small player at the bottom right: ⏮ (once = replay this picture from the start, twice quickly = the previous picture), ⏯ pause / play, ⏭ next.
     var list = [], order = [], pos = -1, cur = null, token = 0, paused = false, anims = [], lastVw = 0, resizeT = null, ctl = null, credits = {}, creditEl = null;
@@ -367,9 +381,14 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         var f = foots[i], stat = f.getAttribute('data-stat') || '', sc = f.closest ? f.closest('.screen') : null;
         f.innerHTML = '';
         if (sc && /-splash$/.test(sc.id)) { f.style.display = 'none'; continue; }                       // never on a splash screen
-        var fa = f.getAttribute('data-footer');            // data-footer="compact" / "full" always wins over the home-screen rule
-        var full = fa === 'compact' ? false : fa === 'full' || (!!(sc && guardCfg && guardCfg.home) && sc.id === guardCfg.home) || (!guardCfg && !(sc && /-login$/.test(sc.id)) && f.getAttribute('data-footer') !== 'compact');
-        if (!full && f.getAttribute('data-footer') !== 'compact' && !guardCfg) full = true;
+        // ONE RULE: the first (home) screen has the full footer, every other screen the short one (logo + SPGo). data-footer="full" / "compact" overrides it.
+        var fa = f.getAttribute('data-footer'), full;
+        if (fa === 'full' || fa === 'compact') full = fa === 'full';
+        else {
+          var homeId = guardCfg && guardCfg.home ? guardCfg.home : '';
+          if (!homeId) { var first = Array.prototype.filter.call(document.querySelectorAll('.screen'), function (x) { return !/-(splash|login|verify)$/.test(x.id) && x.querySelector('.sp-footer'); })[0]; homeId = first ? first.id : ''; }
+          full = !!(sc && sc.id === homeId);
+        }
         f.classList.toggle('sp-footer--full', full); f.classList.toggle('sp-footer--compact', !full);
         var add = function (cls, txt) { var d = document.createElement('div'); d.className = cls; d.textContent = txt; f.appendChild(d); return d; };
         var logoEl = function (cls) { if (!logo) return; var im = document.createElement('img'); im.className = cls; im.alt = 'SPGo'; im.src = logo; im.setAttribute('role', 'link'); im.onerror = function () { this.style.display = 'none'; }; im.onclick = function () { location.href = homeUrl; }; f.appendChild(im); };
@@ -416,10 +435,12 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var act = kind === 'hours' ? 'hoursYears' : 'kosameYears', key = kind === 'hours' ? 'hours' : 'kosame';
     return { mode: 'current', min: 1900, cacheKey: key, note: 'n.a.y', available: function () { return new Promise(function (ok, no) { window.gasJsonp('action=' + act, function (d) { if (d && d.years) ok(d.years); else no(); }, no, 20000); }); } };
   };
+  // Chinese Metaphysics: the day begins at 23:00 of the previous date. cmToday() = the CM date right now (a real Date at local midnight).
+  window.SPGo.cmToday = function () { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate() + (n.getHours() >= 23 ? 1 : 0)); };
   window.SPGo.datePicker = function (opt) {
     var weekStart = opt.weekStart === undefined ? 1 : opt.weekStart;
     var YO = opt.years || {};
-    var now = new Date(), thisYear = now.getFullYear();
+    var now = SPGo.cmToday(), thisYear = now.getFullYear();
     var yMode = YO.mode || 'current', yMin = YO.min || 1900, yMax = YO.max || thisYear, yCenter = YO.center || thisYear, yNote = YO.note || 'n.a.y';
     var root = document.createElement('div'); root.className = 'sp-dp';
     root.innerHTML = (opt.label ? '<label class="sp-dp-label"></label>' : '') +
@@ -554,7 +575,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       var names = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], wd = '';
       for (var i = 0; i < 7; i++) wd += '<div class="sp-cal-wd">' + names[(i + weekStart) % 7] + '</div>';
       pop.querySelector('.sp-cal-wds').innerHTML = wd;
-      var lead = (new Date(calY, calM, 1).getDay() - weekStart + 7) % 7, n = new Date(calY, calM + 1, 0).getDate(), t = new Date();
+      var lead = (new Date(calY, calM, 1).getDay() - weekStart + 7) % 7, n = new Date(calY, calM + 1, 0).getDate(), t = SPGo.cmToday();
       var sel = opt.selected ? opt.selected() : null, h = '';
       for (i = 0; i < lead; i++) h += '<div class="sp-cal-empty"></div>';
       for (var d = 1; d <= n; d++) {
@@ -571,12 +592,12 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       if (t === pop || t.closest('.sp-pop-x')) { close(); return; }
       var mv = t.closest('.sp-cal-nav');
       if (mv) { var x = new Date(calY, calM + parseInt(mv.getAttribute('data-mv'), 10), 1); calY = x.getFullYear(); calM = x.getMonth(); render(); return; }
-      if (t.closest('.sp-cal-today')) { var n2 = new Date(); calY = n2.getFullYear(); calM = n2.getMonth(); render(); return; }
+      if (t.closest('.sp-cal-today')) { var n2 = SPGo.cmToday(); calY = n2.getFullYear(); calM = n2.getMonth(); render(); return; }
       var dd = t.closest('.sp-cal-day');
       if (dd) { close(); mSet = true; set(calY, calM + 1, parseInt(dd.getAttribute('data-d'), 10)); if (opt.onPick) opt.onPick(calY, calM + 1, parseInt(dd.getAttribute('data-d'), 10)); }
     });
     root.querySelector('.sp-dp-icon').addEventListener('click', function () {
-      var s = opt.selected ? opt.selected() : null, b = s ? new Date(s.y, s.m - 1, 1) : new Date();
+      var s = opt.selected ? opt.selected() : null, b = s ? new Date(s.y, s.m - 1, 1) : SPGo.cmToday();
       calY = b.getFullYear(); calM = b.getMonth(); render(); pop.style.display = 'flex';
     });
     return {
@@ -663,7 +684,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     '--info-bg': '#e4e7ee', '--page-dim': '0.78', '--info-color': '#000073', '--info-font': "'Inter', sans-serif", 'google-font': 'Inter:wght@400;500;600',
     'menu.profile': 'Profile 📝', 'menu.settings': 'Settings ⚙️',
     'profile.title': 'Profile 📝',
-    'settings.title': 'Settings ⚙️', 'settings.refresh': 'Reload text files', 'settings.version': 'Version info', 'version.title': 'Version info', 'version.none': 'Last Updated: not available',
+    'settings.title': 'Settings ⚙️', 'settings.refresh': 'Reload text files', 'settings.version': 'Version info', 'version.title': 'Version info', 'version.info.title': 'Version info', 'version.info.text': 'Press the button to see when this app was last updated. If you just uploaded a new version, check that the time here has changed.', 'version.none': 'Last Updated: not available',
     'settings.info.title': 'Reload text files',
     'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
     'star.denote.p': 'Personal', 'star.denote.α': 'Annual', 'star.denote.σ': 'Seasonal', 'star.denote.λ': 'Lunar', 'star.denote.ς': '28 constellation-based', 'star.denote.卦': 'Bagua-based', 'star.denote.υ': 'Uncertain', 'star.denote.β': 'beta/testing',
@@ -858,9 +879,11 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         rb.onclick = function () { rb.classList.add('spin'); window.SPGo.refreshTxt(); };
         var ib = mkEl('button', 'sp-set-info', 'ℹ️'); ib.type = 'button'; ib.setAttribute('aria-label', 'About this'); ib.onclick = function () { window.SPGo.infoKey('settings.info'); };
         line.appendChild(rb); line.appendChild(ib); row.appendChild(line);
-        var vb = mkEl('button', 'sp-btn sp-set-version', say('settings.version')); vb.type = 'button';
+        var vline = mkEl('div', 'sp-set-line');      // same layout as the line above: a button + an info icon, so both bars are the same width
+        var vb = mkEl('button', 'sp-btn sp-set-refresh sp-set-version', say('settings.version')); vb.type = 'button';
         vb.onclick = function () { window.SPGo.info({ title: say('version.title'), text: lastUpdated() || say('version.none') }); };
-        row.appendChild(vb);
+        var vi = mkEl('button', 'sp-set-info', 'ℹ️'); vi.type = 'button'; vi.setAttribute('aria-label', 'About this'); vi.onclick = function () { window.SPGo.infoKey('version.info'); };
+        vline.appendChild(vb); vline.appendChild(vi); row.appendChild(vline);
       });
     });
     uiLoad().then(function () { bp.textContent = say('menu.profile'); bs.textContent = say('menu.settings'); });
@@ -942,7 +965,17 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       clone.classList.add('active');
       clone.style.cssText = 'display:flex;animation:none;position:relative;overflow:hidden;isolation:isolate;min-height:0;';
       clone.querySelectorAll('.back-btn, .sp-more, [data-nocap]').forEach(function (e) { e.remove(); });
-      clone.querySelectorAll('.sp-page-bg, .sp-page-bg-dim, .sp-splash-bg').forEach(function (e) { e.style.position = 'absolute'; e.style.inset = '0'; });
+      // the picture + its dimming layer: copied with their real (computed) values, as plain absolute layers below the content (the picture tool does not resolve var() and fixed layers)
+      var liveBg = src.querySelector('.sp-page-bg'), liveDim = src.querySelector('.sp-page-bg-dim');
+      var dimCol = liveDim ? getComputedStyle(liveDim).backgroundColor : '', bgImg = liveBg ? getComputedStyle(liveBg).backgroundImage : '';
+      clone.querySelectorAll('.sp-page-bg-dim').forEach(function (e) { e.remove(); });            // the dimming is baked into the picture layer below (the picture tool loses a separate dimming layer)
+      clone.querySelectorAll('.sp-page-bg, .sp-splash-bg').forEach(function (e) {
+        e.style.position = 'absolute'; e.style.inset = '0'; e.style.zIndex = '-1';
+        if (e.classList.contains('sp-page-bg') && bgImg && bgImg !== 'none') {
+          e.style.backgroundImage = (dimCol ? 'linear-gradient(' + dimCol + ',' + dimCol + '),' : '') + bgImg;
+          e.style.backgroundSize = 'cover'; e.style.backgroundPosition = 'center';
+        }
+      });
       var pc = document.getElementById('profile-corner');
       if (pc && getComputedStyle(pc).display !== 'none') {                       // the profile stays in the picture
         var p = pc.cloneNode(true); p.removeAttribute('id');
@@ -1016,7 +1049,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   // Old apps that have no Header_App.txt / Header_SubApp.txt keep the old header (app-header.txt).
   function fetchTxt(u) { return window.__spTxt(u); }
   function parseLines(t, fn) {
-    t.split(/\r?\n/).forEach(function (l) {
+    String(t || '').split(/\r?\n/).forEach(function (l) {
       l = l.replace(/^﻿/, '').trim();
       if (!l || l.charAt(0) === '#') return;
       fn(l.split('|').map(function (x) { return x.trim(); }));
@@ -1643,4 +1676,52 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     fate: function (src) { return T('fate.' + src); },
     source: function (src) { return T('source.' + src) || src; }
   };
+})();
+
+/* IMAGE CACHE: the profile picture, the app / sub-app logos and every other small picture are kept on the device (IndexedDB) after the first load,
+   so the next page / next login shows them at once. A picture is refreshed in the background after 7 days. Pictures over 800 KB are left alone (splash images).
+   Works on any <img> whose address is http(s), including the ones other scripts (spgo-core.js: profile picture) set later. */
+(function () {
+  if (!window.indexedDB || !window.fetch || !window.MutationObserver || !window.URL) return;
+  var DB = null, TTL = 7 * 86400000, MAX = 800 * 1024, urls = {};
+  function open() {
+    if (DB) return DB;
+    DB = new Promise(function (ok) {
+      try {
+        var q = indexedDB.open('spgo_img', 1);
+        q.onupgradeneeded = function () { q.result.createObjectStore('i', { keyPath: 'u' }); };
+        q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ok(null); };
+      } catch (e) { ok(null); }
+    });
+    return DB;
+  }
+  function get(u) { return open().then(function (db) { return new Promise(function (ok) { if (!db) return ok(null); try { var r = db.transaction('i').objectStore('i').get(u); r.onsuccess = function () { ok(r.result || null); }; r.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }); }
+  function put(rec) { return open().then(function (db) { if (!db) return; try { db.transaction('i', 'readwrite').objectStore('i').put(rec); } catch (e) {} }); }
+  function store(u) {
+    return fetch(u, { mode: 'cors', credentials: 'omit' }).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
+      if (b && b.size > 0 && b.size <= MAX && /^image\//.test(b.type)) return put({ u: u, b: b, t: Date.now() });
+    }).catch(function () {});
+  }
+  function handle(img) {
+    var u = img.getAttribute('src') || '';
+    if (!/^https?:\/\//i.test(u) || img.getAttribute('data-spc') === u) return;
+    img.setAttribute('data-spc', u);
+    get(u).then(function (rec) {
+      if (rec && rec.b) {
+        if ((img.getAttribute('src') || '') === u) {
+          var o = urls[u] || (urls[u] = URL.createObjectURL(rec.b));
+          img.setAttribute('data-spc', o); img.src = o;                         // shown at once from the device
+        }
+        if (Date.now() - rec.t > TTL) store(u);                                   // old: refresh quietly for next time
+      } else store(u);                                                            // first time: keep a copy for next time
+    });
+  }
+  function scan(root) { if (root.tagName === 'IMG') handle(root); else if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll('img[src]'), handle); }
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      if (m.type === 'attributes') { if (m.target.tagName === 'IMG') handle(m.target); }
+      else Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) scan(n); });
+    });
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+  if (document.body) scan(document.body); else document.addEventListener('DOMContentLoaded', function () { scan(document.body); });
 })();
