@@ -16,6 +16,8 @@ settings.title | Settings ⚙️
 settings.refresh | Reload text files
 settings.version | Version info
 version.title | Version info
+version.info.title | Version info
+version.info.text | Press the button to see when this app was last updated. If you just uploaded a new version, check that the time here has changed.
 version.none | Last Updated: not available
 settings.info.title | Reload text files
 settings.info.text | To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.
