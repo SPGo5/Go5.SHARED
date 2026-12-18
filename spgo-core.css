@@ -1,3 +1,13 @@
+/* ==========================================================================================================
+   spgo-core.css  -  SPGo SHARED LOOKS          (lives in repo: Go5.SHARED   -   ONE copy for ALL apps)
+   WHAT IT IS : every shared look: fonts, buttons (.sp-btn, glowing .sp-tappable), header, footer, settings box,
+                pop-ups, date picker, hour buttons, randomness row, page background + dimming (--page-dim), screens.
+   LOADED BY  : each app's index.html with one <link> line. Never paste a copy of it into an app.
+   WORKS WITH : spgo-extras.js (builds the pieces these looks dress), the .txt files in Go5.SHARED (colours, words).
+   TO CHANGE  : colours and sizes that are meant to be adjusted -> ui.txt.   Anything else -> this file.
+                An app may add its own small <style> only for what exists in that app alone.
+   NOTE       : this note is only a comment. It does nothing and can be left as it is.
+   ========================================================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+You+Like+A+Sister&family=New+Tegomin&family=Satisfy&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
