@@ -1,3 +1,15 @@
+/* ==========================================================================================================
+   spgo-extras.js  -  SPGo SHARED SCRIPT          (lives in repo: Go5.SHARED   -   ONE copy for ALL apps)
+   WHAT IT IS : the shared toolbox every SPGo app loads: splash + page backgrounds, header, footer, settings box,
+                date picker, hour buttons, randomness row (quantum / pulse / secure), info pop-ups, screenshot capture,
+                the .txt reader (kept 7 days on the device) and the picture cache (kept 7 days on the device).
+   LOADED BY  : each app's index.html with one <script> line. Never paste a copy of it into an app.
+   WORKS WITH : spgo-core.js (login, GAS_URL, gasJsonp - yours), spgo-core.css (the looks),
+                and the .txt files in Go5.SHARED (ui.txt, randomness.txt, links.txt, hours.txt ...) which hold the words.
+   TO CHANGE  : words and colours  -> the .txt files.   Looks -> spgo-core.css.   Behaviour -> this file.
+                After any change press the round refresh button (bottom-left) in the app to read the new files.
+   NOTE       : this note is only a comment. It does nothing and can be left as it is.
+   ========================================================================================================== */
 /* TXT CACHE: every .txt file (Shared and per-app) is kept on the device after the first read and NOT asked for again (7 days at most).
    The round refresh button (bottom-left) forgets them all and reloads the page, so edited txt files are read fresh. */
 (function () {
