@@ -14,13 +14,18 @@ default-method | quantum
 # ── the two lines (statement + hint) ──
 line-before | Randomness Generator:
 line-hint | Click on it to change.
+info.title | Randomness generators
+quantum.link-text | Get your own free ANU key ↗
+quantum.link-url | https://ajisaidstsupport.substack.com/p/gyo-get-your-own-free-anu-api-key
 pick-title | Choose your source of randomness
 
 # ── the three methods (icon | name | short line | text in the ℹ️ pop-up; \n = new paragraph) ──
 method.quantum.icon | ⚛️
 method.quantum.name | Quantum
 method.quantum.desc | Quantum vacuum
-method.quantum.info | Quantum: true randomness measured from the quantum fluctuations of the vacuum, by the Australian National University (ANU Quantum Random Number service, quantumnumbers.anu.edu.au).\nWithout your own ANU key you have only 3 draws per month, shared by all apps / features that use ANU draws (GYO, Dice Roller, Fortune Wheeler, etc.). With your own key you get 100 draws per month per key, across all apps.
+method.quantum.info | Quantum: true randomness measured from the quantum fluctuations of the vacuum, by the Australian National University (ANU Quantum Random Number service, quantumnumbers.anu.edu.au).
+This method is recommended by SPGo as it is the most random of the 3.
+You are only allowed 3 draws per month, shared across all apps in SPGo. If you want more, follow the instructions here (button below): with your own free key you get 100 draws per month.
 method.random-org.icon | 📡
 method.random-org.name | Atm.
 method.random-org.desc | Atmospheric noise
