@@ -1251,9 +1251,12 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-opinion { font-family: var(--font-opinion) !important; color: var(--color-opinion) !important; font-weight: 400 !important; }   /* the owner's opinion / comment */
 
 /* ── Tappable list row: no button, just a quiet ⓘ at the right end + a soft press highlight ── */
-.sp-tappable { cursor: pointer; text-shadow: 0 0 8px rgba(255,255,255,0.38); -webkit-tap-highlight-color: rgba(255,255,255,0.12); transition: text-shadow .2s; }   /* a soft glow invites the press; no icons */
-.sp-tappable:hover { text-shadow: 0 0 11px rgba(255,255,255,0.6); }
-.sp-tappable:active { background: rgba(255,255,255,0.06); }
+/* sp-tappable = "this is pressable, but it is not a button": a gentle glow in the standard button colour (--btn-glow, the blue of the button border).
+   Use it on a star name, an emoji, an icon, a short text. Never draw a frame / background around it. */
+.sp-tappable { cursor: pointer; filter: drop-shadow(0 0 4px rgba(var(--btn-glow, 0,191,255), 0.75)); -webkit-tap-highlight-color: rgba(var(--btn-glow, 0,191,255), 0.15); transition: filter .2s, transform .1s; user-select: none; -webkit-user-select: none; }
+.sp-tappable:hover { filter: drop-shadow(0 0 7px rgba(var(--btn-glow, 0,191,255), 1)); }
+.sp-tappable:active { transform: scale(0.92); }
+.sp-tappable--icon { font-size: 26px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
 
 /* ── Star info box ── */
 .sp-star-name { font-family: var(--font-han); font-size: 20px; line-height: 1.35; color: var(--info-color, #000073); margin-bottom: 8px; }
@@ -1297,3 +1300,18 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-copy-pair .sp-copy-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .sp-copy-pair .sp-btn { width: 100%; height: 46px; padding: 0 8px; font-size: 11px; letter-spacing: 0.08em; white-space: nowrap; display: flex; align-items: center; justify-content: center; }
 .sp-set-line .sp-btn { height: 46px; box-sizing: border-box; }
+
+/* Header: a field that is empty or only a dash is not built at all; a header with nothing in it takes no space */
+.sp-header--empty { display: none !important; }
+.sp-header--noname .sp-header-logo { margin-top: 0; }
+/* Nested inside another app (iframe): the host already shows the title, picture and sub-title */
+html.sp-embedded .sp-header { display: none !important; }
+.sp-info-link { display: block; box-sizing: border-box; text-decoration: none; text-align: center; margin: 12px 0 4px; }
+
+/* RANDOMNESS ROW: [⚛️] [📡] [🔐] [ℹ️], aligned left, directly under the question. Chosen = glowing in the current colour, the other two dimmed. */
+.sp-rng-line { text-align: left; margin: 0; }
+.sp-rng-row { display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
+.sp-rng-pick { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 4px; font-size: 22px; line-height: 1; background: none; border: none; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; opacity: 0.35; transition: opacity .2s; }
+.sp-rng-pick.is-on { opacity: 1; animation: spRngGlow 5s ease-in-out infinite; }
+.sp-rng-help { opacity: 0.85; font-size: 19px; }
+@media (prefers-reduced-motion: reduce) { .sp-rng-pick.is-on { animation: none; filter: drop-shadow(0 0 3px rgba(204,255,0,0.7)); } }
