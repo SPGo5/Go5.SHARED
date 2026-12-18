@@ -728,6 +728,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     if (o && o.title) card.appendChild(mkEl('div', 'sp-info-title', o.title));
     if (o && o.node) card.appendChild(o.node);                    // any ready-made content (e.g. a legend)
     var first = true; String((o && o.text) || '').split('\n').forEach(function (p) { if (!p) return; if (!first) card.appendChild(mkEl('div', 'sp-info-sep')); first = false; card.appendChild(mkEl('div', 'sp-info-text', p)); });
+    ((o && o.links) || []).forEach(function (l) { if (!l || !l.url) return; var a = mkEl('a', 'sp-btn sp-info-link', l.text || l.url); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; card.appendChild(a); });
     var lg = appLogoClone('sp-info-logo'); if (lg) { card.appendChild(lg); card.classList.add('has-logo'); }
     pop.addEventListener('click', function (e) { if (e.target === pop) close(); });
     document.body.appendChild(pop); pop.style.display = 'flex'; return close;
@@ -1077,16 +1078,21 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     });
   }
   window.SPGo.mixText = mixText;
+  // a field left empty, or holding only a dash (— – ― - ...), is NOT shown and keeps no space (the txt files keep the dash only to help you find the line)
+  function isBlank(v) { return !String(v == null ? '' : v).replace(/[\s\u200B\uFEFF\p{Pd}\u2015\u30FC]/gu, ''); }
+  window.SPGo.isBlank = isBlank;
   function buildHeader(el, name, logo, sub, scale, isPage) {
     el.innerHTML = '';
+    if (isBlank(name)) name = ''; if (isBlank(logo)) logo = ''; if (isBlank(sub)) sub = '';
+    el.classList.toggle('sp-header--empty', !name && !logo && !sub);
     var okScale = scale > 0 && scale <= 1.5;
     if (okScale) el.style.setProperty('--hdr-logo-scale', String(scale)); else el.style.removeProperty('--hdr-logo-scale');
     el.classList.toggle('sp-header--scaled', okScale && scale < 1);
     el.classList.toggle('sp-header--nosub', !sub);
-    var n = document.createElement('div'); n.className = 'sp-header-name'; mixText(n, name); el.appendChild(n);
+    el.classList.toggle('sp-header--noname', !name);
+    if (name) { var n = document.createElement('div'); n.className = 'sp-header-name'; mixText(n, name); el.appendChild(n); }
     if (logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(logo); el.appendChild(im); }
-    else if (isPage) { var ph = document.createElement('div'); ph.className = 'sp-header-logo sp-header-logo--empty'; ph.textContent = '—'; el.appendChild(ph); }
-    var sb = document.createElement('div'); sb.className = 'sp-header-sub'; sb.textContent = sub; el.appendChild(sb);
+    if (sub) { var sb = document.createElement('div'); sb.className = 'sp-header-sub'; sb.textContent = sub; el.appendChild(sb); }
     watchGlow(el);
   }
   function screenOf(el) { var e = el; while (e && !(e.classList && e.classList.contains('screen'))) e = e.parentElement; return e; }
@@ -1123,6 +1129,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     });
   }
   (function () { try { if (!document.querySelector('meta[name="color-scheme"]')) { var m = document.createElement('meta'); m.name = 'color-scheme'; m.content = 'only light'; document.head.appendChild(m); } } catch (e) {} })();
+  try { if (window.top !== window.self) document.documentElement.classList.add('sp-embedded'); } catch (e) { document.documentElement.classList.add('sp-embedded'); }   // nested inside another app: no title / picture / sub-title (the host already shows them)
   window.SPGo.header = function () {
     var els = document.querySelectorAll('.sp-header');
     return window.SPGo.config().then(function () {
@@ -1147,7 +1154,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         var sc = screenOf(el), id = sc ? sc.id : '', kind = el.getAttribute('data-kind') || (/-login$/.test(id) ? 'app' : 'page');
         if (kind === 'app') { buildHeader(el, appHdr.name, appHdr.logo, appHdr.sub, scaleApp, false); return; }
         var e = pages[el.getAttribute('data-page') || id] || {};
-        buildHeader(el, e.title && e.title !== '' ? e.title : '—', e.image || '', e.sub && e.sub !== '' ? e.sub : '—', pageScale, true);
+        buildHeader(el, e.title || '', e.image || '', e.sub || '', pageScale, true);
       });
       Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (sc) { if (sc.querySelector(':scope > .sp-loading')) addFullHeader(sc); });
       Array.prototype.forEach.call(document.querySelectorAll('.sp-busy'), addFullHeader);
@@ -1407,13 +1414,16 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
 (function () {
   var DEF = {
  "default-method": "quantum",
+ "info.title": "Randomness generators",
+ "quantum.link-text": "Get your own free ANU key ↗",
+ "quantum.link-url": "https://ajisaidstsupport.substack.com/p/gyo-get-your-own-free-anu-api-key",
  "line-before": "Randomness Generator:",
  "line-hint": "Click on it to change.",
  "pick-title": "Choose your source of randomness",
  "method.quantum.icon": "⚛️",
  "method.quantum.name": "Quantum",
  "method.quantum.desc": "Quantum vacuum",
- "method.quantum.info": "Quantum: true randomness measured from the quantum fluctuations of the vacuum, by the Australian National University (ANU Quantum Random Number service, quantumnumbers.anu.edu.au).\nWithout your own ANU key you have only 3 draws per month, shared by all apps / features that use ANU draws (GYO, Dice Roller, Fortune Wheeler, etc.). With your own key you get 100 draws per month per key, across all apps.",
+ "method.quantum.info": "Quantum: true randomness measured from the quantum fluctuations of the vacuum, by the Australian National University (ANU Quantum Random Number service, quantumnumbers.anu.edu.au).\nThis method is recommended by SPGo as it is the most random of the 3.\nYou are only allowed 3 draws per month, shared across all apps in SPGo. If you want more, follow the instructions here (button below): with your own free key you get 100 draws per month.",
  "method.random-org.icon": "📡",
  "method.random-org.name": "Atm.",
  "method.random-org.desc": "Atmospheric noise",
@@ -1531,13 +1541,22 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       card.appendChild(row);
     });
   }
-  // ── the two lines:  Randomness Generator: [⚛️]   /   Click on it to change. ──
+  // ── ONE ROW under the question:  [⚛️] [📡] [🔐] [ℹ️]   The chosen one glows in the current colour, the other two are dimmed. ℹ️ explains the three. ──
+  function showInfoAll() {
+    if (window.SPGo.uiLoad) window.SPGo.uiLoad();
+    var parts = METHODS.map(function (m) { return T('method.' + m + '.icon') + ' ' + T('method.' + m + '.info'); });
+    window.SPGo.info({ title: T('info.title'), text: parts.join('\n'), links: [{ text: T('quantum.link-text'), url: T('quantum.link-url') }] });
+  }
   function render(box) {
     box.textContent = ''; box.classList.add('sp-rng-line');
-    var l1 = el('div', 'sp-status sp-rng-l1');
-    l1.appendChild(el('span', 'sp-rng-lbl', T('line-before') + ' '));
-    var b = el('button', 'sp-rng-cur', T('method.' + method() + '.icon')); b.type = 'button'; b.setAttribute('aria-label', T('method.' + method() + '.name')); b.onclick = showPicker;
-    l1.appendChild(b); box.appendChild(l1); box.appendChild(el('div', 'sp-hint sp-rng-l2', T('line-hint')));
+    var row = el('div', 'sp-rng-row');
+    METHODS.forEach(function (m) {
+      var on = method() === m, b = el('button', 'sp-rng-pick' + (on ? ' is-on' : ''), T('method.' + m + '.icon')); b.type = 'button';
+      b.setAttribute('aria-label', T('method.' + m + '.name') + ' - ' + T('method.' + m + '.desc')); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.onclick = function () { setMethod(m); }; row.appendChild(b);
+    });
+    var i = el('button', 'sp-rng-pick sp-rng-help', 'ℹ️'); i.type = 'button'; i.setAttribute('aria-label', 'About the three generators'); i.onclick = showInfoAll; row.appendChild(i);
+    box.appendChild(row);
   }
   function rerender() { mounted.forEach(render); }
   function mount(box) { if (!box) return; if (mounted.indexOf(box) < 0) mounted.push(box); render(box); load(); }
