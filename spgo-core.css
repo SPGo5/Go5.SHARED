@@ -8,7 +8,7 @@
                 An app may add its own small <style> only for what exists in that app alone.
    NOTE       : this note is only a comment. It does nothing and can be left as it is.
    ========================================================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+You+Like+A+Sister&family=New+Tegomin&family=Satisfy&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
+@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -159,7 +159,7 @@ button:active, a.card:active, [onclick]:active {
   --color-hv:            #9900ff;
   --font-pinyin:         'New Tegomin', serif;   /* ALL pinyin text */
   --color-pinyin:        #980000;
-  --font-opinion:        'Love You Like A Sister', cursive;   /* the owner's own opinions / comments */
+  --font-opinion:        'Love Ya Like A Sister', cursive;   /* the owner's own opinions / comments */
   --color-opinion:       #ff007f;
   --font-han:            'Klee One', 'Ma Shan Zheng', 'KaiTi', 'Kaiti SC', 'STKaiti', cursive;   /* all Chinese text */
   --color-gloss-hv:      #9900ff;   /* Han Viet line under Chinese */
@@ -1266,7 +1266,7 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-tappable { cursor: pointer; filter: drop-shadow(0 0 4px rgba(var(--btn-glow, 0,191,255), 0.75)); -webkit-tap-highlight-color: rgba(var(--btn-glow, 0,191,255), 0.15); transition: filter .2s, transform .1s; user-select: none; -webkit-user-select: none; }
 .sp-tappable:hover { filter: drop-shadow(0 0 7px rgba(var(--btn-glow, 0,191,255), 1)); }
 .sp-tappable:active { transform: scale(0.92); }
-.sp-tappable--icon { font-size: 26px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
+.sp-tappable--icon { font-size: 17px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
 
 /* ── Star info box ── */
 .sp-star-name { font-family: var(--font-han); font-size: 20px; line-height: 1.35; color: var(--info-color, #000073); margin-bottom: 8px; }
