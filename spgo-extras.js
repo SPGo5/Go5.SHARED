@@ -621,7 +621,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
 
 
   // ── 7. Right-hand menu: ✕ exit (red), profile, 📷 screenshot — equal gaps — and the full-screen toggle (browser only) ──
-  var GAP = 14;
+  var GAP = 12;   // = --space-in-block
   function doExit() {
     try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
     try { window.close(); } catch (e) {}                                   // installed app: closes the window -> phone home screen
@@ -645,22 +645,21 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   function fsIcon() { if (!fsB) return; fsB.style.display = fsOK() ? 'flex' : 'none'; fsB.innerHTML = fsOn() ? ICON_FS_ON : ICON_FS_OFF; }
   // exit sits above the profile picture, the camera below it; all three are centred on the same line
   function splashShown() { var e = document.querySelector('.sp-splash-bg'); return !!(e && e.getClientRects().length); }
+  function edgePx() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-edge')); return v > 0 ? v : 20; }   // the ONE edge value, set in spgo-core.css
   function placeRf() {
     if (!rfB) return;
     rfB.style.display = splashShown() ? 'flex' : 'none';
-    rfB.style.bottom = (fsB && fsB.style.display !== 'none' && getComputedStyle(fsB).display !== 'none') ? 'calc(56px + env(safe-area-inset-bottom, 0px))' : 'calc(10px + env(safe-area-inset-bottom, 0px))';
+    rfB.style.bottom = (fsB && fsB.style.display !== 'none' && getComputedStyle(fsB).display !== 'none') ? 'calc(var(--space-edge) + 38px + 8px + env(safe-area-inset-bottom, 0px))' : 'calc(var(--space-edge) + env(safe-area-inset-bottom, 0px))';
   }
   function placeRail() {
     placeRf();
-    var pc = document.getElementById('profile-corner'), vis = pc && getComputedStyle(pc).display !== 'none';
+    var E = edgePx(), pc = document.getElementById('profile-corner'), vis = pc && getComputedStyle(pc).display !== 'none';
+    exitB.style.top = E + 'px'; exitB.style.right = E + 'px'; camB.style.right = E + 'px';                 // exit and camera: distance from the edge = --space-edge
     if (!vis && document.body && document.body.hasAttribute('data-rail-solo')) {    // page without a profile (public page, e.g. Structure): exit on top, camera right below it
-      exitB.style.right = '15px'; camB.style.right = '15px'; exitB.style.top = '10px'; camB.style.top = (10 + 34 + GAP) + 'px'; camB.style.display = 'flex'; return;
+      camB.style.top = (E + 34 + GAP) + 'px'; camB.style.display = 'flex'; return;
     }
-    if (!vis) { exitB.style.right = '22px'; camB.style.display = 'none'; return; }
+    if (!vis) { camB.style.display = 'none'; return; }
     var r = pc.getBoundingClientRect();                                           // the profile box has a fixed width (50px) so the picture, its label and the buttons share one centre line
-    var cx = r.left + r.width / 2, right = Math.round(document.documentElement.clientWidth - cx - 17);
-    exitB.style.right = right + 'px'; camB.style.right = right + 'px';
-    exitB.style.top = Math.max(6, Math.round(r.top - GAP - 34)) + 'px';
     camB.style.top = Math.round(r.bottom + GAP) + 'px'; camB.style.display = 'flex';
   }
   var rfB = null, ICON_SYNC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a8 8 0 0 1 13.6-3.6L20 8.8"/><path d="M20 4.5v4.3h-4.3"/><path d="M19.5 13.5a8 8 0 0 1-13.6 3.6L4 15.2"/><path d="M4 19.5v-4.3h4.3"/></svg>';
