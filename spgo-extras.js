@@ -1057,7 +1057,8 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   //   • full (logo + name + sub-line) on the login page, and on every loading / busy screen: centred in the upper half, the status text on the middle line
   // SUB-APP HEADER = PAGE HEADER  (Header_SubApp.txt:  page-key | title | image link | subtitle   — page-key = the id of the screen)
   //   • every <div class="sp-header"> inside a page shows ITS page's title / picture / subtitle. A missing line or an empty part shows "—" (the space is kept).
-  //   • optional line  scale | 0.7  = size of the page picture (1 = standard).
+  //   • optional line  scale | 0.7  = size of ALL page pictures (1 = standard, allowed 0.2 to 1.5, anything outside is moved to the nearest limit).
+  //   • optional 5th part on a page line  (page-key | title | image | sub | 0.5)  = the size of THAT page's picture only; it beats the scale line.
   // Old apps that have no Header_App.txt / Header_SubApp.txt keep the old header (app-header.txt).
   function fetchTxt(u) { return window.__spTxt(u); }
   function parseLines(t, fn) {
@@ -1096,6 +1097,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     el.innerHTML = '';
     if (isBlank(name)) name = ''; if (isBlank(logo)) logo = ''; if (isBlank(sub)) sub = '';
     el.classList.toggle('sp-header--empty', !name && !logo && !sub);
+    if (scale > 1.5) scale = 1.5; else if (scale > 0 && scale < 0.2) scale = 0.2;      // out of range: use the nearest allowed size (0.2 to 1.5), never silently ignore it
     var okScale = scale > 0 && scale <= 1.5;
     if (okScale) el.style.setProperty('--hdr-logo-scale', String(scale)); else el.style.removeProperty('--hdr-logo-scale');
     el.classList.toggle('sp-header--scaled', okScale && scale < 1);
@@ -1159,13 +1161,13 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       parseLines(appT, function (p) { var k = p[0], v = p.slice(1).join('|').trim(); if (k === 'name' || k === 'logo' || k === 'sub') appHdr[k] = v; if (k === 'logo-scale') scaleApp = parseFloat(v); });
       parseLines(subT, function (p) {
         if (p[0] === 'scale') { pageScale = parseFloat(p[1]); return; }
-        pages[p[0]] = { title: p[1] || '', image: p[2] || '', sub: p[3] || '' };
+        pages[p[0]] = { title: p[1] || '', image: p[2] || '', sub: p[3] || '', scale: parseFloat(p[4]) };     // optional 5th part = the size of THIS page's picture
       });
       Array.prototype.forEach.call(els, function (el) {
         var sc = screenOf(el), id = sc ? sc.id : '', kind = el.getAttribute('data-kind') || (/-login$/.test(id) ? 'app' : 'page');
         if (kind === 'app') { buildHeader(el, appHdr.name, appHdr.logo, appHdr.sub, scaleApp, false); return; }
         var e = pages[el.getAttribute('data-page') || id] || {};
-        buildHeader(el, e.title || '', e.image || '', e.sub || '', pageScale, true);
+        buildHeader(el, e.title || '', e.image || '', e.sub || '', e.scale > 0 ? e.scale : pageScale, true);
       });
       Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (sc) { if (sc.querySelector(':scope > .sp-loading')) addFullHeader(sc); });
       Array.prototype.forEach.call(document.querySelectorAll('.sp-busy'), addFullHeader);
