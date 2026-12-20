@@ -19,7 +19,7 @@ button:active, a.card:active, [onclick]:active {
 /* Profile pic top-right */
 #profile-corner {
   position: fixed;
-  top: 58px;            /* the right-hand menu: exit (top), profile, screenshot camera — equal gaps (see .sp-exit / .sp-cam) */
+  top: calc(var(--space-edge) + 34px + var(--space-in-block));            /* the right-hand menu: exit (top), profile, screenshot camera — equal gaps (see .sp-exit / .sp-cam) */
   right: 14px;
   width: 50px;          /* fixed box: picture + code label centred in it, exit/camera share its centre line */
   z-index: 9999;
@@ -429,7 +429,7 @@ html, body {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 20px 0 16px;
+  padding: 0 0 16px;      /* no top space of its own: the screen edge rule gives it */
   margin-bottom: 24px;
 }
 .back-btn {
@@ -859,11 +859,14 @@ body { isolation: isolate; }
    ONE value is used for the space above, below, left and right of every block. Change it here and every screen follows.
    <div class="sp-blocks"> <div>block</div> <div>block</div> ... </div>     (put it right after the header)
    A block that has several parts (a title + a box) is <div class="sp-block"> : the parts inside use the smaller --space-in-block. */
-:root { --space-block: 24px; --space-block-x: 20px; --space-in-block: 12px; }
+:root { --space-edge: 20px; --space-block: 24px; --space-in-block: 12px; --space-block-x: var(--space-edge); }
+/* EDGE RULE (like page margins in Word): the distance from the top / left / right edge of the screen to the FIRST item is ALWAYS --space-edge,
+   on every screen of every app. Set here ONLY. Apps never write their own top / side padding for a screen; a header, a back row or a block
+   adds NO top space of its own. Everything that floats at an edge (exit, profile, camera ...) takes its distance from --space-edge too. */
 .sp-blocks { position: relative; z-index: 1; width: 100%; max-width: 420px; box-sizing: border-box; padding: var(--space-block) 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-block); }
 .sp-blocks > * { margin-top: 0 !important; margin-bottom: 0 !important; }   /* the standard space is the ONLY space between blocks: a block never adds its own margin */
 .sp-header:has(+ .sp-blocks) { margin-bottom: 0; }   /* the space between the header and the first block is the same standard space */
-.screen { padding-left: var(--space-block-x); padding-right: var(--space-block-x); }   /* left / right edge = the same standard space */
+.screen:not(.sp-edge-free) { padding-top: var(--space-edge) !important; padding-left: var(--space-edge) !important; padding-right: var(--space-edge) !important; }   /* sp-edge-free = full-screen canvases only (structure map, directory list) */   /* left / right edge = the same standard space */
 /* a stack inside a block-list (same gap, no outer padding): <div class="sp-stack"> ... </div> */
 .sp-stack { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-block); }
 .sp-stack > * { margin-top: 0 !important; margin-bottom: 0 !important; }
@@ -969,7 +972,7 @@ body { isolation: isolate; }
    <div class="sp-pop"><div class="sp-pop-card light-box"><button class="sp-pop-x">✕</button><div class="sp-pop-title"></div><div class="sp-pop-text"></div></div></div>
    Show with style.display = 'flex'. Close by the X or by tapping the dark area (add the listener in JS, not onclick).
    ============================================================ */
-.sp-pop { display: none; position: fixed; inset: 0; z-index: 99997; background: rgba(0,0,30,0.82); align-items: center; justify-content: center; flex-direction: column; padding: 24px; }
+.sp-pop { display: none; position: fixed; inset: 0; z-index: 99997; background: rgba(0,0,30,0.82); align-items: center; justify-content: center; flex-direction: column; padding: var(--space-edge); }
 .sp-pop-card { position: relative; border-radius: 14px; width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; padding: 30px 20px 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
 .sp-pop-x, .ks-pop-x { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center;
   border: 1.5px solid rgba(255,255,255,0.7); background: #111111 !important; color: #ffffff !important; font-size: 18px; line-height: 1; cursor: pointer; border-radius: 50%; }
@@ -1027,8 +1030,8 @@ body { isolation: isolate; }
    ============================================================ */
 :root {
   --hdr-height:      min(20svh, 190px);          /* whole header: 1/5 of the screen (OnePlus 13 ≈ 180px) */
-  --hdr-gap:         6px;
-  --hdr-pad-top:     14px;                       /* standard space between the top edge of the screen / the section above and the app name */
+  --hdr-gap:         12px;                       /* the standard space before and after the logo (= --space-in-block) */
+  --hdr-pad-top:     0px;                        /* a header adds no top space of its own: the screen edge rule (--space-edge) does */                       /* standard space between the top edge of the screen / the section above and the app name */
   --hdr-name-font:   'Cinzel', var(--font-han);   /* Latin letters = Cinzel, Chinese characters = the Chinese font (a title may mix both) */
   --hdr-name-size:   22px;
   --hdr-name-color:  #f5f0e8;
@@ -1040,7 +1043,8 @@ body { isolation: isolate; }
 }
 .sp-header { --hdr-sub-h: calc(var(--hdr-sub-size) * 1.5);
   --hdr-logo-h: calc(max(var(--hdr-logo-min), calc(var(--hdr-height) - var(--hdr-pad-top) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-size) * 1.5 - var(--hdr-gap) * 2)) * var(--hdr-logo-scale, 1));   /* --hdr-logo-scale: set per app by  logo-scale | 0.5  in app-header.txt */
-  width: 100%; height: var(--hdr-height); padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; box-sizing: border-box; overflow: visible; position: relative; z-index: 1; margin-bottom: 16px; }   /* overflow visible + above its neighbours: the logo glow is never cut by the header box or painted over by the next section; spgo-extras.js (fit glow) adds the room it needs */
+  width: 100%; height: var(--hdr-height); min-height: calc(var(--hdr-pad-top) + var(--hdr-name-size) * 1.25 + var(--hdr-sub-h) + var(--hdr-logo-min) + var(--hdr-gap) * 2);   /* a short window can never squeeze the logo against the name / the section line */
+  padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; box-sizing: border-box; overflow: visible; position: relative; z-index: 1; margin-bottom: 16px; }   /* overflow visible + above its neighbours: the logo glow is never cut by the header box or painted over by the next section; spgo-extras.js (fit glow) adds the room it needs */
 .sp-header--nosub { --hdr-sub-h: 0px; }          /* added automatically when the app has no section line */
 /* AUTO SPACING for a scaled logo (logo-scale below 1): the header shrinks so the free space around the logo is 1/3 of what a fixed-height header would leave
    (never less than --hdr-gap). Logo scale 1 = the normal fixed-height header above, nothing changes. Glow is allowed to spill past the edges. */
@@ -1094,8 +1098,8 @@ body { isolation: isolate; }
 :root { color-scheme: only light; }   /* "only light" = the page opts out of the phone browser's night mode / force dark, which re-colours light buttons (cream -> olive, lime -> dark green) */
 .sp-exit, .sp-cam, .sp-fs { position: fixed; z-index: 9991; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-appearance: none; appearance: none; padding: 0; }
 .sp-exit, .sp-cam { width: 34px; height: 34px; border-radius: 50%; }
-.sp-exit { top: 10px; right: 22px; border: 1.5px solid rgba(255,255,255,0.7); background: #d62828 !important; color: #ffffff !important; box-shadow: 0 0 10px rgba(255,60,60,0.55); }
-.sp-cam  { top: 150px; right: 22px; display: none; border: 1.5px solid rgba(0,191,255,0.7); background: rgba(0,0,60,0.75) !important; color: #00BFFF !important; box-shadow: 0 0 10px rgba(0,191,255,0.35); }
+.sp-exit { top: var(--space-edge); right: 22px; border: 1.5px solid rgba(255,255,255,0.7); background: #d62828 !important; color: #ffffff !important; box-shadow: 0 0 10px rgba(255,60,60,0.55); }
+.sp-cam  { top: calc(var(--space-edge) + 34px + var(--space-in-block) + 92px); right: 22px; display: none; border: 1.5px solid rgba(0,191,255,0.7); background: rgba(0,0,60,0.75) !important; color: #00BFFF !important; box-shadow: 0 0 10px rgba(0,191,255,0.35); }
 .sp-rf   { position: fixed; left: 10px; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); z-index: 9991; width: 38px; height: 38px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,40,0.55) !important; color: rgba(255,255,255,0.75) !important; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .sp-rf.spin svg { animation: spRfSpin 0.8s linear infinite; }
 @keyframes spRfSpin { to { transform: rotate(360deg); } }
