@@ -1342,3 +1342,7 @@ html.sp-embedded .sp-header { display: none !important; }
 .sp-pillars .han.glow-crisp { text-shadow: 0 0 1px #fff, 0 0 3px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,0.45); }
 .sp-pillars .sp-12do .han { font-size: 36px; }
 .sp-pillars .sp-clock { margin-top: calc(var(--space-block) - var(--space-in-block)); }   /* standard section spacing between the pillars and the clock */
+
+/* SPLASH = exactly one window, never a scroll bar: while a splash is on screen the page cannot scroll, so the credit line and the playback buttons always stay at their edge distance. */
+.screen[id$="-splash"] { height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; }
+html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"]) body { overflow: hidden; }
