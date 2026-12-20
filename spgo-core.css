@@ -1325,3 +1325,16 @@ html.sp-embedded .sp-header { display: none !important; }
 .sp-rng-pick.is-on { opacity: 1; animation: spRngGlow 5s ease-in-out infinite; }
 .sp-rng-help { opacity: 0.85; font-size: 19px; }
 @media (prefers-reduced-motion: reduce) { .sp-rng-pick.is-on { animation: none; filter: drop-shadow(0 0 3px rgba(204,255,0,0.7)); } }
+
+
+/* ── DATE PILLARS (Chinese date labels): SPGo.pillars() in spgo-extras.js owns the ORDER; these classes own the LOOK. One set for every app. ──
+   Information, not a button: no box, no border, no shade. Han size 28 px, gap 8 px, 12DO 36 px on its own row (or same size in the row when compact), 12DO light blue unless a colour rule painted it. */
+.sp-pillars { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-in-block); }
+.sp-pillars-row { display: flex; gap: 8px; width: 100%; }
+.sp-pillar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 2px 4px; }
+.sp-12do { flex: none; }
+.sp-cap { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.35); }
+.sp-pillars .han, .sp-han { font-size: 28px; color: #f5f0e8; text-shadow: 0 0 6px rgba(255,255,255,0.35); }
+.sp-pillars .han.glow-crisp { text-shadow: 0 0 1px #fff, 0 0 3px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,0.45); }
+.sp-pillars .sp-12do .han { font-size: 36px; }
+.sp-pillars .sp-clock { margin-top: calc(var(--space-block) - var(--space-in-block)); }   /* standard section spacing between the pillars and the clock */
