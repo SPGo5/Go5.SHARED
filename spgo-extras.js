@@ -1096,7 +1096,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   //   • full (logo + name + sub-line) on the login page, and on every loading / busy screen: centred in the upper half, the status text on the middle line
   // SUB-APP HEADER = PAGE HEADER  (Header_SubApp.txt:  page-key | title | image link | subtitle   — page-key = the id of the screen)
   //   • every <div class="sp-header"> inside a page shows ITS page's title / picture / subtitle. A missing line or an empty part shows "—" (the space is kept).
-  //   • optional line  scale | 0.7  = size of ALL page pictures (1 = standard, allowed 0.2 to 1.5, anything outside is moved to the nearest limit).
+  //   • optional line  scale | 0.7  = size of ALL page pictures (1 = 110 px high, allowed 0.2 to 5, anything outside is moved to the nearest limit; no limit of 1/5 of the screen).
   //   • optional 5th part on a page line  (page-key | title | image | sub | 0.5)  = the size of THAT page's picture only; it beats the scale line.
   // Old apps that have no Header_App.txt / Header_SubApp.txt keep the old header (app-header.txt).
   function fetchTxt(u) { return window.__spTxt(u); }
@@ -1132,18 +1132,35 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   // a field left empty, or holding only a dash (— – ― - ...), is NOT shown and keeps no space (the txt files keep the dash only to help you find the line)
   function isBlank(v) { return !String(v == null ? '' : v).replace(/[\s\u200B\uFEFF\p{Pd}\u2015\u30FC]/gu, ''); }
   window.SPGo.isBlank = isBlank;
+  // EMPTY (transparent) SPACE round a drawing is cut off once, so the scale number means the size of the DRAWING you see (not of an invisible frame). If the picture cannot be read (no CORS permission) it is shown as it is.
+  function trimLogo(im) {
+    if (im._trimmed || !im.naturalWidth || /\.gif(\?|$)/i.test(im.src) || im.src.indexOf('data:') === 0) return;
+    im._trimmed = true;
+    try {
+      var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      var d = x.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1, X, Y;
+      for (Y = 0; Y < h; Y++) for (X = 0; X < w; X++) if (d[(Y * w + X) * 4 + 3] > 12) { if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+      if (x1 < 0) return;
+      var cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+      if (cw > w * 0.97 && ch > h * 0.97) return;                       // nothing worth cutting
+      var o = document.createElement('canvas'); o.width = cw; o.height = ch; o.getContext('2d').drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+      im.src = o.toDataURL('image/png');                                 // the load event runs again: the picture's shape is then taken from the cut picture
+    } catch (e) {}
+  }
+  // a very large picture is held inside the width of the screen (its height follows), so it is never squeezed or cut: the picture's shape (--hdr-ratio) lets the shared CSS do it
+  function fitLogo(im) { if (im.naturalWidth && im.naturalHeight) { im.style.setProperty('--hdr-ratio', String(im.naturalWidth / im.naturalHeight)); im.classList.add('sp-header-logo--r'); } }
   function buildHeader(el, name, logo, sub, scale, isPage) {
     el.innerHTML = '';
     if (isBlank(name)) name = ''; if (isBlank(logo)) logo = ''; if (isBlank(sub)) sub = '';
     el.classList.toggle('sp-header--empty', !name && !logo && !sub);
-    if (scale > 1.5) scale = 1.5; else if (scale > 0 && scale < 0.2) scale = 0.2;      // out of range: use the nearest allowed size (0.2 to 1.5), never silently ignore it
-    var okScale = scale > 0 && scale <= 1.5;
-    if (okScale) el.style.setProperty('--hdr-logo-scale', String(scale)); else el.style.removeProperty('--hdr-logo-scale');
-    el.classList.toggle('sp-header--scaled', okScale && scale < 1);
+    if (!(scale > 0)) scale = 1;
+    if (scale > 5) scale = 5; else if (scale < 0.2) scale = 0.2;      // allowed 0.2 to 5 (no limit of 1/5 of the screen); out of range = the nearest allowed size
+    el.style.setProperty('--hdr-logo-scale', String(scale));
     el.classList.toggle('sp-header--nosub', !sub);
     el.classList.toggle('sp-header--noname', !name);
     if (name) { var n = document.createElement('div'); n.className = 'sp-header-name'; mixText(n, name); el.appendChild(n); }
-    if (logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.src = clean(logo); el.appendChild(im); }
+    if (logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.crossOrigin = 'anonymous'; im.addEventListener('error', function () { if (im.crossOrigin) { im.removeAttribute('crossorigin'); im.src = clean(logo); } }); im.addEventListener('load', function () { trimLogo(im); fitLogo(im); }); im.src = clean(logo); el.appendChild(im); }
     if (sub) { var sb = document.createElement('div'); sb.className = 'sp-header-sub'; sb.textContent = sub; el.appendChild(sb); }
     watchGlow(el);
   }
