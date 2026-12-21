@@ -957,6 +957,23 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     if (!b) { b = document.createElement('div'); b.id = 'sp-busy-shot'; b.className = 'sp-busy'; b.innerHTML = '<div class="sp-busy-text">Saving</div>'; document.body.appendChild(b); }
     b.classList.toggle('show', !!on);
   }
+  // background pictures are fetched here and put in as data (a picture the browser kept in its cache without CORS permission is otherwise silently dropped by the picture tool and the layer below shows instead)
+  function inlineBgs(root) {
+    var jobs = [];
+    root.querySelectorAll('*').forEach(function (e) {
+      var bi = e.style.backgroundImage;
+      if (!bi || bi.indexOf('url(') === -1) return;
+      var m = bi.match(/url\((["']?)(.+?)\1\)/g) || [];
+      m.forEach(function (full) {
+        var u = full.replace(/^url\((["']?)/, '').replace(/(["']?)\)$/, '');
+        if (u.indexOf('data:') === 0) return;
+        jobs.push(fetch(u, { mode: 'cors', cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (bl) {
+          return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { e.style.backgroundImage = e.style.backgroundImage.split(full).join('url("' + fr.result + '")'); res(); }; fr.onerror = function () { res(); }; fr.readAsDataURL(bl); });
+        }).catch(function () {}));
+      });
+    });
+    return Promise.all(jobs);
+  }
   window.SPGo.screenshot = function (onFinish) {     // onFinish (optional) is called when the picture has been saved (or has failed)
     if (shotBusy) return;
     var src = document.querySelector('.screen.active');
@@ -1060,7 +1077,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       var base = (typeof window.spShotName === 'function' && window.spShotName(src.id)) ||
                  ((document.title || 'SPGo').replace(/[^\w一-鿿]+/g, '-').replace(/^-+|-+$/g, '') + '-' + (src.getAttribute('data-screen-name') || 'screen').replace(/[^\w]+/g, '-'));
       var name = base + '-' + t.getFullYear() + p2(t.getMonth() + 1) + p2(t.getDate()) + '-' + p2(t.getHours()) + p2(t.getMinutes()) + '.png';
-      window.html2canvas(clone, { scale: 2, useCORS: true, backgroundColor: '#00004a', logging: false }).then(function (canvas) {
+      inlineBgs(clone).then(function () { return window.html2canvas(clone, { scale: 2, useCORS: true, backgroundColor: '#00004a', logging: false }); }).then(function (canvas) {
         canvas.toBlob(function (blob) {
           if (!blob) { done('The picture could not be created. Please try again.'); return; }
           var a = document.createElement('a');
