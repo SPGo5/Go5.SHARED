@@ -1316,7 +1316,8 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-set-line .sp-btn { height: 46px; box-sizing: border-box; }
 
 /* Header: a field that is empty or only a dash is not built at all; a header with nothing in it takes no space */
-.sp-header--empty { display: none !important; }
+html.sp-has-trail .sp-header { --hdr-pad-top: calc(36px + var(--hdr-gap)); }   /* the floating app logo (36 px, at the screen edge) is the first item of every page: a page header starts BELOW it, never under it */
+.sp-header--empty { display: block !important; height: calc(36px + var(--hdr-gap)) !important; min-height: 0 !important; margin-bottom: 0 !important; visibility: hidden; pointer-events: none; }   /* a page with no header text / picture: no visible header, BUT the zone under the floating app logo (36 px + gap) stays free, so the first item never slides under the logo */
 .sp-header--noname .sp-header-logo { margin-top: 0; }
 /* Nested inside another app (iframe): the host already shows the title, picture and sub-title */
 html.sp-embedded .sp-header { display: none !important; }
@@ -1346,3 +1347,9 @@ html.sp-embedded .sp-header { display: none !important; }
 /* SPLASH = exactly one window, never a scroll bar: while a splash is on screen the page cannot scroll, so the credit line and the playback buttons always stay at their edge distance. */
 .screen[id$="-splash"] { height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; }
 html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"]) body { overflow: hidden; }
+
+
+/* ── VISIBILITY PICKER (who may see a field): one row of 4 equal small buttons, the chosen one is-on.  <div class="sp-vis"><button class="sp-btn sp-choice sp-vis-btn is-on">🌐 Everyone</button> ... </div>
+   Used by the Contact Book. Same look as the choice tiles (sp-btn sp-choice); only the size is smaller so that four fit in one row at 412 px. ── */
+.sp-vis { display: flex; gap: 6px; width: 100%; }
+.sp-vis-btn { flex: 1; min-width: 0; padding: 9px 2px; font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.02em; line-height: 1.25; }
