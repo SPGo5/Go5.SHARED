@@ -957,7 +957,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     if (!b) { b = document.createElement('div'); b.id = 'sp-busy-shot'; b.className = 'sp-busy'; b.innerHTML = '<div class="sp-busy-text">Saving</div>'; document.body.appendChild(b); }
     b.classList.toggle('show', !!on);
   }
-  window.SPGo.screenshot = function () {
+  window.SPGo.screenshot = function (onFinish) {     // onFinish (optional) is called when the picture has been saved (or has failed)
     if (shotBusy) return;
     var src = document.querySelector('.screen.active');
     if (!src) return;
@@ -965,18 +965,33 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     try { if (typeof window.spShotOverride === 'function' && window.spShotOverride(src.id)) { shotBusy = true; shotBusyUI(true); setTimeout(function () { shotBusy = false; shotBusyUI(false); }, 1200); return; } } catch (e) {}
     shotBusy = true; shotBusyUI(true);
     var wrap = null;
-    var done = function (msg) { if (wrap) wrap.remove(); shotBusy = false; shotBusyUI(false); if (msg) alert(msg); };
+    var done = function (msg) { if (wrap) wrap.remove(); shotBusy = false; shotBusyUI(false); if (msg) alert(msg); try { if (typeof onFinish === 'function') onFinish(!msg); } catch (e) {} };
     loadH2C().then(function (ok) {
       if (!ok) { done('The screenshot tool could not be loaded. Please check your connection and try again.'); return; }
       wrap = document.createElement('div');
       wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + src.offsetWidth + 'px;';
+      var liveAll = src.querySelectorAll('*');
+      for (var ma = 0; ma < liveAll.length; ma++) liveAll[ma].setAttribute('data-sp-a', ma);
       var liveImgs = src.querySelectorAll('img');
       for (var mi = 0; mi < liveImgs.length; mi++) liveImgs[mi].setAttribute('data-sp-i', mi);   // marks, so the copy's pictures can be matched with the real ones
       var clone = src.cloneNode(true);
       for (var mj = 0; mj < liveImgs.length; mj++) liveImgs[mj].removeAttribute('data-sp-i');
+      for (var mk = 0; mk < liveAll.length; mk++) liveAll[mk].removeAttribute('data-sp-a');
       clone.classList.add('active');
       clone.style.cssText = 'display:flex;animation:none;position:relative;overflow:hidden;isolation:isolate;min-height:0;';
-      clone.querySelectorAll('.back-btn, .sp-more, [data-nocap]').forEach(function (e) { e.remove(); });
+      // THE RULE: the picture = the screen as it is, MINUS the operation buttons. An app marks its operation buttons (open / copy / ask another / link buttons ...) with  class="sp-noshot"  (or data-nocap); back, ...-menu are always left out.
+      // A floating item of the screen is never left out by accident: any fixed decorative layer (a background picture, a dimming layer) is copied as a plain layer below the content, with its real computed look.
+      clone.querySelectorAll('[data-sp-a]').forEach(function (ce) {
+        var le = liveAll[+ce.getAttribute('data-sp-a')]; ce.removeAttribute('data-sp-a');
+        if (le && le.tagName === 'CANVAS' && ce.tagName === 'CANVAS') { try { ce.width = le.width; ce.height = le.height; ce.getContext('2d').drawImage(le, 0, 0); } catch (e) {} return; }   // a copied canvas is blank: its pixels are copied too (wheels, charts, drawings)
+        if (!le || le.matches('.sp-page-bg, .sp-page-bg-dim, .sp-splash-bg')) return;
+        var cs0 = getComputedStyle(le);
+        if (cs0.position !== 'fixed' || cs0.display === 'none' || le.children.length || (le.textContent || '').trim()) return;
+        var bi0 = cs0.backgroundImage, bc0 = cs0.backgroundColor;
+        ce.style.position = 'absolute'; ce.style.inset = '0'; ce.style.zIndex = '-1'; ce.style.width = 'auto'; ce.style.height = 'auto';
+        ce.style.backgroundImage = bi0; ce.style.backgroundColor = bc0; ce.style.backgroundSize = cs0.backgroundSize; ce.style.backgroundPosition = cs0.backgroundPosition; ce.style.backgroundRepeat = cs0.backgroundRepeat;
+      });
+      clone.querySelectorAll('.back-btn, .sp-more, .sp-noshot, [data-nocap]').forEach(function (e) { e.remove(); });
       // the picture + its dimming layer: copied with their real (computed) values, as plain absolute layers below the content (the picture tool does not resolve var() and fixed layers)
       var liveBg = src.querySelector('.sp-page-bg'), liveDim = src.querySelector('.sp-page-bg-dim');
       var dimCol = liveDim ? getComputedStyle(liveDim).backgroundColor : '', bgImg = liveBg ? getComputedStyle(liveBg).backgroundImage : '';
@@ -1005,6 +1020,13 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
           cc.style.cssText = 'font-family:' + cs2.fontFamily + ';font-size:' + cs2.fontSize + ';letter-spacing:' + cs2.letterSpacing + ';color:' + cs2.color + ';margin-top:3px;max-width:50px;text-align:center;overflow:hidden;white-space:nowrap;';
         }
         clone.appendChild(p);
+      }
+      var al = document.getElementById('sp-app-logo');                         // the floating app logo is part of the screen: it stays in the picture
+      if (al && al.offsetWidth && document.getElementById('sp-trail') && getComputedStyle(document.getElementById('sp-trail')).display !== 'none') {
+        var ai = document.createElement('img'); ai.crossOrigin = 'anonymous'; ai.src = al.src; ai.alt = '';
+        var ar = al.getBoundingClientRect(), sr = src.getBoundingClientRect();
+        ai.style.cssText = 'position:absolute;z-index:5;left:' + (ar.left - sr.left) + 'px;top:' + ar.top + 'px;width:' + ar.width + 'px;height:' + ar.height + 'px;object-fit:contain;';
+        clone.appendChild(ai);
       }
       try { if (typeof window.spShotPrepare === 'function') window.spShotPrepare(clone, src.id); } catch (e) {}
       // the picture tool draws diagonal gradients badly: pressable buttons are photographed with a flat colour (the average of the gradient)
@@ -1129,7 +1151,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       box.appendChild(el); trailRender(box, el);
     }
     el.src = clean(appHdr.logo);
-    function sync() { var act = document.querySelector('.screen.active'); var hide = !act || /-(login|verify|splash)$/.test(act.id); box.style.display = hide ? 'none' : 'flex'; }
+    function sync() { var act = document.querySelector('.screen.active'); var hide = !act || /-(login|verify|splash)$/.test(act.id); box.style.display = hide ? 'none' : 'flex'; document.documentElement.classList.toggle('sp-has-trail', !hide); }
     sync();
     if (!el._obs) { el._obs = true; new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); }
   }
