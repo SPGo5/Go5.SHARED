@@ -1039,17 +1039,15 @@ body { isolation: isolate; }
   --hdr-sub-size:    10px;
   --hdr-sub-color:   #e0b0ff;
   --hdr-sub-spacing: 0.2em;
+  --hdr-logo-base:   110px;                      /* picture height at scale 1 */
   --hdr-logo-min:    40px;
 }
-.sp-header { --hdr-sub-h: calc(var(--hdr-sub-size) * 1.5);
-  --hdr-logo-h: calc(max(var(--hdr-logo-min), calc(var(--hdr-height) - var(--hdr-pad-top) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-size) * 1.5 - var(--hdr-gap) * 2)) * var(--hdr-logo-scale, 1));   /* --hdr-logo-scale: set per app by  logo-scale | 0.5  in app-header.txt */
-  width: 100%; height: var(--hdr-height); min-height: calc(var(--hdr-pad-top) + var(--hdr-name-size) * 1.25 + var(--hdr-sub-h) + var(--hdr-logo-min) + var(--hdr-gap) * 2);   /* a short window can never squeeze the logo against the name / the section line */
-  padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; box-sizing: border-box; overflow: visible; position: relative; z-index: 1; margin-bottom: 16px; }   /* overflow visible + above its neighbours: the logo glow is never cut by the header box or painted over by the next section; spgo-extras.js (fit glow) adds the room it needs */
-.sp-header--nosub { --hdr-sub-h: 0px; }          /* added automatically when the app has no section line */
-/* AUTO SPACING for a scaled logo (logo-scale below 1): the header shrinks so the free space around the logo is 1/3 of what a fixed-height header would leave
-   (never less than --hdr-gap). Logo scale 1 = the normal fixed-height header above, nothing changes. Glow is allowed to spill past the edges. */
-.sp-header--scaled { height: auto; justify-content: flex-start; overflow: visible;
-  gap: max(var(--hdr-gap), calc((var(--hdr-height) - var(--hdr-pad-top) - var(--hdr-name-size) * 1.25 - var(--hdr-sub-h) - var(--hdr-logo-h)) / 6)); }
+/* THE HEADER HAS NO FIXED HEIGHT ANY MORE. Title and sub-title have one fixed size (--hdr-name-size, --hdr-sub-size) and are never scaled.
+   The PICTURE is the only thing that scales: height = --hdr-logo-base x scale (scale | N in Header_SubApp.txt, or the 5th part of a page line). No upper limit of 1/5 of the screen:
+   a picture to pray to can be as big as you like (it is only held inside the screen width). A part that is empty (or only a dash) is not built, so it takes no space; the gap between the parts present is always --hdr-gap. */
+.sp-header { --hdr-logo-h: calc(var(--hdr-logo-base, 110px) * var(--hdr-logo-scale, 1));
+  width: 100%; height: auto; min-height: 0; gap: var(--hdr-gap);
+  padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; box-sizing: border-box; overflow: visible; position: relative; z-index: 1; margin-bottom: 16px; }   /* overflow visible + above its neighbours: the logo glow is never cut by the header */
 .sp-header-name { flex: none; font-family: var(--hdr-name-font); font-size: var(--hdr-name-size); line-height: 1.25; color: var(--hdr-name-color); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
 .sp-header-sub  { flex: none; font-family: var(--hdr-sub-font); font-size: var(--hdr-sub-size); line-height: 1.5; letter-spacing: var(--hdr-sub-spacing); color: var(--hdr-sub-color); }
 .sp-header-logo {
@@ -1184,6 +1182,7 @@ textarea.sp-input { resize: none; }
   filter: drop-shadow(0 0 8px rgba(var(--brand-glow),0.95)) drop-shadow(0 0 28px rgba(var(--brand-glow),0.55)); }
 .screen.sp-apphdr-host:has(> .sp-apphdr-full) { padding-bottom: 0; justify-content: center; }
 .sp-apphdr-full ~ .sp-loading-img { display: none; }
+.sp-header-logo.sp-header-logo--r { height: auto; width: min(100%, calc(var(--hdr-logo-h) * var(--hdr-ratio))); }   /* set by the script when the picture's shape is known: as high as the scale says, but never wider than the screen */
 .sp-header-logo--empty { display: flex; align-items: center; justify-content: center; width: var(--hdr-logo-h); min-width: 40px; color: rgba(255,255,255,0.35); font-size: 28px; filter: none; }
 
 /* ── SPLASH CREDIT (centre-bottom, above the player): text after the | in splashes.txt, changes with the picture ── */
