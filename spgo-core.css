@@ -1352,3 +1352,14 @@ html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"])
    Used by the Contact Book. Same look as the choice tiles (sp-btn sp-choice); only the size is smaller so that four fit in one row at 412 px. ── */
 .sp-vis { display: flex; gap: 6px; width: 100%; }
 .sp-vis-btn { flex: 1; min-width: 0; padding: 9px 2px; font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.02em; line-height: 1.25; }
+
+/* ── EXTERNAL LINK BUTTON (a button that opens ANOTHER site) ──
+   Always: the logo image of that site on the left of the text, and the diagonal arrow ↗ at the end of the text. Markup:
+   <a class="sp-btn sp-btn--std sp-ext" href="https://…" target="_blank" rel="noopener"><img class="sp-ext-logo" src="logo link" alt=""><span>Text ↗</span></a> */
+.sp-ext { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; text-decoration: none; margin-bottom: 12px; box-sizing: border-box; }
+.sp-ext-logo { width: 20px; height: 20px; object-fit: contain; flex: none; }
+
+/* ── Settings box: the Saved picture choice (two stacked choice buttons under a title + info icon) ── */
+.sp-set-pic { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.sp-set-pic-title { flex: 1; text-align: left; font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.sp-set-pic-btn { width: 100%; padding: 10px 12px; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.04em; }
