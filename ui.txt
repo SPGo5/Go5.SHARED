@@ -13,6 +13,11 @@ menu.profile | Profile 📝
 menu.settings | Settings ⚙️
 profile.title | Profile 📝
 settings.title | Settings ⚙️
+settings.pic | Saved picture
+settings.pic.png | PNG · perfect copy (about 1.4 MB)
+settings.pic.jpg | JPEG 75% · small (about a tenth of the size)
+settings.pic.info.title | Saved picture
+settings.pic.info.text | The picture saved by the camera button.\nPNG is a perfect copy of the screen, but a large file (about 1.4 MB).\nJPEG 75% is about a tenth of that size and looks almost the same on a phone; on a large screen you may notice a little softness around small text and glows.\nYour choice is kept on this device and on your account, so it comes back even after you clear the browser.
 settings.refresh | Reload text files
 settings.version | Version info
 version.title | Version info
