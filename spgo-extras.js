@@ -695,7 +695,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     '--info-bg': '#e4e7ee', '--page-dim': '0.78', '--info-color': '#000073', '--info-font': "'Inter', sans-serif", 'google-font': 'Inter:wght@400;500;600',
     'menu.profile': 'Profile 📝', 'menu.settings': 'Settings ⚙️',
     'profile.title': 'Profile 📝',
-    'settings.title': 'Settings ⚙️', 'settings.pic': 'Saved picture', 'settings.pic.png': 'PNG · perfect copy (about 1.4 MB)', 'settings.pic.jpg': 'JPEG 75% · small (about a tenth of the size)', 'settings.pic.info.title': 'Saved picture', 'settings.pic.info.text': 'The picture saved by the camera button.\nPNG is a perfect copy of the screen, but a large file (about 1.4 MB).\nJPEG 75% is about a tenth of that size and looks almost the same on a phone; on a large screen you may notice a little softness around small text and glows.\nYour choice is kept on this device and on your account, so it comes back even after you clear the browser.', 'settings.refresh': 'Reload text files', 'settings.version': 'Version info', 'version.title': 'Version info', 'version.info.title': 'Version info', 'version.info.text': 'Press the button to see when this app was last updated. If you just uploaded a new version, check that the time here has changed.', 'version.none': 'Last Updated: not available',
+    'settings.title': 'Settings ⚙️', 'settings.pic': 'Saved pictures', 'settings.pic.info.title': 'Saved pictures', 'settings.pic.info.text': 'The format of the picture saved by the camera button. Your choice is kept on this device and on your account, so it comes back even after you clear the browser.', 'settings.pic.png.info.title': 'PNG', 'settings.pic.png.info.text': 'A perfect copy of the screen. The file is large (about 1.4 MB). This is the standard.', 'settings.pic.jpg.info.title': 'JPEG 75%', 'settings.pic.jpg.info.text': 'Small: about a tenth of the size. It looks almost the same on a phone; on a large screen you may notice a little softness around small text and glows.', 'settings.refresh': 'Reload text files', 'settings.version': 'Version info', 'version.title': 'Version info', 'version.info.title': 'Version info', 'version.info.text': 'Press the button to see when this app was last updated. If you just uploaded a new version, check that the time here has changed.', 'version.none': 'Last Updated: not available',
     'settings.info.title': 'Reload text files',
     'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
     'star.denote.p': 'Personal', 'star.denote.α': 'Annual', 'star.denote.σ': 'Seasonal', 'star.denote.λ': 'Lunar', 'star.denote.ς': '28 constellation-based', 'star.denote.卦': 'Bagua-based', 'star.denote.υ': 'Uncertain', 'star.denote.β': 'beta/testing',
@@ -801,7 +801,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       var marks = starMarks(nm);
       if (marks.length) {
         node.appendChild(mkEl('div', 'sp-info-sep'));
-        marks.forEach(function (k) { node.appendChild(mkEl('div', 'sp-star-note', '(' + k + ') ~ ' + say('star.denote.' + k))); });
+        marks.forEach(function (k) { node.appendChild(mkEl('div', 'sp-footnote sp-star-note', '(' + k + ') ~ ' + say('star.denote.' + k))); });
       }
       return window.SPGo.info({ node: node });
     });
@@ -924,16 +924,25 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         vb.onclick = function () { window.SPGo.info({ title: say('version.title'), text: lastUpdated() || say('version.none') }); };
         var vi = mkEl('button', 'sp-set-info', 'ℹ️'); vi.type = 'button'; vi.setAttribute('aria-label', 'About this'); vi.onclick = function () { window.SPGo.infoKey('version.info'); };
         vline.appendChild(vb); vline.appendChild(vi); row.appendChild(vline);
-        var pl = mkEl('div', 'sp-set-pic');                       // SAVED PICTURE: PNG (perfect, default) or JPEG 75 % (small)
-        var ptop = mkEl('div', 'sp-set-line'); ptop.appendChild(mkEl('div', 'sp-set-pic-title', say('settings.pic')));
-        var pinfo = mkEl('button', 'sp-set-info', 'ℹ️'); pinfo.type = 'button'; pinfo.setAttribute('aria-label', 'About this'); pinfo.onclick = function () { window.SPGo.infoKey('settings.pic.info'); };
-        ptop.appendChild(pinfo); pl.appendChild(ptop);
-        [['png', 'settings.pic.png'], ['jpg75', 'settings.pic.jpg']].forEach(function (o) {
-          var b = mkEl('button', 'sp-btn sp-choice sp-set-pic-btn' + (window.SPGo.pref('shotFormat') === o[0] ? ' is-on' : ''), say(o[1])); b.type = 'button';
-          b.onclick = function () { window.SPGo.setPref('shotFormat', o[0]); pl.querySelectorAll('.sp-set-pic-btn').forEach(function (x) { x.classList.remove('is-on'); }); b.classList.add('is-on'); };
-          pl.appendChild(b);
-        });
-        row.appendChild(pl); prefSynced = ''; prefSync();
+        var pline = mkEl('div', 'sp-set-line');                   // SAVED PICTURES: same layout as the two lines above (a button + an info icon); the button opens the check list
+        var pb = mkEl('button', 'sp-btn sp-set-refresh', say('settings.pic')); pb.type = 'button';
+        pb.onclick = function () {
+          menuPop(say('settings.pic'), function (prow) {
+            [['png', 'PNG', 'settings.pic.png.info'], ['jpg75', 'JPEG 75%', 'settings.pic.jpg.info']].forEach(function (o) {
+              var ln = mkEl('div', 'sp-set-line');
+              var ob = mkEl('button', 'sp-btn sp-set-refresh sp-set-check'); ob.type = 'button'; ob.setAttribute('data-f', o[0]);
+              ob.textContent = (window.SPGo.pref('shotFormat') === o[0] ? '☑  ' : '☐  ') + o[1];
+              ob.onclick = function () {
+                window.SPGo.setPref('shotFormat', o[0]);
+                prow.querySelectorAll('.sp-set-check').forEach(function (x) { x.textContent = (x.getAttribute('data-f') === o[0] ? '☑  ' : '☐  ') + (x.getAttribute('data-f') === 'png' ? 'PNG' : 'JPEG 75%'); });
+              };
+              var oi = mkEl('button', 'sp-set-info', 'ℹ️'); oi.type = 'button'; oi.setAttribute('aria-label', 'About this'); oi.onclick = function () { window.SPGo.infoKey(o[2]); };
+              ln.appendChild(ob); ln.appendChild(oi); prow.appendChild(ln);
+            });
+          });
+        };
+        var pi = mkEl('button', 'sp-set-info', 'ℹ️'); pi.type = 'button'; pi.setAttribute('aria-label', 'About this'); pi.onclick = function () { window.SPGo.infoKey('settings.pic.info'); };
+        pline.appendChild(pb); pline.appendChild(pi); row.appendChild(pline); prefSynced = ''; prefSync();
       });
     });
     uiLoad().then(function () { bp.textContent = say('menu.profile'); bs.textContent = say('menu.settings'); });
