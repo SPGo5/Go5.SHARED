@@ -1282,7 +1282,10 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 @keyframes spStarGlow { 0%,100% { box-shadow: 0 0 5px 1px rgba(204,255,0,.45); } 50% { box-shadow: 0 0 11px 3px rgba(204,255,0,.8); } }
 .sp-star-sora img { width: 40px; height: 40px; display: block; }
 .sp-star-sora.is-off { opacity: 0.25; pointer-events: none; filter: grayscale(1); }
-.sp-star-note { font-size: 13.5px; line-height: 1.6; color: var(--info-color, #000073); }
+/* Star message (column C, Satisfy font): same light blue as the question recap in GYO (--hand-color); the font stays. */
+.sp-star-c.sp-satisfy { color: var(--hand-color) !important; }
+/* FOOTNOTE (shared): notes under the divider of an info box are 8/11 of the normal info text (11 px text -> 8 px footnote). */
+.sp-footnote, .sp-star-note { font-size: calc(var(--info-note-ratio, 0.7273) * 16px); line-height: 1.5; color: var(--info-color, #000073); }
 
 /* ── ℹ️ in the top-left corner: the standard place for the info button of a single-screen app and of the first page of an app (like the splash). ── */
 .sp-info-corner { position: fixed; left: calc(var(--space-edge) - 7px); top: calc(var(--space-edge) - 7px + env(safe-area-inset-top, 0px));   /* 38 px box, 24 px symbol: the SYMBOL sits at the edge value */ z-index: 9991; width: 38px; height: 38px; padding: 0; border: none; background: none; font-size: 24px; line-height: 1; cursor: pointer; filter: drop-shadow(0 1px 3px rgba(0,0,30,0.8)); }
@@ -1358,8 +1361,3 @@ html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"])
    <a class="sp-btn sp-btn--std sp-ext" href="https://…" target="_blank" rel="noopener"><img class="sp-ext-logo" src="logo link" alt=""><span>Text ↗</span></a> */
 .sp-ext { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; text-decoration: none; margin-bottom: 12px; box-sizing: border-box; }
 .sp-ext-logo { width: 20px; height: 20px; object-fit: contain; flex: none; }
-
-/* ── Settings box: the Saved picture choice (two stacked choice buttons under a title + info icon) ── */
-.sp-set-pic { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
-.sp-set-pic-title { flex: 1; text-align: left; font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
-.sp-set-pic-btn { width: 100%; padding: 10px 12px; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.04em; }
