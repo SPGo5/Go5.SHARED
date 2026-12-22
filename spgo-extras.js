@@ -695,7 +695,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     '--info-bg': '#e4e7ee', '--page-dim': '0.78', '--info-color': '#000073', '--info-font': "'Inter', sans-serif", 'google-font': 'Inter:wght@400;500;600',
     'menu.profile': 'Profile 📝', 'menu.settings': 'Settings ⚙️',
     'profile.title': 'Profile 📝',
-    'settings.title': 'Settings ⚙️', 'settings.refresh': 'Reload text files', 'settings.version': 'Version info', 'version.title': 'Version info', 'version.info.title': 'Version info', 'version.info.text': 'Press the button to see when this app was last updated. If you just uploaded a new version, check that the time here has changed.', 'version.none': 'Last Updated: not available',
+    'settings.title': 'Settings ⚙️', 'settings.pic': 'Saved picture', 'settings.pic.png': 'PNG · perfect copy (about 1.4 MB)', 'settings.pic.jpg': 'JPEG 75% · small (about a tenth of the size)', 'settings.pic.info.title': 'Saved picture', 'settings.pic.info.text': 'The picture saved by the camera button.\nPNG is a perfect copy of the screen, but a large file (about 1.4 MB).\nJPEG 75% is about a tenth of that size and looks almost the same on a phone; on a large screen you may notice a little softness around small text and glows.\nYour choice is kept on this device and on your account, so it comes back even after you clear the browser.', 'settings.refresh': 'Reload text files', 'settings.version': 'Version info', 'version.title': 'Version info', 'version.info.title': 'Version info', 'version.info.text': 'Press the button to see when this app was last updated. If you just uploaded a new version, check that the time here has changed.', 'version.none': 'Last Updated: not available',
     'settings.info.title': 'Reload text files',
     'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
     'star.denote.p': 'Personal', 'star.denote.α': 'Annual', 'star.denote.σ': 'Seasonal', 'star.denote.λ': 'Lunar', 'star.denote.ς': '28 constellation-based', 'star.denote.卦': 'Bagua-based', 'star.denote.υ': 'Uncertain', 'star.denote.β': 'beta/testing',
@@ -862,6 +862,34 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     pop.addEventListener('click', function (e) { if (e.target === pop) close(); });
     document.body.appendChild(pop); pop.style.display = 'flex'; return close;
   }
+  // ── PERSONAL SETTINGS: SPGo.pref(key) / SPGo.setPref(key, value). Kept on this device AND on the server under the person's e-mail (GAS action prefSet / prefGet, Preferences.gs), so clearing the browser's memory does not lose them: they come back a moment after the next log in. ──
+  var PREF_DEFAULTS = { shotFormat: 'png' };
+  window.SPGo.pref = function (k) { try { var v = localStorage.getItem('sp_pref_' + k); if (v) return v; } catch (e) {} return PREF_DEFAULTS[k]; };
+  function prefEmail() { try { var u = JSON.parse(localStorage.getItem('go_saved_user') || 'null'); return (u && u.email) ? String(u.email).trim().toLowerCase() : ''; } catch (e) { return ''; } }
+  function prefGas(params) {
+    return new Promise(function (resolve) {
+      if (typeof GAS_URL === 'undefined' && !window.GAS_URL) { resolve(null); return; }
+      var cb = 'prefCB_' + Date.now() + '_' + Math.floor(Math.random() * 9999), sc = document.createElement('script');
+      var t = setTimeout(function () { clean(); resolve(null); }, 15000);
+      function clean() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (sc.parentNode) sc.parentNode.removeChild(sc); }
+      window[cb] = function (d) { clean(); resolve(d); }; sc.onerror = function () { clean(); resolve(null); };
+      document.head.appendChild(sc); sc.src = (typeof GAS_URL !== 'undefined' ? GAS_URL : window.GAS_URL) + '?' + params + '&callback=' + cb;
+    });
+  }
+  window.SPGo.setPref = function (k, v) {
+    try { localStorage.setItem('sp_pref_' + k, v); } catch (e) {}
+    var em = prefEmail(); if (em) prefGas('action=prefSet&email=' + encodeURIComponent(em) + '&key=' + encodeURIComponent(k) + '&value=' + encodeURIComponent(v));
+  };
+  var prefSynced = '';
+  function prefSync() {
+    var em = prefEmail(); if (!em || prefSynced === em) return; prefSynced = em;
+    Object.keys(PREF_DEFAULTS).forEach(function (k) {
+      prefGas('action=prefGet&email=' + encodeURIComponent(em) + '&key=' + encodeURIComponent(k)).then(function (d) {
+        if (d && d.value) { try { localStorage.setItem('sp_pref_' + k, d.value); } catch (e) {} }
+      });
+    });
+  }
+  setInterval(prefSync, 3000); setTimeout(prefSync, 1500);        // once per login on this device
   // the menu that opens when the profile picture is pressed:  Profile 📝 · Settings ⚙️ · Log out   (built here for every app from the app's own #logout-popup)
   function profileMenu() {
     var lp = document.getElementById('logout-popup'); if (!lp || lp.getAttribute('data-sp-menu')) return;
@@ -896,6 +924,16 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
         vb.onclick = function () { window.SPGo.info({ title: say('version.title'), text: lastUpdated() || say('version.none') }); };
         var vi = mkEl('button', 'sp-set-info', 'ℹ️'); vi.type = 'button'; vi.setAttribute('aria-label', 'About this'); vi.onclick = function () { window.SPGo.infoKey('version.info'); };
         vline.appendChild(vb); vline.appendChild(vi); row.appendChild(vline);
+        var pl = mkEl('div', 'sp-set-pic');                       // SAVED PICTURE: PNG (perfect, default) or JPEG 75 % (small)
+        var ptop = mkEl('div', 'sp-set-line'); ptop.appendChild(mkEl('div', 'sp-set-pic-title', say('settings.pic')));
+        var pinfo = mkEl('button', 'sp-set-info', 'ℹ️'); pinfo.type = 'button'; pinfo.setAttribute('aria-label', 'About this'); pinfo.onclick = function () { window.SPGo.infoKey('settings.pic.info'); };
+        ptop.appendChild(pinfo); pl.appendChild(ptop);
+        [['png', 'settings.pic.png'], ['jpg75', 'settings.pic.jpg']].forEach(function (o) {
+          var b = mkEl('button', 'sp-btn sp-choice sp-set-pic-btn' + (window.SPGo.pref('shotFormat') === o[0] ? ' is-on' : ''), say(o[1])); b.type = 'button';
+          b.onclick = function () { window.SPGo.setPref('shotFormat', o[0]); pl.querySelectorAll('.sp-set-pic-btn').forEach(function (x) { x.classList.remove('is-on'); }); b.classList.add('is-on'); };
+          pl.appendChild(b);
+        });
+        row.appendChild(pl); prefSynced = ''; prefSync();
       });
     });
     uiLoad().then(function () { bp.textContent = say('menu.profile'); bs.textContent = say('menu.settings'); });
@@ -1076,7 +1114,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       var t = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
       var base = (typeof window.spShotName === 'function' && window.spShotName(src.id)) ||
                  ((document.title || 'SPGo').replace(/[^\w一-鿿]+/g, '-').replace(/^-+|-+$/g, '') + '-' + (src.getAttribute('data-screen-name') || 'screen').replace(/[^\w]+/g, '-'));
-      var name = base + '-' + t.getFullYear() + p2(t.getMonth() + 1) + p2(t.getDate()) + '-' + p2(t.getHours()) + p2(t.getMinutes()) + '.png';
+      var name = base + '-' + t.getFullYear() + p2(t.getMonth() + 1) + p2(t.getDate()) + '-' + p2(t.getHours()) + p2(t.getMinutes()) + (window.SPGo.pref('shotFormat') === 'jpg75' ? '.jpg' : '.png');
       inlineBgs(clone).then(function () { return window.html2canvas(clone, { scale: 2, useCORS: true, backgroundColor: '#00004a', logging: false }); }).then(function (canvas) {
         canvas.toBlob(function (blob) {
           if (!blob) { done('The picture could not be created. Please try again.'); return; }
@@ -1085,7 +1123,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
           document.body.appendChild(a); a.click(); a.remove();
           setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
           done();
-        }, 'image/png');
+        }, window.SPGo.pref('shotFormat') === 'jpg75' ? 'image/jpeg' : 'image/png', 0.75);          // the person's choice (Settings): PNG = perfect copy (default), JPEG 75 % = about a tenth of the size
       }).catch(function () { done('The picture could not be created. Please try again.'); });
     });
   };
@@ -1149,7 +1187,20 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     } catch (e) {}
   }
   // a very large picture is held inside the width of the screen (its height follows), so it is never squeezed or cut: the picture's shape (--hdr-ratio) lets the shared CSS do it
-  function fitLogo(im) { if (im.naturalWidth && im.naturalHeight) { im.style.setProperty('--hdr-ratio', String(im.naturalWidth / im.naturalHeight)); im.classList.add('sp-header-logo--r'); } }
+  function fitLogo(im) { if (im.naturalWidth && im.naturalHeight) { im.style.setProperty('--hdr-ratio', String(im.naturalWidth / im.naturalHeight)); im.classList.add('sp-header-logo--r'); } hdrDebug(im); }
+  // add  ?hdrdebug=1  to the address of an app (once; ?hdrdebug=0 turns it off) to see, under each header picture, why it has the size it has (for the owner / Claude, never shown otherwise)
+  try { if (/[?&]hdrdebug=1/.test(location.search)) sessionStorage.setItem('sp_hdrdebug', '1'); if (/[?&]hdrdebug=0/.test(location.search)) sessionStorage.removeItem('sp_hdrdebug'); } catch (e) {}
+  function hdrDebug(im) {
+    var on = false; try { on = sessionStorage.getItem('sp_hdrdebug') === '1'; } catch (e) {}
+    if (!on) return;
+    var h = im.parentElement; if (!h) return;
+    var d = h.querySelector('.sp-hdr-debug'); if (!d) { d = document.createElement('div'); d.className = 'sp-hdr-debug'; d.style.cssText = 'font:11px monospace;color:#ff0;background:#000;padding:2px 6px;'; h.appendChild(d); }
+    function upd() {
+      var cs = getComputedStyle(h), want = parseFloat(cs.getPropertyValue('--hdr-logo-base') || 110) * parseFloat(h.style.getPropertyValue('--hdr-logo-scale') || 1), r = im.getBoundingClientRect();
+      d.textContent = 'scale ' + h.style.getPropertyValue('--hdr-logo-scale') + ' | picture ' + im.naturalWidth + 'x' + im.naturalHeight + ' | wanted ' + Math.round(want) + ' px high | shown ' + Math.round(r.width) + 'x' + Math.round(r.height) + (r.height + 2 < want ? ' | HELD BY THE SCREEN WIDTH (the picture is wide)' : '');
+    }
+    upd(); if (!d._t) d._t = setInterval(upd, 1000);
+  }
   function buildHeader(el, name, logo, sub, scale, isPage) {
     el.innerHTML = '';
     if (isBlank(name)) name = ''; if (isBlank(logo)) logo = ''; if (isBlank(sub)) sub = '';
