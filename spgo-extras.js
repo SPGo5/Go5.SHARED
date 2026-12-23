@@ -806,20 +806,29 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       return window.SPGo.info({ node: node });
     });
   };
-  // ── 60 Jiazi (sexagenary) names in running text: every one (丙午, Bính Ngọ …) gets a character border (class sp-jiazi). SPGo.markJiazi(element). Looks: spgo-core.css ──
-  var JZ_ST = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'], JZ_BR = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
-  var JZ_VS = ['Giáp','Ất','Bính','Đinh','Mậu','Kỷ|Kỉ','Canh','Tân','Nhâm','Quý'], JZ_VB = ['Tý|Tí','Sửu','Dần','Mão','Thìn','Tỵ|Tị','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
-  var jzZh = [], jzVn = [];
-  for (var jn = 0; jn < 60; jn++) { jzZh.push(JZ_ST[jn % 10] + JZ_BR[jn % 12]); jzVn.push('(?:' + JZ_VS[jn % 10] + ')[ \u00A0]+(?:' + JZ_VB[jn % 12] + ')'); }
-  var JZ_RE = new RegExp('(' + jzZh.join('|') + ')|(?<![\\p{L}])(' + jzVn.join('|') + ')(?![\\p{L}])', 'giu');
-  window.SPGo.markJiazi = function (root) {
-    if (!root) return;
+  // ── 60 Jiazi names in running text (丙午, Bính Ngọ …): every one gets a character border (class sp-jiazi). Looks: spgo-core.css ──
+  // SPGo.markJiazi(element, dict, day): dict = the Han Viet dictionary of the app, { term: { hv } } read from Go5.SHARED/hanviet.txt (the ONE source of the names
+  // and of their spelling). A term made of one stem + one branch is a Jiazi. day = { zh, hv } (optional): that day's name gets the extra class is-day.
+  window.SPGo.markJiazi = function (root, dict, day) {
+    if (!root || !dict) return;
+    var zh = [], hv = [], map = {}, esc = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    Object.keys(dict).forEach(function (k) {
+      if (!/^[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]$/.test(k)) return;
+      zh.push(k); map[k] = k;
+      var v = (dict[k].hv || '').normalize('NFC').trim(); if (v) { hv.push(esc(v).replace(/\s+/g, '[ \\u00A0]+')); map[v.toLowerCase()] = k; }
+    });
+    if (!zh.length) return;
+    var re = new RegExp('(' + zh.join('|') + ')|(?<![\\p{L}])(' + hv.join('|') + ')(?![\\p{L}])', 'giu');
+    var isDay = function (t) { return day && (t === day.zh || (day.hv && t.toLowerCase().replace(/\s+/g, ' ') === String(day.hv).toLowerCase())); };
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
     while ((n = w.nextNode())) { if (!(n.parentNode && n.parentNode.classList && n.parentNode.classList.contains('sp-jiazi'))) list.push(n); }
     list.forEach(function (t) {
       var txt = t.nodeValue.normalize('NFC'), last = 0, m, frag = document.createDocumentFragment(), hit = false;
-      JZ_RE.lastIndex = 0;
-      while ((m = JZ_RE.exec(txt))) { hit = true; if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index))); frag.appendChild(mkEl('span', 'sp-jiazi', m[0])); last = m.index + m[0].length; }
+      re.lastIndex = 0;
+      while ((m = re.exec(txt))) {
+        hit = true; if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+        frag.appendChild(mkEl('span', isDay(m[0].replace(/\u00A0/g, ' ')) ? 'sp-jiazi is-day' : 'sp-jiazi', m[0])); last = m.index + m[0].length;
+      }
       if (!hit) return;
       if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
       t.parentNode.replaceChild(frag, t);
