@@ -8,7 +8,7 @@
                 An app may add its own small <style> only for what exists in that app alone.
    NOTE       : this note is only a comment. It does nothing and can be left as it is.
    ========================================================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
+@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -996,8 +996,15 @@ body { isolation: isolate; }
 .sp-dp-row { display: flex; gap: 10px; width: 100%; margin-bottom: 22px; }
 /* The calendar icon is an IMAGE that is itself the button: no box, no border, no background.
    It signals "pressable" by a slow soft glow pulse; it pops up when hovered and presses in when tapped. */
-.sp-dp-row .sp-dp-icon { flex: none; width: 54px; padding: 0; margin: 0; background: none; border: none; box-shadow: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 30px; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
+.sp-dp-icon { flex: none; width: 54px; padding: 0; margin: 0; background: none; border: none; box-shadow: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 30px; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
 .sp-dp-icon img { width: 48px; height: 48px; object-fit: contain; display: block; animation: spDpPulse 2.6s ease-in-out infinite; transition: transform 0.18s ease; }
+/* The 🔍 look-up icon at the end of the date row: an emoji that is itself the button (same no-box look and glow pulse as the calendar icon); D / M / Y are squeezed to make room */
+.sp-dp-row .sp-dp-go { flex: none; width: 48px; padding: 0; margin: 0; background: none; border: none; box-shadow: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 32px; line-height: 1; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
+.sp-dp-go span { display: block; animation: spDpPulse 2.6s ease-in-out infinite; transition: transform 0.18s ease; }
+@media (hover: hover) { .sp-dp-go:hover span { animation: none; transform: scale(1.15); filter: drop-shadow(0 0 10px rgba(0,229,255,1)); } }
+.sp-dp-go:active span { animation: none; transform: scale(0.92); filter: drop-shadow(0 0 4px rgba(0,229,255,0.8)); }
+.sp-dp-go:disabled { opacity: .35; cursor: default; } .sp-dp-go:disabled span { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sp-dp-go span { animation: none; filter: drop-shadow(0 0 5px rgba(0,229,255,0.7)); } }
 @keyframes spDpPulse { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(0,229,255,0.35)); } 50% { transform: scale(1.07); filter: drop-shadow(0 0 9px rgba(0,229,255,0.95)); } }
 @media (hover: hover) { .sp-dp-icon:hover img { animation: none; transform: scale(1.15); filter: drop-shadow(0 0 10px rgba(0,229,255,1)); } }
 .sp-dp-icon:active img { animation: none; transform: scale(0.92); filter: drop-shadow(0 0 4px rgba(0,229,255,0.8)); }
@@ -1361,6 +1368,16 @@ html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"])
    Used by the Contact Book. Same look as the choice tiles (sp-btn sp-choice); only the size is smaller so that four fit in one row at 412 px. ── */
 .sp-vis { display: flex; gap: 6px; width: 100%; }
 .sp-vis-btn { flex: 1; min-width: 0; padding: 9px 2px; font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.02em; line-height: 1.25; }
+
+/* ── APP LINK BUTTON (a button that opens ANOTHER SPGo app, e.g. Kami from Kosame): [app logo] [function name / app name in Grey Qo, grey] ──
+   <button class="sp-btn sp-btn--main sp-app" onclick="…"><img class="sp-app-logo" data-link="logo-kami" data-alt-emoji="💇" alt=""><span class="sp-app-txt"><span class="sp-app-fn">Haircut Advice</span><span class="sp-app-name">Kami</span></span></button>
+   The logo comes from Go5.SHARED/links.txt (name: logo-<app>); no link there = the emoji in data-alt-emoji. */
+.sp-btn.sp-app { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 9px 14px; }
+.sp-app-logo { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.sp-btn.sp-app { font-size: 16px; }   /* the emoji fallback */
+.sp-app-txt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.05; }
+.sp-app-fn { font-family: 'Cinzel', serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; }
+.sp-app-name { font-family: 'Grey Qo', cursive; font-size: 24px; font-weight: 400; letter-spacing: 0; color: rgba(255,255,255,0.6); }
 
 /* ── EXTERNAL LINK BUTTON (a button that opens ANOTHER site) ──
    Always: the logo image of that site on the left of the text, and the diagonal arrow ↗ at the end of the text. Markup:
