@@ -811,6 +811,20 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       return window.SPGo.info({ node: node });
     });
   };
+  // ── Language flags (🇺🇸 🇨🇳 🇻🇳) above a comment box: SPGo.langFlags(function (k) {…}) -> element; k = 'en' | 'zh' | 'vn'. el.set(k) shows the flag as chosen. ──
+  // ONE look everywhere (class sp-lang-flags / sp-flag in spgo-core.css): emoji-icon buttons like the randomness row, aligned left, directly on top of the box. The box = .result-box.sp-comment.
+  window.SPGo.langFlags = function (onPick) {
+    var el = mkEl('div', 'sp-lang-flags sp-noshot'), TW = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/';
+    [['en', '1f1fa-1f1f8', '\uD83C\uDDFA\uD83C\uDDF8', 'English'], ['zh', '1f1e8-1f1f3', '\uD83C\uDDE8\uD83C\uDDF3', '\u4E2D\u6587'], ['vn', '1f1fb-1f1f3', '\uD83C\uDDFB\uD83C\uDDF3', 'Ti\u1EBFng Vi\u1EC7t']].forEach(function (f, i) {
+      var b = mkEl('button', 'sp-rng-cur sp-flag' + (i ? '' : ' is-on')), im = document.createElement('img');
+      b.type = 'button'; b.setAttribute('data-k', f[0]); b.setAttribute('aria-label', f[3]);
+      im.src = TW + f[1] + '.svg'; im.alt = f[2]; b.appendChild(im);
+      b.addEventListener('click', function () { el.set(f[0]); if (onPick) onPick(f[0]); });
+      el.appendChild(b);
+    });
+    el.set = function (k) { Array.prototype.forEach.call(el.children, function (b) { b.classList.toggle('is-on', b.getAttribute('data-k') === k); }); };
+    return el;
+  };
   // ── 60 Jiazi names in running text (丙午, Bính Ngọ …): every one gets a character border (class sp-jiazi). Looks: spgo-core.css ──
   // SPGo.markJiazi(element, dict, day): dict = the Han Viet dictionary of the app, { term: { hv } } read from Go5.SHARED/hanviet.txt (the ONE source of the names
   // and of their spelling). A term made of one stem + one branch is a Jiazi. day = { zh, hv } (optional): that day's name gets the extra class is-day.
