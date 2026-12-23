@@ -1279,6 +1279,26 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-tappable:active { transform: scale(0.92); }
 .sp-tappable--icon { font-size: 17px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
 
+/* ── LANGUAGE COMMENT (DG's comment, GYO's verse …): [flags] directly on top of [box]. Group = .sp-lang; flags = SPGo.langFlags() (emoji-icon buttons like the randomness row, aligned LEFT,
+   outside the box, 4 px above it; the chosen flag glows, the others are dimmed); box = .result-box.sp-comment. Never put the flags inside the box. ── */
+.sp-lang { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.sp-lang-flags { width: 100%; display: flex; justify-content: flex-start; gap: 8px; }
+.sp-flag img { width: 26px; height: 20px; object-fit: contain; display: block; }
+.sp-flag:not(.is-on) { opacity: .45; animation: none; filter: none; }
+
+/* ── COMMENT TEXT (DG's comments in Kosame, the verse in GYO …): one look for a text in 3 languages, inside a result-box. Put class sp-comment on the box and every
+   line in its own div: English = no class (info font Inter, 16 px); Chinese = sp-py (New Tegomin, red anchor #980000, 21 px); Han Viet / Vietnamese = sp-hv (New Tegomin, purple anchor #9900ff, 17 px).
+   The red / purple are ANCHORS: unchanged on a light screen; on a dark screen the same hue mixed with white (--on-dark-mix) so it reads. Apps never restyle these. ── */
+.sp-comment { white-space: pre-line; font-family: var(--info-font, 'Inter', sans-serif), var(--font-han), sans-serif; font-size: 16px; line-height: 1.6; color: #f5f0e8; }
+.sp-comment .sp-py { font-size: 21px; line-height: 1.6; }
+.sp-comment .sp-hv { font-size: 17px; line-height: 1.6; }
+@media (prefers-color-scheme: dark) {
+  @supports (color: color-mix(in oklch, red, white)) {
+    .sp-comment .sp-py { color: color-mix(in oklch, var(--color-pinyin), white var(--on-dark-mix)) !important; }
+    .sp-comment .sp-hv { color: color-mix(in oklch, var(--color-hv), white var(--on-dark-mix)) !important; }
+  }
+}
+
 /* ── 60 Jiazi name inside a text (e.g. 丙午, Bính Ngọ): a character border like Word's — white background, grey line, navy text (the info-text navy).
    Added by SPGo.markJiazi(element, dict, day). Kept small (88 %, line-height 1) so it never makes the line taller. .is-day = the date's own day: the CURRENT colour (--status-color) as background. ── */
 .sp-jiazi { background: #fff; border: 1px solid #9a9a9a; border-radius: 2px; color: var(--info-color, #000073) !important; font-size: .88em; line-height: 1; padding: 0 3px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -1369,15 +1389,9 @@ html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"])
 .sp-vis { display: flex; gap: 6px; width: 100%; }
 .sp-vis-btn { flex: 1; min-width: 0; padding: 9px 2px; font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.02em; line-height: 1.25; }
 
-/* ── APP LINK BUTTON (a button that opens ANOTHER SPGo app, e.g. Kami from Kosame): [app logo] [function name / app name in Grey Qo, grey] ──
-   <button class="sp-btn sp-btn--main sp-app" onclick="…"><img class="sp-app-logo" data-link="logo-kami" data-alt-emoji="💇" alt=""><span class="sp-app-txt"><span class="sp-app-fn">Haircut Advice</span><span class="sp-app-name">Kami</span></span></button>
-   The logo comes from Go5.SHARED/links.txt (name: logo-<app>); no link there = the emoji in data-alt-emoji. */
-.sp-btn.sp-app { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 9px 14px; }
-.sp-app-logo { width: 40px; height: 40px; object-fit: contain; flex: none; }
-.sp-btn.sp-app { font-size: 16px; }   /* the emoji fallback */
-.sp-app-txt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.05; }
-.sp-app-fn { font-family: 'Cinzel', serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; }
-.sp-app-name { font-family: 'Grey Qo', cursive; font-size: 24px; font-weight: 400; letter-spacing: 0; color: rgba(255,255,255,0.6); }
+/* ── APP LINK CARD: a row that opens ANOTHER SPGo app (Kami, Hours, Tenjiku, Momo from Kosame) is the SPGo CARD (.card, as on the launcher) — no new look:
+   <div class="card card-hub" role="button" tabindex="0" onclick="…"><div class="card-icon"><img data-link="logo-kami" data-alt-emoji="💇" alt=""></div><div class="card-text"><div class="card-title">Haircut Advice</div><div class="card-alias">Kami</div></div></div>
+   icon = the app logo (links.txt, name logo-<app>), title = what it does (Cinzel), alias = the app's own name in Grey Qo (--font-name2). A locked card gets class grayed. ── */
 
 /* ── EXTERNAL LINK BUTTON (a button that opens ANOTHER site) ──
    Always: the logo image of that site on the left of the text, and the diagonal arrow ↗ at the end of the text. Markup:
