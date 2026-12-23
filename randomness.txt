@@ -2,7 +2,7 @@
 # (GYO, Dice Roller, Fortune Wheel, and any later app). Change a line here and all of them change.   Format:   name | text
 # Do not change the names on the left. In a text, \n starts a new paragraph. {left} = ANU draws left this month.
 # If a line is missing or this file cannot be read, the built-in wording (the same as here) is used.
-# default-method can be: quantum | random-org | crypto  (what a person has before they choose; their own choice is remembered on their device)
+# default-method can be: quantum | random-org | crypto  (what a person has every time an app is opened; a choice lasts only until the page is closed or reloaded)
 #
 # The drawing rules live in the page code (Go5.SHARED/spgo-extras.js, section 14) and the monthly counting in Apps Script:
 #   no personal ANU key = 3 ANU draws per month in total across all apps; with personal key(s) = 100 per key per month across all apps.
