@@ -806,6 +806,25 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       return window.SPGo.info({ node: node });
     });
   };
+  // ── 60 Jiazi (sexagenary) names in running text: every one (丙午, Bính Ngọ …) gets a character border (class sp-jiazi). SPGo.markJiazi(element). Looks: spgo-core.css ──
+  var JZ_ST = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'], JZ_BR = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  var JZ_VS = ['Giáp','Ất','Bính','Đinh','Mậu','Kỷ|Kỉ','Canh','Tân','Nhâm','Quý'], JZ_VB = ['Tý|Tí','Sửu','Dần','Mão','Thìn','Tỵ|Tị','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+  var jzZh = [], jzVn = [];
+  for (var jn = 0; jn < 60; jn++) { jzZh.push(JZ_ST[jn % 10] + JZ_BR[jn % 12]); jzVn.push('(?:' + JZ_VS[jn % 10] + ')[ \u00A0]+(?:' + JZ_VB[jn % 12] + ')'); }
+  var JZ_RE = new RegExp('(' + jzZh.join('|') + ')|(?<![\\p{L}])(' + jzVn.join('|') + ')(?![\\p{L}])', 'giu');
+  window.SPGo.markJiazi = function (root) {
+    if (!root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
+    while ((n = w.nextNode())) { if (!(n.parentNode && n.parentNode.classList && n.parentNode.classList.contains('sp-jiazi'))) list.push(n); }
+    list.forEach(function (t) {
+      var txt = t.nodeValue.normalize('NFC'), last = 0, m, frag = document.createDocumentFragment(), hit = false;
+      JZ_RE.lastIndex = 0;
+      while ((m = JZ_RE.exec(txt))) { hit = true; if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index))); frag.appendChild(mkEl('span', 'sp-jiazi', m[0])); last = m.index + m[0].length; }
+      if (!hit) return;
+      if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+      t.parentNode.replaceChild(frag, t);
+    });
+  };
   // ── Tooltips: hover (mouse) over an icon-only button = a small label saying what it does. Texts: ui.txt  tip.<key>.  An app's own button: data-tip="<key>". ──
   var TIPMAP = [['.sp-cam', 'camera'], ['.sp-fs', 'fullscreen'], ['.sp-rf', 'reload'], ['.sp-more', 'more'], ['[data-act="prev"]', 'splash-prev'], ['[data-act="pp"]', 'splash-pp'], ['[data-act="next"]', 'splash-next'],
     ['.sp-dp-icon', 'calendar'], ['.sp-dp-refresh', 'refresh-years'], ['.sp-cal-nav[data-mv="-12"]', 'cal-prev-year'], ['.sp-cal-nav[data-mv="-1"]', 'cal-prev-month'], ['.sp-cal-nav[data-mv="1"]', 'cal-next-month'], ['.sp-cal-nav[data-mv="12"]', 'cal-next-year'],
