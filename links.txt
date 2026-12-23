@@ -7,6 +7,12 @@
 calendar-icon | https://i.postimg.cc/zDsXP3LX/Monthly-calendar-search-192x192.png
 sora-icon | https://i.postimg.cc/9Xkd7C53/Enso_black.png
 
+# App logos on the buttons that open another SPGo app (logo-<app>). EMPTY = the emoji is shown instead.
+logo-kami | https://i.postimg.cc/Jn0gckSD/Boddhisattva-cutting-hai.png
+logo-jikan | https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png
+logo-tenjiku | https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png
+logo-momo |
+
 # Scripts (libraries)
 html2canvas | https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
 
