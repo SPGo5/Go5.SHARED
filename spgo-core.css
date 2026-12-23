@@ -864,7 +864,7 @@ body { isolation: isolate; }
 /* EDGE RULE (like page margins in Word): the distance from the top / left / right edge of the screen to the FIRST item is ALWAYS --space-edge,
    on every screen of every app. Set here ONLY. Apps never write their own top / side padding for a screen; a header, a back row or a block
    adds NO top space of its own. Everything that floats at an edge (exit, profile, camera ...) takes its distance from --space-edge too. */
-.sp-blocks { position: relative; z-index: 1; width: 100%; max-width: 420px; box-sizing: border-box; padding: var(--space-block) 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-block); }
+.sp-blocks { position: relative; z-index: 1; width: 100%; max-width: 420px; box-sizing: border-box; padding: 0 0 var(--space-block); display: flex; flex-direction: column; align-items: center; gap: var(--space-block); }
 .sp-blocks > * { margin-top: 0 !important; margin-bottom: 0 !important; }   /* the standard space is the ONLY space between blocks: a block never adds its own margin */
 .sp-header:has(+ .sp-blocks) { margin-bottom: 0; }   /* the space between the header and the first block is the same standard space */
 .screen:not(.sp-edge-free):not([id$="-splash"]) { padding-top: var(--space-edge) !important; padding-left: var(--space-edge) !important; padding-right: var(--space-edge) !important; }   /* sp-edge-free = full-screen canvases only (structure map, directory list). The splash is full-screen too: its controls and credit line are placed from --space-edge themselves. */   /* left / right edge = the same standard space */
@@ -1055,7 +1055,7 @@ body { isolation: isolate; }
    a picture to pray to can be as big as you like (it is only held inside the screen width). A part that is empty (or only a dash) is not built, so it takes no space; the gap between the parts present is always --hdr-gap. */
 .sp-header { --hdr-logo-h: calc(var(--hdr-logo-base, 110px) * var(--hdr-logo-scale, 1));
   width: 100%; height: auto; min-height: 0; gap: var(--hdr-gap);
-  padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; box-sizing: border-box; overflow: visible; position: relative; z-index: 1; margin-bottom: 16px; }   /* overflow visible + above its neighbours: the logo glow is never cut by the header */
+  padding-top: var(--hdr-pad-top); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; box-sizing: border-box; overflow: visible; position: relative; z-index: 1; margin-bottom: var(--space-block); }   /* overflow visible + above its neighbours: the logo glow is never cut by the header */
 .sp-header-name { flex: none; font-family: var(--hdr-name-font); font-size: var(--hdr-name-size); line-height: 1.25; color: var(--hdr-name-color); text-shadow: 0 0 8px rgba(255,245,80,0.8); }
 .sp-header-sub  { flex: none; font-family: var(--hdr-sub-font); font-size: var(--hdr-sub-size); line-height: 1.5; letter-spacing: var(--hdr-sub-spacing); color: var(--hdr-sub-color); }
 .sp-header-logo {
@@ -1289,7 +1289,7 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 /* ── COMMENT TEXT (DG's comments in Kosame, the verse in GYO …): one look for a text in 3 languages, inside a result-box. Put class sp-comment on the box and every
    line in its own div: English = no class (info font Inter, 16 px); Chinese = sp-py (New Tegomin, red anchor #980000, 21 px); Han Viet / Vietnamese = sp-hv (New Tegomin, purple anchor #9900ff, 17 px).
    The red / purple are ANCHORS: unchanged on a light screen; on a dark screen the same hue mixed with white (--on-dark-mix) so it reads. Apps never restyle these. ── */
-.sp-comment { white-space: pre-line; font-family: var(--info-font, 'Inter', sans-serif), var(--font-han), sans-serif; font-size: 16px; line-height: 1.6; color: #f5f0e8; }
+.sp-comment { text-align: left; white-space: pre-line; font-family: var(--info-font, 'Inter', sans-serif), var(--font-han), sans-serif; font-size: 16px; line-height: 1.6; color: #f5f0e8; }
 .sp-comment .sp-py { font-size: 21px; line-height: 1.6; }
 .sp-comment .sp-hv { font-size: 17px; line-height: 1.6; }
 @media (prefers-color-scheme: dark) {
@@ -1351,7 +1351,12 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-set-line .sp-btn { height: 46px; box-sizing: border-box; }
 
 /* Header: a field that is empty or only a dash is not built at all; a header with nothing in it takes no space */
-html.sp-has-trail .sp-header { --hdr-pad-top: calc(36px + var(--hdr-gap)); }   /* the floating app logo (36 px, at the screen edge) is the first item of every page: a page header starts BELOW it, never under it */
+html.sp-has-trail .sp-header { --hdr-pad-top: calc(36px + var(--hdr-gap)); }
+/* THE TOP OF EVERY SCREEN (one rule): the top band (20 -> 56 px) holds the back button (left), the app logo (centre), exit / profile (right). Content starts 12 px under the logo
+   (--hdr-gap), a page header's own picture / title included; between a header and the first block there are 24 px (--space-block, no extra padding in .sp-blocks).
+   The back button therefore takes NO height of its own: it sits in the band, left. */
+html.sp-has-trail .screen:has(.sp-header) .inner-header { position: relative; z-index: 5; height: 0; padding: 0; margin: 0; gap: 0; }
+html.sp-has-trail .screen:has(.sp-header) .inner-header > .back-btn { position: absolute; top: 0; left: 0; height: 36px; }   /* the floating app logo (36 px, at the screen edge) is the first item of every page: a page header starts BELOW it, never under it */
 .sp-header--empty { display: block !important; height: calc(36px + var(--hdr-gap)) !important; min-height: 0 !important; margin-bottom: 0 !important; visibility: hidden; pointer-events: none; }   /* a page with no header text / picture: no visible header, BUT the zone under the floating app logo (36 px + gap) stays free, so the first item never slides under the logo */
 .sp-header--noname .sp-header-logo { margin-top: 0; }
 /* Nested inside another app (iframe): the host already shows the title, picture and sub-title */
