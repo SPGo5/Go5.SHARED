@@ -642,6 +642,13 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   var ICON_FS_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
   var exitB, camB, fsB;
   function fsOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  // AUTOMATIC full screen when an app is entered: PHONES / TABLETS ONLY (never on a computer's browser; there the full-screen button is the only way). ONE rule for every app: SPGo.fsAuto().
+  window.SPGo.fsAuto = function () {
+    if (!/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || '')) return;
+    if (!fsOK() || fsOn()) return;
+    var e = document.documentElement;
+    try { var p = (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (p && p.catch) p.catch(function () {}); } catch (x) {}
+  };
   function fsOK() { return !isApp() && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); }
   function fsToggle() {
     var d = document, e = d.documentElement;
