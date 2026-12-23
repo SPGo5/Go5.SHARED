@@ -157,6 +157,7 @@ button:active, a.card:active, [onclick]:active {
   --status-screen-size: 20px;    /* status text that owns the screen (Loading…, Scanning hours…, busy) */
   --font-hv:             'New Tegomin', serif;   /* ALL Han Viet text */
   --color-hv:            #9900ff;
+  --on-dark-mix:         50%;   /* how much white is mixed into the anchor colours (--color-hv, --color-pinyin) when text sits on a dark screen: same hue, lighter shade */
   --font-pinyin:         'New Tegomin', serif;   /* ALL pinyin text */
   --color-pinyin:        #980000;
   --font-opinion:        'Love Ya Like A Sister', cursive;   /* the owner's own opinions / comments */
@@ -1271,8 +1272,10 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-tappable:active { transform: scale(0.92); }
 .sp-tappable--icon { font-size: 17px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
 
-/* ── 60 Jiazi name inside a text (e.g. 丙午, Bính Ngọ): a character border like Word's — white background, grey line. Added by SPGo.markJiazi(element). The text keeps its font; its colour is the navy of the info text, so it reads on white. ── */
-.sp-jiazi { background: #fff; border: 1px solid #9a9a9a; border-radius: 2px; color: var(--info-color, #000073) !important; padding: 0 3px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* ── 60 Jiazi name inside a text (e.g. 丙午, Bính Ngọ): a character border like Word's — white background, grey line, navy text (the info-text navy).
+   Added by SPGo.markJiazi(element, dict, day). Kept small (88 %, line-height 1) so it never makes the line taller. .is-day = the date's own day: --jiazi-day-bg background. ── */
+.sp-jiazi { background: #fff; border: 1px solid #9a9a9a; border-radius: 2px; color: var(--info-color, #000073) !important; font-size: .88em; line-height: 1; padding: 0 3px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.sp-jiazi.is-day { background: var(--jiazi-day-bg, #ffe9a8); border-color: #b08d2f; }
 
 /* ── Star info box ── */
 .sp-star-name { font-family: var(--font-han); font-size: 20px; line-height: 1.35; color: var(--info-color, #000073); margin-bottom: 8px; }
