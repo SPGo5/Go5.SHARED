@@ -426,6 +426,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   // ── 6. Date picker: [📅] [Day] [Month] [Year] buttons — each opens a grid of buttons (no drop-downs) + monthly calendar pop-up. Look: .sp-dp / .sp-cal in spgo-core.css ──
   // var dp = SPGo.datePicker({ mount: element, label: 'Or pick another date:', onPick: function (y, m, d) {…},
   //                            selected: function () { return {y, m, d} or null }, weekStart: 1,
+  //                            onLookup: function (y, m, d) {…}   -> a 🔍 icon button at the end of the row (the ONLY look-up control; dp.busy(true/false) greys it while searching),
   //                            years: { mode: 'current' | 'center', center: 1984, min: 1900, max: 2099,
   //                                     available: function (force) { return Promise → [years that exist] }, cacheKey: 'x', note: 'n.a.y' } })
   //   onPick   = a day chosen in the calendar.     dp.get() = {y,m,d}.     dp.set(y,m,d)     dp.close()
@@ -457,7 +458,8 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var root = document.createElement('div'); root.className = 'sp-dp';
     root.innerHTML = (opt.label ? '<label class="sp-dp-label"></label>' : '') +
       '<div class="sp-dp-row"><button class="sp-dp-icon" type="button" aria-label="Open calendar"><img alt="" data-link="calendar-icon"></button>' +
-      '<button class="sp-btn sp-dp-btn sp-dp-day" type="button" data-f="d" aria-label="Day"></button><button class="sp-btn sp-dp-btn sp-dp-month" type="button" data-f="m" aria-label="Month"></button><button class="sp-btn sp-dp-btn sp-dp-year" type="button" data-f="y" aria-label="Year"></button></div>';
+      '<button class="sp-btn sp-dp-btn sp-dp-day" type="button" data-f="d" aria-label="Day"></button><button class="sp-btn sp-dp-btn sp-dp-month" type="button" data-f="m" aria-label="Month"></button><button class="sp-btn sp-dp-btn sp-dp-year" type="button" data-f="y" aria-label="Year"></button>' +
+      (opt.onLookup ? '<button class="sp-dp-go" type="button" aria-label="Look up"><span>\uD83D\uDD0D</span></button>' : '') + '</div>';
     if (opt.label) root.querySelector('.sp-dp-label').textContent = opt.label;
     SPGo.applyLinks(root);   // the calendar picture comes from links.txt (name: calendar-icon)
     opt.mount.appendChild(root);
@@ -612,7 +614,10 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       var s = opt.selected ? opt.selected() : null, b = s ? new Date(s.y, s.m - 1, 1) : SPGo.cmToday();
       calY = b.getFullYear(); calM = b.getMonth(); render(); pop.style.display = 'flex';
     });
+    var goB = root.querySelector('.sp-dp-go');          // the 🔍 icon button at the end of the row = "look up this date" (no separate Look Up button any more)
+    if (goB) goB.addEventListener('click', function () { if (opt.onLookup) opt.onLookup(vy, vm, vd); });
     return {
+      busy: function (b) { if (goB) goB.disabled = !!b; },
       get: function () { return { y: vy, m: vm, d: vd }; },
       set: function (y, m, d) { mSet = true; set(y, m, d); },
       close: function () { close(); closeList(); }
@@ -1490,7 +1495,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     (marks || []).forEach(function (t) { var e = document.createElement('span'); e.className = 'sp-hour-mark'; e.textContent = t; side.appendChild(e); });
   };
   setTimeout(function () { document.documentElement.classList.add('sp-brand-ready'); }, 3500);   // safety: never leave the splash name hidden
-  function initAll() { initRail(); window.SPGo.header(); }
+  function initAll() { initRail(); window.SPGo.header(); window.SPGo.applyLinks(document); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 
   // ── 13. External links (pictures, scripts) live in ONE txt:  Go5.SHARED/links.txt   (name | link) ──
@@ -1498,6 +1503,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   var LINKS_BUILTIN = {
     'calendar-icon': 'https://i.postimg.cc/zDsXP3LX/Monthly-calendar-search-192x192.png',
     'sora-icon': 'https://i.postimg.cc/9Xkd7C53/Enso_black.png',
+    'logo-kami': 'https://i.postimg.cc/Jn0gckSD/Boddhisattva-cutting-hai.png',
+    'logo-tenjiku': 'https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png',
+    'logo-jikan': 'https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png',
     'html2canvas': 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
     'font-clock': 'https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap'
   };
