@@ -1273,9 +1273,9 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-tappable--icon { font-size: 17px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
 
 /* ── 60 Jiazi name inside a text (e.g. 丙午, Bính Ngọ): a character border like Word's — white background, grey line, navy text (the info-text navy).
-   Added by SPGo.markJiazi(element, dict, day). Kept small (88 %, line-height 1) so it never makes the line taller. .is-day = the date's own day: --jiazi-day-bg background. ── */
+   Added by SPGo.markJiazi(element, dict, day). Kept small (88 %, line-height 1) so it never makes the line taller. .is-day = the date's own day: the CURRENT colour (--status-color) as background. ── */
 .sp-jiazi { background: #fff; border: 1px solid #9a9a9a; border-radius: 2px; color: var(--info-color, #000073) !important; font-size: .88em; line-height: 1; padding: 0 3px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.sp-jiazi.is-day { background: var(--jiazi-day-bg, #ffe9a8); border-color: #b08d2f; }
+.sp-jiazi.is-day { background: var(--status-color); border-color: var(--status-color); }   /* the CURRENT colour (lime, as the Current Button) */
 
 /* ── Star info box ── */
 .sp-star-name { font-family: var(--font-han); font-size: 20px; line-height: 1.35; color: var(--info-color, #000073); margin-bottom: 8px; }
