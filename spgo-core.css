@@ -1271,6 +1271,9 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-tappable:active { transform: scale(0.92); }
 .sp-tappable--icon { font-size: 17px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
 
+/* ── 60 Jiazi name inside a text (e.g. 丙午, Bính Ngọ): a character border like Word's — white background, grey line. Added by SPGo.markJiazi(element). The text keeps its own font and colour. ── */
+.sp-jiazi { background: #fff; border: 1px solid #9a9a9a; border-radius: 2px; padding: 0 3px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
 /* ── Star info box ── */
 .sp-star-name { font-family: var(--font-han); font-size: 20px; line-height: 1.35; color: var(--info-color, #000073); margin-bottom: 8px; }
 .sp-star-row { font-size: 16px; line-height: 1.5; min-height: 1.5em; margin-bottom: 4px; color: var(--info-color, #000073); }
