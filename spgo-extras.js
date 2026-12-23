@@ -1587,7 +1587,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
 //        const r = await SPGo.random.draw(max, count, { onStatus: fn });   → { values:[1..max …], source:'quantum'|'random-org'|'crypto' }
 //        (rejects with {cancelled:true} when the person cancels a problem pop-up)
 //   - all wording from Go5.SHARED/randomness.txt   (the built-in copy below is only the fallback)
-//   - the person's chosen method is remembered on the device and is the SAME in every app
+//   - the chosen method is NOT remembered: each time an app is opened it starts with the default (Quantum)
 //   ANU counting (Apps Script, one count per person across ALL apps): no personal key = 3 draws / month; personal key(s) = 100 per key / month.
 // ════════════════════════════════════════════════════════════════
 (function () {
@@ -1678,13 +1678,15 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   function paras(box, text, cls) { String(text).split('\n').forEach(function (p) { if (p) box.appendChild(el('div', cls || 'sp-pop-text sp-status', p)); }); }
 
   // ── chosen method (same in every app) ──
+  // The choice is kept only while the page is open (in memory): every time an app is opened it starts again with the default (Quantum). The old saved value is removed.
+  var chosen = ''; try { localStorage.removeItem(STORE); } catch (e) {}
   function method() {
-    var m = ''; try { m = localStorage.getItem(STORE) || ''; } catch (e) {}
+    var m = chosen;
     if (METHODS.indexOf(m) < 0) m = T('default-method'); if (METHODS.indexOf(m) < 0) m = 'quantum';
     return m;
   }
   function setMethod(m) {
-    if (METHODS.indexOf(m) < 0) return; try { localStorage.setItem(STORE, m); } catch (e) {}
+    if (METHODS.indexOf(m) < 0) return; chosen = m;
     rerender(); changeFns.forEach(function (f) { try { f(m); } catch (e) {} });
   }
 
