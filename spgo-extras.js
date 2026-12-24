@@ -426,7 +426,8 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   // ── 6. Date picker: [📅] [Day] [Month] [Year] buttons — each opens a grid of buttons (no drop-downs) + monthly calendar pop-up. Look: .sp-dp / .sp-cal in spgo-core.css ──
   // var dp = SPGo.datePicker({ mount: element, label: 'Or pick another date:', onPick: function (y, m, d) {…},
   //                            selected: function () { return {y, m, d} or null }, weekStart: 1,
-  //                            onLookup: function (y, m, d) {…}   -> a 🔍 icon button at the end of the row (the ONLY look-up control; dp.busy(true/false) greys it while searching),
+  //                            yearOnly: true   -> only the Year button (+ the 🔍 icon): choose a year (used by Fuki),
+//                            onLookup: function (y, m, d) {…}   -> a 🔍 icon button at the end of the row (the ONLY look-up control; dp.busy(true/false) greys it while searching),
   //                            years: { mode: 'current' | 'center', center: 1984, min: 1900, max: 2099,
   //                                     available: function (force) { return Promise → [years that exist] }, cacheKey: 'x', note: 'n.a.y' } })
   //   onPick   = a day chosen in the calendar.     dp.get() = {y,m,d}.     dp.set(y,m,d)     dp.close()
@@ -469,6 +470,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     function paint() { bD.textContent = vd; bM.textContent = MONTHS[vm - 1]; bY.textContent = vy; }
     function set(y, m, d) { vy = y; vm = m; vd = Math.min(d || vd, dim(y, m)); paint(); }
     set(vy, vm, vd);
+    if (opt.yearOnly) { root.classList.add('sp-dp--year'); vm = 1; vd = 1; paint(); }      // yearOnly: only the Year button (+ 🔍); the date is 1 Jan of that year
     var mSet = false, needMonth = false;     // mSet: the month was chosen by the person (then the day list stops at the real last day) · needMonth: a day was chosen first and the month must follow
     // A date that does not exist (31 Feb, 29 Feb in a normal year…) is NEVER accepted: message + choose again
     function dpError(msg, again) {
