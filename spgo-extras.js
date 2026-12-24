@@ -1555,13 +1555,8 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 
   // ── 13. External links (pictures, scripts) live in ONE txt:  Go5.SHARED/links.txt   (name | link) ──
-  // Built-in addresses below are only the safety net when links.txt cannot be read. An EMPTY link in the txt = "no picture" (the emoji is shown instead).
+  // NO picture link is kept in this code: every picture link lives in links.txt (so you always know where to look). A missing or empty link = no picture (the emoji is shown instead). Only scripts / fonts have a built-in safety net below.
   var LINKS_BUILTIN = {
-    'calendar-icon': 'https://i.postimg.cc/zDsXP3LX/Monthly-calendar-search-192x192.png',
-    'sora-icon': 'https://i.postimg.cc/9Xkd7C53/Enso_black.png',
-    'logo-kami': 'https://i.postimg.cc/Jn0gckSD/Boddhisattva-cutting-hai.png',
-    'logo-tenjiku': 'https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png',
-    'logo-jikan': 'https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png',
     'html2canvas': 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
     'font-clock': 'https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap'
   };
