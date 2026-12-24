@@ -13,6 +13,7 @@ logo-jikan | https://i.postimg.cc/B60cRBRp/Jikan-no-glow.png
 logo-tenjiku | https://i.postimg.cc/g0MQdmBz/Yijing-I-tenjiku.png
 logo-momo | https://i.postimg.cc/j5LyQKm4/Cute-Shiba-Inu-Rice-Shop-Mascot-w-momo.png
 logo-fuki | https://i.postimg.cc/pLs0GpvV/Fuki-2.png
+logo-lot | https://i.postimg.cc/kgmb9JGx/tsutsuji_1_no_leave_2.png
 
 # Scripts (libraries)
 html2canvas | https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
