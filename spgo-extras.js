@@ -743,6 +743,23 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var im = document.createElement('img'); im.className = 'brand-logo ' + cls; im.alt = ''; im.src = src.getAttribute('src'); im.onerror = function () { this.style.display = 'none'; }; return im;
   }
   window.SPGo.appLogoClone = appLogoClone;
+  // ── Keycap emoji (1️⃣ 6️⃣ #️⃣ …): the Chinese fonts have no glyph for the combining keycap (U+20E3), so a phone shows "6" + an empty square. Every keycap is swapped for its twemoji picture (same source as the flags). ──
+  window.SPGo.keycaps = function (root) {
+    if (!root || !document.createTreeWalker) return root;
+    var re = /([0-9#*])\uFE0F?\u20E3/g, TW = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/', list = [], n, w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    while ((n = w.nextNode())) { re.lastIndex = 0; if (re.test(n.nodeValue)) list.push(n); }
+    list.forEach(function (t) {
+      var txt = t.nodeValue, frag = document.createDocumentFragment(), last = 0, m; re.lastIndex = 0;
+      while ((m = re.exec(txt))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+        var im = document.createElement('img'); im.className = 'sp-keycap'; im.alt = m[0]; im.src = TW + m[1].codePointAt(0).toString(16) + '-20e3.svg';
+        frag.appendChild(im); last = m.index + m[0].length;
+      }
+      if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+      t.parentNode.replaceChild(frag, t);
+    });
+    return root;
+  };
   window.SPGo.info = function (o) {
     var pop = mkEl('div', 'sp-pop sp-info-pop'), card = mkEl('div', 'sp-pop-card light-box sp-info-card'); pop.appendChild(card);
     function close() { if (pop.parentNode) pop.parentNode.removeChild(pop); if (o && o.onClose) o.onClose(); }
@@ -754,6 +771,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     ((o && o.links) || []).forEach(function (l) { if (!l || !l.url) return; var a = mkEl('a', 'sp-btn sp-info-link', l.text || l.url); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; card.appendChild(a); });
     var lg = appLogoClone('sp-info-logo'); if (lg) { card.appendChild(lg); card.classList.add('has-logo'); }
     pop.addEventListener('click', function (e) { if (e.target === pop) close(); });
+    SPGo.keycaps(card);
     document.body.appendChild(pop); pop.style.display = 'flex'; return close;
   };
   window.SPGo.infoKey = function (key) { return uiLoad().then(function () { return window.SPGo.info({ title: say(key + '.title'), text: say(key + '.text') }); }); };
@@ -1516,7 +1534,22 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     (marks || []).forEach(function (t) { var e = document.createElement('span'); e.className = 'sp-hour-mark'; e.textContent = t; side.appendChild(e); });
   };
   setTimeout(function () { document.documentElement.classList.add('sp-brand-ready'); }, 3500);   // safety: never leave the splash name hidden
-  function initAll() { initRail(); window.SPGo.header(); window.SPGo.applyLinks(document); }
+  // Keycaps everywhere: whatever any app writes into the page (star list, info boxes, comments, results) is fixed as it appears, so no screen needs its own call.
+  function keycapWatch() {
+    if (!window.MutationObserver || !document.body) return;
+    var queued = [], busy = false, KC = /[0-9#*]\uFE0F?\u20E3/;
+    function run() { busy = false; var q = queued; queued = []; q.forEach(function (n) { if (n.isConnected && KC.test(n.textContent || '')) window.SPGo.keycaps(n); }); }
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.type === 'characterData') { if (m.target.parentNode) queued.push(m.target.parentNode); return; }
+        m.addedNodes.forEach(function (n) { queued.push(n.nodeType === 1 ? n : n.parentNode); });
+      });
+      queued = queued.filter(Boolean);
+      if (queued.length && !busy) { busy = true; requestAnimationFrame(run); }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    window.SPGo.keycaps(document.body);
+  }
+  function initAll() { keycapWatch(); initRail(); window.SPGo.header(); window.SPGo.applyLinks(document); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 
   // ── 13. External links (pictures, scripts) live in ONE txt:  Go5.SHARED/links.txt   (name | link) ──
