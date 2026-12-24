@@ -9,9 +9,10 @@ sora-icon | https://i.postimg.cc/9Xkd7C53/Enso_black.png
 
 # App logos on the buttons that open another SPGo app (logo-<app>). EMPTY = the emoji is shown instead.
 logo-kami | https://i.postimg.cc/Jn0gckSD/Boddhisattva-cutting-hai.png
-logo-jikan | https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png
-logo-tenjiku | https://i.postimg.cc/Sx8v5zcW/Ajisai-Portal-2.png
-logo-momo |
+logo-jikan | https://i.postimg.cc/B60cRBRp/Jikan-no-glow.png
+logo-tenjiku | https://i.postimg.cc/g0MQdmBz/Yijing-I-tenjiku.png
+logo-momo | https://i.postimg.cc/j5LyQKm4/Cute-Shiba-Inu-Rice-Shop-Mascot-w-momo.png
+logo-fuki | https://i.postimg.cc/pLs0GpvV/Fuki-2.png
 
 # Scripts (libraries)
 html2canvas | https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
