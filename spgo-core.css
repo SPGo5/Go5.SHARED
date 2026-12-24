@@ -1304,17 +1304,22 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-jiazi { background: #fff; border: 1px solid #9a9a9a; border-radius: 2px; color: var(--info-color, #000073) !important; font-size: .88em; line-height: 1; padding: 0 3px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .sp-jiazi.is-day { background: var(--status-color); border-color: var(--status-color); }   /* the CURRENT colour (lime, as the Current Button) */
 
+/* Keycap emoji (SPGo.keycaps): the twemoji picture, the size of the text around it. */
+.sp-keycap { width: 1.1em; height: 1.1em; vertical-align: -0.2em; display: inline-block; }
+
 /* ── Star info box ── */
 .sp-star-name { font-family: var(--font-han); font-size: 20px; line-height: 1.35; color: var(--info-color, #000073); margin-bottom: 8px; }
 .sp-star-row { font-size: 16px; line-height: 1.5; min-height: 1.5em; margin-bottom: 4px; color: var(--info-color, #000073); }
-.sp-star-soraline { display: flex; align-items: flex-end; gap: 3px; margin: 12px 0 28px; }
-.sp-star-sora { display: block; width: 44px; }
-.sp-star-sora:not(.is-off) img { border-radius: 50%; animation: spStarGlow 4s ease-in-out infinite; }
+/* ICON LINK inside an info box (Sora in the star info; the lot's link in GYO's verse box): ONLY the app's logo as a glowing round icon, no button, no text. Same markup/look everywhere. */
+.sp-star-soraline, .sp-iconlink-line { display: flex; align-items: flex-end; gap: 3px; margin: 12px 0 28px; }
+.sp-iconlink-line { margin: 0; }
+.sp-star-sora, .sp-iconlink { display: block; width: 44px; }
+.sp-star-sora:not(.is-off) img, .sp-iconlink:not(.is-off) img { border-radius: 50%; animation: spStarGlow 4s ease-in-out infinite; }
 .sp-star-lock { font-size: 12px; line-height: 1; opacity: .8; }
 .sp-star-dash { color: var(--info-dash, #8a8a99) !important; font-family: inherit !important; }
 @keyframes spStarGlow { 0%,100% { box-shadow: 0 0 5px 1px rgba(204,255,0,.45); } 50% { box-shadow: 0 0 11px 3px rgba(204,255,0,.8); } }
-.sp-star-sora img { width: 40px; height: 40px; display: block; }
-.sp-star-sora.is-off { opacity: 0.25; pointer-events: none; filter: grayscale(1); }
+.sp-star-sora img, .sp-iconlink img { width: 40px; height: 40px; display: block; }
+.sp-star-sora.is-off, .sp-iconlink.is-off { opacity: 0.25; pointer-events: none; filter: grayscale(1); }
 /* Star message (column C, Satisfy font): same light blue as the question recap in GYO (--hand-color); the font stays. */
 .sp-star-c.sp-satisfy { color: var(--hand-color) !important; }
 /* FOOTNOTE (shared): notes under the divider of an info box are 8/11 of the normal info text (11 px text -> 8 px footnote). */
