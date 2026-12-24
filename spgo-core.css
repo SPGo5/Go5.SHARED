@@ -8,7 +8,7 @@
                 An app may add its own small <style> only for what exists in that app alone.
    NOTE       : this note is only a comment. It does nothing and can be left as it is.
    ========================================================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
+@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&family=Anton&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -141,6 +141,7 @@ button:active, a.card:active, [onclick]:active {
   /* ── Design tokens: typography ── */
   --font-name1:          'Cinzel', serif;
   --font-name2:          'Grey Qo', cursive;
+  --font-impact:         'Anton', 'Impact', 'Arial Narrow', sans-serif;   /* the Impact-like Google font: a planet / key word shown big (20 px when the text around it is 14 px), never bold */
   --color-name2:         #e0b0ff;
   --font-oracle:         'Corinthia', cursive;
 
@@ -1282,9 +1283,13 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 /* ── LANGUAGE COMMENT (DG's comment, GYO's verse …): [flags] directly on top of [box]. Group = .sp-lang; flags = SPGo.langFlags() (emoji-icon buttons like the randomness row, aligned LEFT,
    outside the box, 4 px above it; the chosen flag glows, the others are dimmed); box = .result-box.sp-comment. Never put the flags inside the box. ── */
 .sp-lang { width: 100%; display: flex; flex-direction: column; gap: 4px; }
-.sp-lang-flags { width: 100%; display: flex; justify-content: flex-start; gap: 8px; }
+.sp-lang-flags, .sp-tgl-row { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 8px; }   /* a row of emoji-icon buttons, left, outside above what they switch */
 .sp-flag img { width: 26px; height: 20px; object-fit: contain; display: block; }
-.sp-flag:not(.is-on) { opacity: .45; animation: none; filter: none; }
+.sp-flag:not(.is-on), .sp-tgl:not(.is-on) { opacity: .45; animation: none; filter: none; }   /* .sp-tgl = an emoji-icon switch (button class sp-rng-cur sp-tgl): the chosen one glows (is-on), the others are dimmed */
+.sp-tgl { font-size: 26px; }
+/* IMPACT WORD: a key word (a planet) in the Impact-like font, never bold. Size = 20/14 of the text around it. Add .is-current for the CURRENT colour. */
+.sp-impact { font-family: var(--font-impact); font-weight: 400; font-size: calc(1em * 20 / 14); line-height: 1.2; letter-spacing: .02em; }
+.sp-impact.is-current { color: var(--status-color); }
 
 /* ── COMMENT TEXT (DG's comments in Kosame, the verse in GYO …): one look for a text in 3 languages, inside a result-box. Put class sp-comment on the box and every
    line in its own div: English = no class (info font Inter, 16 px); Chinese = sp-py (New Tegomin, red anchor #980000, 21 px); Han Viet / Vietnamese = sp-hv (New Tegomin, purple anchor #9900ff, 17 px).
@@ -1301,8 +1306,12 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 
 /* ── 60 Jiazi name inside a text (e.g. 丙午, Bính Ngọ): a character border like Word's — white background, grey line, navy text (the info-text navy).
    Added by SPGo.markJiazi(element, dict, day). Kept small (88 %, line-height 1) so it never makes the line taller. .is-day = the date's own day: the CURRENT colour (--status-color) as background. ── */
-.sp-jiazi { background: #fff; border: 1px solid #9a9a9a; border-radius: 2px; color: var(--info-color, #000073) !important; font-size: .88em; line-height: 1; padding: 0 3px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.sp-jiazi, .sp-cb { background: #fff; border: 1px solid #9a9a9a; border-radius: 2px; color: var(--info-color, #000073) !important; font-size: .88em; line-height: 1; padding: 0 3px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .sp-jiazi.is-day { background: var(--status-color); border-color: var(--status-color); }   /* the CURRENT colour (lime, as the Current Button) */
+
+/* Year-only date picker (option yearOnly): only the Year button + the 🔍 icon. */
+.sp-dp--year .sp-dp-icon, .sp-dp--year .sp-dp-day, .sp-dp--year .sp-dp-month { display: none; }
+.sp-dp--year .sp-dp-year { flex: 1; }
 
 /* Keycap emoji (SPGo.keycaps): the twemoji picture, the size of the text around it. */
 .sp-keycap { width: 1.1em; height: 1.1em; vertical-align: -0.2em; display: inline-block; }
