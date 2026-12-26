@@ -1422,12 +1422,14 @@ html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"])
 
 /* ── NESTED LIST (shared): a list whose rows can open a sub-list right below them (Fuki: Mahadasha -> its Antardashas) ──
    .sp-past      : something that is over (greyed out)
-   .sp-nested    : the sub-list: indented, a left line, the font colour of the second class (--nest-color = --hand-color, light blue)
-   .sp-chev-btn  : the small double-V button on the right of a row; it turns upside down while the sub-list is open */
+   .sp-nested    : the sub-list: clearly indented (30 px), a glowing line on its left, SMALLER text (14 px instead of 16) in the colour --nest-color (= --hand-color, light blue)
+   .sp-chev-btn  : the round glowing button with a double V on the right of a row (same look family as the camera button); the V turns upside down while the sub-list is open */
 .sp-past { opacity: 0.45; }
-.sp-nested { margin: 2px 0 2px 14px; padding-left: 10px; border-left: 1px solid rgba(0,229,255,0.35); color: var(--nest-color, var(--hand-color, #00E5FF)); }
+.sp-nested { margin: 0 0 6px 30px; padding: 4px 0 4px 12px; border-left: 2px solid rgba(0,229,255,0.55); box-shadow: -3px 0 8px -4px rgba(0,229,255,0.6); }
+.sp-nested .sp-comment { font-size: 14px; line-height: 1.35; }
 .sp-nested .sp-comment:not(.is-cur) { color: var(--nest-color, var(--hand-color, #00E5FF)); }
 .sp-nested .is-cur { color: var(--status-color); }
-.sp-chev-btn { background: none; border: 0; padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.sp-chev-btn .sp-chevrons { margin: 0; width: 22px; height: 22px; animation: none; transition: transform .25s ease; }
+.sp-chev-btn { -webkit-appearance: none; appearance: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background: rgba(8,10,70,0.85) !important; border: 1.5px solid rgba(0,191,255,0.85) !important; box-shadow: 0 0 8px rgba(0,191,255,0.55); }
+.sp-chev-btn .sp-chevrons { margin: 0; width: 16px; height: 16px; animation: none; stroke-width: 2.4; transition: transform .25s ease; }
 .sp-chev-btn[aria-expanded="true"] .sp-chevrons { transform: rotate(180deg); }
