@@ -1311,7 +1311,7 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-jiazi.is-day { background: var(--status-color); border-color: var(--status-color); }   /* the CURRENT colour (lime, as the Current Button) */
 
 /* Year-only date picker (option yearOnly): only the Year button + the 🔍 icon. */
-.sp-dp--year .sp-dp-icon, .sp-dp--year .sp-dp-day, .sp-dp--year .sp-dp-month { display: none; }
+.sp-dp--year .sp-dp-icon, .sp-dp--year .sp-dp-day, .sp-dp--year .sp-dp-month, .sp-dp--year .sp-dp-go { display: none; }   /* year only: choosing the year looks it up at once, so no 🔍 */
 .sp-dp--year .sp-dp-year { flex: 1; }
 
 /* Keycap emoji (SPGo.keycaps): the twemoji picture, the size of the text around it. */
@@ -1324,10 +1324,10 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-star-soraline, .sp-iconlink-line { display: flex; align-items: flex-end; gap: 3px; margin: 12px 0 28px; }
 .sp-iconlink-line { margin: 0; }
 .sp-star-sora, .sp-iconlink { display: block; width: 44px; }
-.sp-star-sora:not(.is-off) img, .sp-iconlink:not(.is-off) img { border-radius: 50%; animation: spStarGlow 4s ease-in-out infinite; }
+.sp-star-sora:not(.is-off) img, .sp-iconlink:not(.is-off) img { animation: spStarGlow 4s ease-in-out infinite; }   /* the glow follows the real shape of the picture (drop-shadow on its transparent edges), never a circle or a box */
 .sp-star-lock { font-size: 12px; line-height: 1; opacity: .8; }
 .sp-star-dash { color: var(--info-dash, #8a8a99) !important; font-family: inherit !important; }
-@keyframes spStarGlow { 0%,100% { box-shadow: 0 0 5px 1px rgba(204,255,0,.45); } 50% { box-shadow: 0 0 11px 3px rgba(204,255,0,.8); } }
+@keyframes spStarGlow { 0%,100% { filter: drop-shadow(0 0 3px rgba(204,255,0,.55)); } 50% { filter: drop-shadow(0 0 4px rgba(204,255,0,.95)) drop-shadow(0 0 9px rgba(204,255,0,.7)); } }
 .sp-star-sora img, .sp-iconlink img { width: 40px; height: 40px; display: block; }
 .sp-star-sora.is-off, .sp-iconlink.is-off { opacity: 0.25; pointer-events: none; filter: grayscale(1); }
 /* Star message (column C, Satisfy font): same light blue as the question recap in GYO (--hand-color); the font stays. */
