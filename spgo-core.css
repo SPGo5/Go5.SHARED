@@ -1418,3 +1418,16 @@ html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"])
    <a class="sp-btn sp-btn--std sp-ext" href="https://…" target="_blank" rel="noopener"><img class="sp-ext-logo" src="logo link" alt=""><span>Text ↗</span></a> */
 .sp-ext { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; text-decoration: none; margin-bottom: 12px; box-sizing: border-box; }
 .sp-ext-logo { width: 20px; height: 20px; object-fit: contain; flex: none; }
+
+
+/* ── NESTED LIST (shared): a list whose rows can open a sub-list right below them (Fuki: Mahadasha -> its Antardashas) ──
+   .sp-past      : something that is over (greyed out)
+   .sp-nested    : the sub-list: indented, a left line, the font colour of the second class (--nest-color = --hand-color, light blue)
+   .sp-chev-btn  : the small double-V button on the right of a row; it turns upside down while the sub-list is open */
+.sp-past { opacity: 0.45; }
+.sp-nested { margin: 2px 0 2px 14px; padding-left: 10px; border-left: 1px solid rgba(0,229,255,0.35); color: var(--nest-color, var(--hand-color, #00E5FF)); }
+.sp-nested .sp-comment:not(.is-cur) { color: var(--nest-color, var(--hand-color, #00E5FF)); }
+.sp-nested .is-cur { color: var(--status-color); }
+.sp-chev-btn { background: none; border: 0; padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sp-chev-btn .sp-chevrons { margin: 0; width: 22px; height: 22px; animation: none; transition: transform .25s ease; }
+.sp-chev-btn[aria-expanded="true"] .sp-chevrons { transform: rotate(180deg); }
