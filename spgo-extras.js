@@ -426,7 +426,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   // ── 6. Date picker: [📅] [Day] [Month] [Year] buttons — each opens a grid of buttons (no drop-downs) + monthly calendar pop-up. Look: .sp-dp / .sp-cal in spgo-core.css ──
   // var dp = SPGo.datePicker({ mount: element, label: 'Or pick another date:', onPick: function (y, m, d) {…},
   //                            selected: function () { return {y, m, d} or null }, weekStart: 1,
-  //                            yearOnly: true   -> only the Year button (+ the 🔍 icon): choose a year (used by Fuki),
+  //                            yearOnly: true   -> only the Year button: choose a year and onLookup(y) runs AT ONCE (no 🔍 icon; used by Fuki). A picker with Y/M/D keeps its 🔍.
 //                            onLookup: function (y, m, d) {…}   -> a 🔍 icon button at the end of the row (the ONLY look-up control; dp.busy(true/false) greys it while searching),
   //                            years: { mode: 'current' | 'center', center: 1984, min: 1900, max: 2099,
   //                                     available: function (force) { return Promise → [years that exist] }, cacheKey: 'x', note: 'n.a.y' } })
@@ -570,6 +570,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       }
       needMonth = false; if (f === 'm') mSet = true;
       set(ny, nm, vd); closeList();
+      if (opt.yearOnly && f === 'y' && opt.onLookup) opt.onLookup(vy, vm, vd);     // year-only picker: choosing the year IS the look-up (no 🔍 to press). A Y/M/D picker still needs its 🔍.
     });
     [bD, bM, bY].forEach(function (b) { b.addEventListener('click', function () { openList(b.getAttribute('data-f')); }); });
     if (YO.available && !avail) loadYears(false);                        // first time ever: ask once, then remember
@@ -1551,7 +1552,32 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
     window.SPGo.keycaps(document.body);
   }
-  function initAll() { keycapWatch(); initRail(); window.SPGo.header(); window.SPGo.applyLinks(document); }
+  // ── SESSION REFRESH (every app, one place): an app restores the saved login from the device without asking the server, so a changed ID code / name / tier in the
+  //    Contacts sheet would stay stale for up to 30 days. Once per page load, in the background, the server is asked again and the saved login, the page's
+  //    variables and the profile corner (ID code + picture) are brought up to date. Nothing happens for a guest, a signed-out page or when the server cannot be reached. ──
+  function sessionRefresh() {
+    try {
+      var s = JSON.parse(localStorage.getItem('go_saved_user') || 'null');
+      if (!s || !s.email || typeof gasJsonp !== 'function' || typeof currentUser === 'undefined' || !currentUser || (typeof isGuest !== 'undefined' && isGuest)) return;
+      gasJsonp('action=validateEmail&email=' + encodeURIComponent(s.email), function (d) {
+        if (!d || !d.valid) return;
+        var id = d.idCode || s.email, nm = d.name || id, tier = d.tier || 0;
+        var idChanged = id !== currentUser, tierChanged = tier !== currentTier;
+        try { localStorage.setItem('go_saved_user', JSON.stringify({ user: id, name: nm, fs: d.fsSubscriber === true, portal: d.hasPortal === true, hasBara: d.hasBara === true, tier: tier, email: s.email, savedAt: Date.now() })); } catch (e) {}
+        currentUser = id; currentUserName = nm; currentTier = tier;
+        if (typeof currentFsSubscriber !== 'undefined') currentFsSubscriber = d.fsSubscriber === true;
+        if (typeof currentHasPortal !== 'undefined') currentHasPortal = d.hasPortal === true;
+        if (typeof currentHasBara !== 'undefined') currentHasBara = d.hasBara === true;
+        if (idChanged && typeof cachedProfilePicDataUri !== 'undefined') { cachedProfilePicDataUri = null; cachedProfilePicIsPersonal = false; }
+        if (idChanged || tierChanged) {
+          if (typeof updateProfileCorner === 'function') updateProfileCorner();
+          if (tierChanged && typeof applyTierGating === 'function') applyTierGating();
+        }
+      }, null);
+    } catch (e) {}
+  }
+  window.SPGo.sessionRefresh = sessionRefresh;
+  function initAll() { keycapWatch(); initRail(); window.SPGo.header(); window.SPGo.applyLinks(document); setTimeout(sessionRefresh, 1500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll); else initAll();
 
   // ── 13. External links (pictures, scripts) live in ONE txt:  Go5.SHARED/links.txt   (name | link) ──
@@ -1573,7 +1599,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   window.SPGo.link = function (name, fallback) {   // Promise -> the link for this name
     return SPGo.links().then(function (m) { return (name in m) ? m[name] : (fallback || ''); });
   };
-  // every element with data-link="name" gets its picture from links.txt (img -> src); no link -> the emoji/alt text stays
+  // every element with data-link="name" gets its picture from links.txt (img -> src); NO link (empty / missing) -> the emoji of data-alt-emoji (🔗 for a link out); a link that does not load -> the broken-picture mark stays (on purpose, so it can be checked)
   window.SPGo.applyLinks = function (root) {
     var els = (root || document).querySelectorAll('[data-link]');
     if (!els.length) return;
@@ -1581,7 +1607,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       Array.prototype.forEach.call(els, function (el) {
         var u = m[el.getAttribute('data-link')];
         if (el.tagName === 'IMG') {
-          if (u) { el.onerror = function () { el.replaceWith(document.createTextNode(el.getAttribute('data-alt-emoji') || '\uD83D\uDCC5')); }; el.src = u; }
+          if (u) el.src = u;                                   // a link that fails to load is NOT hidden: the browser's broken-picture mark stays so you can see it and check the link
           else el.replaceWith(document.createTextNode(el.getAttribute('data-alt-emoji') || '\uD83D\uDCC5'));
         } else if (u) el.style.backgroundImage = 'url("' + u + '")';
       });
