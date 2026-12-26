@@ -87,6 +87,9 @@ function checkOAuthReturn() {
         // Re-fetch from GAS in background to refresh name/portal/tier
         gasJsonp('action=validateEmail&email=' + encodeURIComponent(s.email), function(data) {
           if (data.valid) {
+            // the ID code can change in the Contacts sheet: take the fresh one (and forget the picture kept for the old one)
+            var freshId = data.idCode || s.email;
+            if (freshId && freshId !== currentUser) { currentUser = freshId; cachedProfilePicDataUri = null; cachedProfilePicIsPersonal = false; }
             currentUserName = data.name || currentUser;
             currentFsSubscriber = data.fsSubscriber === true;
             currentHasPortal = data.hasPortal === true;
