@@ -115,7 +115,13 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var bg = function () { return document.getElementById(opt.splash); };
 
     function loadList() {
-      return fetch(opt.list, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
+      var urls = [].concat(opt.list);                                      // one link, or several: the first file that has pictures wins (e.g. a shared list, then the app's own)
+      var tryUrl = function (i) {
+        if (i >= urls.length) return Promise.resolve('');
+        return fetch(urls[i], { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
+          .then(function (t) { return /^[^#\s]/m.test(t) ? t : tryUrl(i + 1); });
+      };
+      return tryUrl(0)
         .then(function (txt) {
           // one picture per line:  image link | credit text (optional; shown centre-bottom while that picture is on)
           var l = txt.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.charAt(0) !== '#'; }).map(function (x) {
