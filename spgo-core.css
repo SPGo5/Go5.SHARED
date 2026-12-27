@@ -942,6 +942,9 @@ body { isolation: isolate; }
   --btn-positive-bg:   #ccff00;                                /* "positive" buttons (lime, as the GYO upper tier) */
   --btn-positive-fg:   #000073;
   --btn-positive-glow: 204,255,0;
+  --btn-hl-bg:   #00CCFF;                                      /* HIGHLIGHTED button colours (bright blue): the important choice among many, a good day */
+  --btn-hl-fg:   #000073;
+  --btn-hl-glow: 0,204,255;
 }
 .sp-btn, .btn-light, .btn-primary, .btn-secondary {
   transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease, filter 0.25s ease;
@@ -1281,6 +1284,18 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-tappable:hover { filter: drop-shadow(0 0 7px rgba(var(--btn-glow, 0,191,255), 1)); }
 .sp-tappable:active { transform: scale(0.92); }
 .sp-tappable--icon { font-size: 17px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
+
+/* ── HIGHLIGHTED BUTTON (.sp-btn--hl): bright blue #00CCFF fill, navy text. For the important choice among many buttons (Fuki charts D1, D9) and a good day (Kami haircut days). Used WITH .sp-btn ── */
+.sp-btn.sp-btn--hl, .sp-btn.sp-btn--hl:not(:disabled) { --btn-bg: var(--btn-hl-bg); --btn-fg: var(--btn-hl-fg); --btn-border: var(--btn-hl-bg); --btn-glow: var(--btn-hl-glow); }
+/* ── CURRENT RING (.sp-btn--ring, used WITH .is-current): the button keeps its own fill (standard navy, or highlighted blue) and only gets a 3 px border in the CURRENT colour (lime) to say "this is today" ── */
+.sp-btn.is-current.sp-btn--ring, .sp-btn.is-current.sp-btn--ring:not(:disabled) { background: var(--btn-bg) !important; color: var(--btn-fg) !important; border: 3px solid var(--status-color) !important; font-weight: inherit; --btn-bg: linear-gradient(145deg, #1b2a8f, #0b1466); --btn-fg: #ffffff; --btn-glow: 0,191,255; }
+.sp-btn.is-current.sp-btn--ring.sp-btn--hl, .sp-btn.is-current.sp-btn--ring.sp-btn--hl:not(:disabled) { --btn-bg: var(--btn-hl-bg); --btn-fg: var(--btn-hl-fg); --btn-glow: var(--btn-hl-glow); }
+
+/* ── TILE GRID (.sp-tile-grid): rich buttons (several lines each, e.g. Kami's 7 days) in TWO equal columns, every tile the same width AND the same height; an odd last tile is centred ── */
+.sp-tile-grid { width: 100%; max-width: 420px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 12px; padding: 0 4px; box-sizing: border-box; }
+.sp-tile-grid:empty { display: none; }
+.sp-tile-grid > .sp-btn { width: 100%; max-width: none; min-width: 0; }
+.sp-tile-grid > .sp-btn:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
 
 /* ── COPY ICON ROW (.sp-icon-row): the copy emoji button(s) for a text / result. Always ABOVE the box it copies, icons on the RIGHT, the confirmation ("Copied!", .sp-icon-msg) on the left.
    Icon = <span class="sp-tappable sp-tappable--icon" role="button" tabindex="0" aria-label="Copy as text">📄</span> (📷 = picture). Mark the row sp-noshot. Show the message by setting its opacity to 1 for 2 s. ── */
