@@ -8,7 +8,7 @@
                 An app may add its own small <style> only for what exists in that app alone.
    NOTE       : this note is only a comment. It does nothing and can be left as it is.
    ========================================================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&family=Anton&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
+@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&family=Anton&family=JetBrains+Mono:wght@400&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -141,6 +141,7 @@ button:active, a.card:active, [onclick]:active {
   /* ── Design tokens: typography ── */
   --font-name1:          'Cinzel', serif;
   --font-name2:          'Grey Qo', cursive;
+  --font-data:           'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;   /* DATA text nobody reads for pleasure (chart data, raw numbers): monospace, weight 400, class .sp-data */
   --font-impact:         'Anton', 'Impact', 'Arial Narrow', sans-serif;   /* the Impact-like Google font: a planet / key word shown big (20 px when the text around it is 14 px), never bold */
   --color-name2:         #e0b0ff;
   --font-oracle:         'Corinthia', cursive;
@@ -1280,6 +1281,18 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-tappable:hover { filter: drop-shadow(0 0 7px rgba(var(--btn-glow, 0,191,255), 1)); }
 .sp-tappable:active { transform: scale(0.92); }
 .sp-tappable--icon { font-size: 17px; line-height: 1; background: none; border: none; padding: 4px; }   /* emoji used as a button: bigger */
+
+/* ── COPY ICON ROW (.sp-icon-row): the copy emoji button(s) for a text / result. Always ABOVE the box it copies, icons on the RIGHT, the confirmation ("Copied!", .sp-icon-msg) on the left.
+   Icon = <span class="sp-tappable sp-tappable--icon" role="button" tabindex="0" aria-label="Copy as text">📄</span> (📷 = picture). Mark the row sp-noshot. Show the message by setting its opacity to 1 for 2 s. ── */
+.sp-icon-row { width: 100%; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.sp-icon-msg { margin-right: auto; font-size: 11px; color: rgba(255,255,255,0.6); font-style: normal; opacity: 0; transition: opacity 0.3s; }
+
+/* ── EQUAL-WIDTH BUTTON GRID (.sp-chip-grid): many short buttons (chart names D1…D124, years…) all the SAME width, centred. Width = the longest label (token --chip-w). Buttons stay normal .sp-btn .sp-btn--std. ── */
+.sp-chip-grid { --chip-w: 72px; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, var(--chip-w)); justify-content: center; gap: 10px; }
+.sp-chip-grid .sp-btn { width: 100%; min-width: 0; padding-left: 4px; padding-right: 4px; }
+
+/* ── DATA TEXT (.sp-data): raw data shown in a result box. Monospace (--font-data), weight 400, 13px, never bold. Line breaks kept, long lines wrap. ── */
+.sp-data { font-family: var(--font-data); font-weight: 400; font-size: 13px; line-height: 1.5; color: #f5f0e8; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── LANGUAGE COMMENT (DG's comment, GYO's verse …): [flags] directly on top of [box]. Group = .sp-lang; flags = SPGo.langFlags() (emoji-icon buttons like the randomness row, aligned LEFT,
    outside the box, 4 px above it; the chosen flag glows, the others are dimmed); box = .result-box.sp-comment. Never put the flags inside the box. ── */
