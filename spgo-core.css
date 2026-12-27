@@ -8,7 +8,7 @@
                 An app may add its own small <style> only for what exists in that app alone.
    NOTE       : this note is only a comment. It does nothing and can be left as it is.
    ========================================================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&family=Anton&family=JetBrains+Mono:wght@400&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
+@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&family=Anton&family=JetBrains+Mono:wght@400&family=Noto+Serif+Devanagari:wght@400&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -141,6 +141,10 @@ button:active, a.card:active, [onclick]:active {
   /* ── Design tokens: typography ── */
   --font-name1:          'Cinzel', serif;
   --font-name2:          'Grey Qo', cursive;
+  --font-sa:             'New Tegomin', 'Noto Serif Devanagari', serif;   /* SANSKRIT text (Devanagari + roman spelling): New Tegomin like Han Viet / pinyin; New Tegomin has no Devanagari letters, so the phone falls back to Noto Serif Devanagari */
+  --color-sa:            #7fffd4;                                          /* Sanskrit = aquamarine */
+  --color-planet:        #00CCFF;                                          /* a planet's name when it is NOT the current one (the current one = --status-color, lime) */
+  --font-symbol:         system-ui, -apple-system, 'Segoe UI', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;   /* 🔗 and ↗: a plain system font so the sign shows properly, normal size */
   --font-data:           'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;   /* DATA text nobody reads for pleasure (chart data, raw numbers): monospace, weight 400, class .sp-data */
   --font-impact:         'Anton', 'Impact', 'Arial Narrow', sans-serif;   /* the Impact-like Google font: a planet / key word shown big (20 px when the text around it is 14 px), never bold */
   --color-name2:         #e0b0ff;
@@ -1297,6 +1301,19 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-tile-grid > .sp-btn { width: 100%; max-width: none; min-width: 0; }
 .sp-tile-grid > .sp-btn:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
 
+/* ── SANSKRIT TEXT (.sp-sa): Devanagari + roman spelling ("गुरु Guru"), New Tegomin, aquamarine #7fffd4, regular weight, 17 px (the size of Han Viet text in a comment). Same family as .sp-hv / .sp-py: only the colour differs. ── */
+.sp-sa { font-family: var(--font-sa) !important; color: var(--color-sa) !important; font-weight: 400 !important; font-size: 17px; line-height: 1.4; }
+/* ── SIGNS OF A LINK ──  🔗 (.sp-link-emoji) = next to TEXT that is a link;  ↗ (.sp-outarrow, above) = next to a PICTURE that is a link. Both in a plain system font (--font-symbol), regular size, never the font of the text beside them. ── */
+.sp-link-emoji { font-family: var(--font-symbol); font-size: 16px; font-weight: 400; font-style: normal; letter-spacing: 0; line-height: 1; margin-left: 6px; vertical-align: 0.05em; }
+/* ── PLANET (.sp-planet, built by SPGo.planet): L1 name in the Impact font (.sp-impact, never bold; lime when it is the CURRENT one, otherwise #00CCFF) + 🔗 when a link exists (name + 🔗 = ONE pressable link);
+   L2 Sanskrit (.sp-sa); L3 tagline (Satisfy, .sp-satisfy .sp-tagline). Data: Go5.SHARED/planets.txt ── */
+.sp-planet { display: block; margin: 2px 0 8px; font-size: 16px; line-height: 1.35; text-align: left; white-space: normal; }
+.sp-planet .sp-planet-name { display: inline-block; text-decoration: none; }
+.sp-impact.sp-planet-name { color: var(--color-planet); }
+.sp-impact.sp-planet-name.is-current { color: var(--status-color); }
+.sp-planet .sp-sa, .sp-planet .sp-tagline { display: block; }
+.sp-planet .sp-tagline { margin-top: 2px; }
+
 /* ── COPY ICON ROW (.sp-icon-row): the copy emoji button(s) for a text / result. Always ABOVE the box it copies, icons on the RIGHT, the confirmation ("Copied!", .sp-icon-msg) on the left.
    Icon = <span class="sp-tappable sp-tappable--icon" role="button" tabindex="0" aria-label="Copy as text">📄</span> (📷 = picture). Mark the row sp-noshot. Show the message by setting its opacity to 1 for 2 s. ── */
 .sp-icon-row { width: 100%; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
@@ -1348,18 +1365,22 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 /* ── Star info box ── */
 .sp-star-name { font-family: var(--font-han); font-size: 20px; line-height: 1.35; color: var(--info-color, #000073); margin-bottom: 8px; }
 .sp-star-row { font-size: 16px; line-height: 1.5; min-height: 1.5em; margin-bottom: 4px; color: var(--info-color, #000073); }
-/* ICON LINK inside an info box (Sora in the star info; the lot's link in GYO's verse box): ONLY the app's logo as a glowing round icon, no button, no text. Same markup/look everywhere. */
-.sp-star-soraline, .sp-iconlink-line { display: flex; align-items: flex-end; gap: 3px; margin: 12px 0 28px; }
+/* MORE-DETAILS LINK (.sp-detail): the bottom of an info box / result box that points to an outside site: [logo picture] for more details. ↗   The WHOLE row is the link (logo glows, text plain).
+   ↗ (.sp-outarrow) is a small subscript so people know it leaves the app; it is not distracting. Same markup everywhere: <a class="sp-detail" href target="_blank" rel="noopener"><img ...><span class="sp-detail-text">for more details.</span><sub class="sp-outarrow">↗</sub></a>
+   No link yet = add class is-off (dimmed, not pressable). Wrapper line (.sp-detail-line): sp-noshot. ── */
+.sp-star-soraline, .sp-iconlink-line, .sp-detail-line { display: flex; align-items: flex-end; gap: 3px; margin: 12px 0 28px; }
 .sp-iconlink-line { margin: 0; }
-.sp-star-sora, .sp-iconlink { display: block; width: 44px; }
-.sp-star-sora:not(.is-off) img, .sp-iconlink:not(.is-off) img { animation: spStarGlow 4s ease-in-out infinite; }   /* the glow follows the real shape of the picture (drop-shadow on its transparent edges), never a circle or a box */
+.sp-detail { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: rgba(0,191,255,0.15); }
+.sp-detail img { width: 40px; height: 40px; display: block; flex: none; }
+.sp-detail:not(.is-off) img { animation: spStarGlow 4s ease-in-out infinite; }   /* the glow follows the real shape of the picture (drop-shadow on its transparent edges), never a circle or a box */
+.sp-detail-text { font-family: var(--info-font, 'Inter', sans-serif); font-size: 14.5px; line-height: 1.3; }
+.sp-detail.is-off { opacity: 0.25; pointer-events: none; filter: grayscale(1); }
+.sp-outarrow { font-family: var(--font-symbol); font-size: 13px; font-weight: 400; line-height: 1; vertical-align: sub; margin-left: -3px; }
 .sp-star-lock { font-size: 12px; line-height: 1; opacity: .8; }
 .sp-star-dash { color: var(--info-dash, #8a8a99) !important; font-family: inherit !important; }
 @keyframes spStarGlow { 0%,100% { filter: drop-shadow(0 0 3px rgba(204,255,0,.55)); } 50% { filter: drop-shadow(0 0 4px rgba(204,255,0,.95)) drop-shadow(0 0 9px rgba(204,255,0,.7)); } }
-.sp-star-sora img, .sp-iconlink img { width: 40px; height: 40px; display: block; }
-.sp-star-sora.is-off, .sp-iconlink.is-off { opacity: 0.25; pointer-events: none; filter: grayscale(1); }
 /* Star message (column C, Satisfy font): same light blue as the question recap in GYO (--hand-color); the font stays. */
-.sp-star-c.sp-satisfy { color: var(--hand-color) !important; }
+.sp-tagline { color: var(--hand-color) !important; }   /* TAGLINE (use with .sp-satisfy): a star's / planet's short motto in Satisfy, light blue */
 /* FOOTNOTE (shared): notes under the divider of an info box are 8/11 of the normal info text (11 px text -> 8 px footnote). */
 .sp-footnote, .sp-star-note { font-size: calc(var(--info-note-ratio, 0.7273) * 16px); line-height: 1.5; color: var(--info-color, #000073); }
 
