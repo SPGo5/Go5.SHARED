@@ -1,0 +1,24 @@
+# ℹ️ planets.txt
+# ℹ️ Go5.SHARED  —  the nine grahas (planets) of Vedic astrology, used by every Fuki app (DSS Fuki now; others later)
+#
+# WHAT IS THIS FILE?  One line per planet:
+#      key | Sanskrit | roman spelling | tagline | link
+#   🟨 key      = the planet's English name in small letters (sun, moon, mars, mercury, jupiter, venus, saturn, rahu, ketu). The app matches "♃ Jupiter", "Jupiter" or "Jup" to it. Do not change.
+#   🟨 Sanskrit = the Devanagari name (shown in aquamarine, New Tegomin / Noto Serif Devanagari).
+#   🟨 roman    = the roman spelling of the Sanskrit name (with the marks: ā ś ṅ ū).
+#   🟨 tagline  = a few key words (shown in Satisfy under the Sanskrit name). Empty = no tagline line.
+#   🟨 link     = the page for more details. When there is a link the planet name gets a 🔗 and the name is pressable. Empty = no 🔗, not pressable.
+#   🟨 # = a note. Keep the | between the parts. After you save the file on GitHub wait about 10 minutes or reload twice: GitHub keeps an old copy for a while.
+# SAME FORMAT FOR LATER FILES in this folder:  houses.txt (key = 1 … 12), signs.txt (key = aries … pisces)  — one file per kind, same five columns.
+# CHECK ME: the Moon line was written Guru in the first list; it is the Sanskrit for Moon = चन्द्र Candra (the link also says candra). Change it if you prefer another spelling.
+#
+# key | Sanskrit | roman | tagline | link
+sun | सूर्य | Sūrya | Soul, Authority, Identity | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/sun-%E0%A4%B8%E0%A4%B0%E0%A4%AF-s%C5%ABrya
+moon | चन्द्र | Candra | Emotions, Memory, Mental Receptivity | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/moon-%E0%A4%9A%E0%A4%A8%E0%A4%A6%E0%A4%B0-candra
+mars | मंगल | Maṅgala | Aggression, Bravery, Independence; Maverick | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/mars-%E0%A4%AE%E0%A4%97%E0%A4%B2-ma%E1%B9%85gala
+mercury | बुध | Budha | Intellectual | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/mercury-%E0%A4%AC%E0%A4%A7-budha
+jupiter | गुरु | Guru | Protection, Wisdom, Expansion | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/jupiter-%E0%A4%97%E0%A4%B0-guru
+venus | शुक्र | Śukra | Affluence, Luxury, Love, Pleasures, Entrepreneurial | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/venus-%E0%A4%B6%E0%A4%95%E0%A4%B0-%C5%9Bukra
+saturn | शनि | Śani | No nonsense, Austerity, Slow but solid, Systematic thinking, structure, patience, technical discipline | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/saturn-%E0%A4%B6%E0%A4%A8-%C5%9Bani
+rahu | राहु | Rāhu | The Giver or a Taker Enigma | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/rahu-%E0%A4%B0%E0%A4%B9
+ketu | केतु | Ketu | Detachment | https://sites.google.com/view/vaifuki/planets-%E0%A4%97%E0%A4%B0%E0%A4%B9-graha/planets-details-of/ketu-%E0%A4%95%E0%A4%A4
