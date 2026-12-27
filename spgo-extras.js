@@ -816,6 +816,45 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     while ((m = re.exec(name))) Array.prototype.forEach.call(m[1], function (ch) { if (STAR_DENOTE.indexOf(ch) >= 0 && out.indexOf(ch) < 0) out.push(ch); });
     return out;
   }
+  // ── MORE-DETAILS LINK: SPGo.detailLink(logoUrl, href, altText) -> <a class="sp-detail">[logo] for more details. ↗</a> (no href = dimmed). Look: spgo-core.css (.sp-detail) ──
+  window.SPGo.detailLink = function (logo, href, alt) {
+    var a = mkEl('a', 'sp-detail'), img = document.createElement('img');
+    img.alt = alt || ''; img.src = logo || ''; a.appendChild(img);
+    a.appendChild(mkEl('span', 'sp-detail-text', 'for more details.')); a.appendChild(mkEl('sub', 'sp-outarrow', '\u2197'));
+    if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'For more details (opens a web page)'); } else a.className += ' is-off';
+    return a;
+  };
+  // ── VEDIC TERMS (planets now; houses, signs later): one txt per kind in Go5.SHARED (planets.txt, houses.txt, signs.txt), same columns:  key | Sanskrit | roman spelling | tagline | link ──
+  var vedicP = {}, vedicMap = {};
+  window.SPGo.vedicLoad = function (kind) {            // Promise: the file is read once per page visit
+    if (vedicP[kind]) return vedicP[kind];
+    vedicMap[kind] = {};
+    return (vedicP[kind] = window.__spTxt('/Go5.SHARED/' + kind + '.txt').then(function (t) {
+      String(t || '').split(/\r?\n/).forEach(function (ln) {
+        ln = ln.trim(); if (!ln || ln.charAt(0) === '#') return;
+        var c = ln.split('|').map(function (x) { return x.trim(); }); if (!c[0]) return;
+        vedicMap[kind][c[0].toLowerCase()] = { sa: c[1] || '', ro: c[2] || '', tag: c[3] || '', link: c[4] || '' };
+      });
+      return vedicMap[kind];
+    }).catch(function () { return vedicMap[kind]; }));
+  };
+  window.SPGo.vedicTerm = function (kind, label) {     // the file's row for a name ("♃ Jupiter", "Jupiter", "Jup"): letters only, then the first 3 letters; null if not found / not loaded yet
+    var m = vedicMap[kind] || {}, k = String(label || '').replace(/[^A-Za-z]/g, '').toLowerCase();
+    if (m[k]) return m[k];
+    var hit = Object.keys(m).filter(function (x) { return k.length >= 3 && x.slice(0, 3) === k.slice(0, 3); })[0];
+    return hit ? m[hit] : null;
+  };
+  // ── PLANET: SPGo.planet(label, { current: true|false }) -> <div class="sp-planet">  L1 name (+🔗 link)  L2 Sanskrit  L3 tagline. Call SPGo.vedicLoad('planets') first (the page waits for it). ──
+  window.SPGo.planet = function (label, opt) {
+    var r = window.SPGo.vedicTerm('planets', label), box = mkEl('div', 'sp-planet'), cls = 'sp-impact sp-planet-name' + (opt && opt.current ? ' is-current' : '');
+    var name = r && r.link ? mkEl('a', cls + ' sp-tappable') : mkEl('span', cls);
+    name.appendChild(document.createTextNode(label));
+    if (r && r.link) { name.href = r.link; name.target = '_blank'; name.rel = 'noopener'; name.setAttribute('aria-label', label + ' (opens a web page)'); name.appendChild(mkEl('span', 'sp-link-emoji', '\uD83D\uDD17')); }
+    box.appendChild(name);
+    if (r && (r.sa || r.ro)) box.appendChild(mkEl('span', 'sp-sa', (r.sa + ' ' + r.ro).trim()));
+    if (r && r.tag) box.appendChild(mkEl('span', 'sp-satisfy sp-tagline', r.tag));
+    return box;
+  };
   window.SPGo.starInfoPreload = function () { starLoad(); };
   var starMapNow = null;
   window.SPGo.starReady = function () { return starLoad().then(function (m) { starMapNow = m; return Object.keys(m).length > 0; }); };      // true = the star sheet was read
@@ -832,10 +871,10 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       line(row.g, 'sp-hv');
       line(row.h, '', '(JY) ');                                 // JY's English translation of the name
       line(row.i, '', '(VN) ');                                 // VN's own English translation of the name (same footing as JY's; plain, not a comment)
-      line(row.c, 'sp-satisfy sp-star-c');                                 // column C: the star's name in Satisfy (1.4 x the size of the lines above)
-      var sl = mkEl('div', 'sp-star-soraline'), a = mkEl('a', 'sp-star-sora'), img = document.createElement('img'); img.alt = 'Sora'; img.src = links['sora-icon'] || ''; a.appendChild(img);
-      if (row.j) { a.href = row.j; a.target = '_blank'; a.rel = 'noopener'; } else a.className += ' is-off';
-      sl.appendChild(a); sl.appendChild(mkEl('sub', 'sp-star-lock', '\uD83D\uDD12'));      // subscription only
+      line(row.c, 'sp-satisfy sp-tagline sp-star-c');                                 // column C: the star's name in Satisfy (1.4 x the size of the lines above)
+      var sl = mkEl('div', 'sp-star-soraline sp-noshot');
+      sl.appendChild(window.SPGo.detailLink(links['sora-icon'], row.j, 'Sora'));                      // [Sora logo] for more details. ↗   (no link in the sheet = dimmed)
+      sl.appendChild(mkEl('sub', 'sp-star-lock', '\uD83D\uDD12'));      // subscription only
       node.appendChild(sl);
       var marks = starMarks(nm);
       if (marks.length) {
