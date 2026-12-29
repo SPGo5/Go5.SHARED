@@ -1,0 +1,23 @@
+# ℹ️ Fuki-Sign-Lords.txt
+# ℹ️ Go5.SHARED  —  who rules (is the Lord of) each of the 12 signs. Used by every Fuki app (DSS Fuki: Houses & Signs, Dashas).
+#
+# One line per sign:   sign | first lord | second lord
+#   🟨 sign        = the sign's English name in small letters. Do not change.
+#   🟨 first lord  = the planet exactly as it should be shown on the screen (symbol + name).
+#   🟨 second lord = the planet that co-owns the sign, or  -  when there is none.
+#   🟨 The planet's name (Mars, Venus, Mercury, Moon, Sun, Jupiter, Saturn, Rahu, Ketu) is what the app uses to find its link in Fuki-Planets.txt. Keep that name in each lord.
+#   🟨 # = a note. Keep the | between the parts.
+#
+# sign | first lord | second lord
+aries | ♂️ Mars | -
+taurus | ♀️ Venus | -
+gemini | ☿ Mercury | -
+cancer | ☽ Moon | -
+leo | ☉ Sun | -
+virgo | ☿ Mercury | -
+libra | ♀️ Venus | -
+scorpio | ♂️ Mars | ☋ Ketu
+sagittarius | ♃ Jupiter | -
+capricorn | 🪐 ♄ Saturn | -
+aquarius | 🪐 ♄ Saturn | ☊ Rahu
+pisces | ♃ Jupiter | -

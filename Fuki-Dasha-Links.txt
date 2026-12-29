@@ -1,0 +1,31 @@
+# ℹ️ Fuki-Dasha-Links.txt
+# ℹ️ Go5.SHARED  —  the web links behind the "Find out more" buttons on the Dashas screen of DSS Fuki.
+#
+# One line per button:   key | link
+#   🟨 The first 9 keys = the button "<Planet> in Dashas" (what that planet means when it runs a Dasha).
+#   🟨 house-1 … house-12 = the button "🏡n's Lord in Dashas" (what it means when the Lord of that house runs a Dasha).
+#   🟨 Paste the full link (https://…) after the |.  EMPTY link = the button is shown greyed out and cannot be pressed (so nothing breaks while you collect the links).
+#   🟨 Do not change the keys. # = a note.
+#
+# key | link
+sun | 
+moon | 
+mars | 
+mercury | 
+jupiter | 
+venus | 
+saturn | 
+rahu | 
+ketu | 
+house-1 | 
+house-2 | 
+house-3 | 
+house-4 | 
+house-5 | 
+house-6 | 
+house-7 | 
+house-8 | 
+house-9 | 
+house-10 | 
+house-11 | 
+house-12 | 
