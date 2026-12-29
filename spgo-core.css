@@ -1318,6 +1318,18 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-block > .sp-ext { margin-bottom: 0; }   /* inside a block the block's own gap is enough */
 .sp-planet .sp-tagline { margin-top: 2px; }
 
+/* ── HIGHLIGHTED PANEL (.result-box.sp-panel-hl): a result box on a PALE YELLOW surface that tells "this is the best". --top = #ffffb3 (excellent, 6/6), --high = #ffffe7 (5/6). The text roles switch to dark ones (navy text, dark Han Viet / English lines). ── */
+.result-box.sp-panel-hl { position: relative; color: #000073; --color-gloss-hv: #7a00cc; --color-gloss-en: rgba(0,0,115,0.7); }
+.result-box.sp-panel-hl--top { background: #ffffb3; }
+.result-box.sp-panel-hl--high { background: #ffffe7; }
+.sp-panel-hl .han, .sp-panel-hl .sp-han { color: #000073; text-shadow: none; }
+.sp-panel-hl .sp-cap, .sp-panel-hl .ks-cap { color: rgba(0,0,115,0.55); }
+/* ── BIG SIGN (.sp-big-sign): an emoji shown big next to a Chinese word (rating 😨 凶): plain system font, about twice the size of normal text ── */
+.sp-big-sign { font-family: var(--font-symbol); font-size: 34px; line-height: 1; font-weight: 400; font-style: normal; vertical-align: middle; margin-right: 8px; }
+/* ── CORNER MARKS (.sp-corner-marks): "⚠️: ❓❗" at the top right of a box; each mark is a pressable emoji that opens an Info Message ── */
+.sp-corner-marks { position: absolute; top: 8px; right: 10px; display: flex; align-items: center; gap: 6px; font-family: var(--font-symbol); font-size: 16px; line-height: 1; }
+.sp-corner-marks .sp-tappable { font-size: 18px; }
+
 /* ── COPY ICON ROW (.sp-icon-row): the copy emoji button(s) for a text / result. Always ABOVE the box it copies, icons on the RIGHT, the confirmation ("Copied!", .sp-icon-msg) on the left.
    Icon = <span class="sp-tappable sp-tappable--icon" role="button" tabindex="0" aria-label="Copy as text">📄</span> (📷 = picture). Mark the row sp-noshot. Show the message by setting its opacity to 1 for 2 s. ── */
 .sp-icon-row { width: 100%; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
@@ -1335,6 +1347,7 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-lang { width: 100%; display: flex; flex-direction: column; gap: 4px; }
 .sp-lang-flags, .sp-tgl-row { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 8px; }   /* a row of emoji-icon buttons, left, outside above what they switch */
 .sp-flag img { width: 26px; height: 20px; object-fit: contain; display: block; }
+.sp-flag--ai { font-family: var(--font-symbol); font-size: 18px; line-height: 1; }   /* the Claude button: its picture (links.txt: logo-claude) or, with no link yet, the emoji */
 .sp-flag:not(.is-on), .sp-tgl:not(.is-on) { opacity: .45; animation: none; filter: none; }   /* .sp-tgl = an emoji-icon switch (button class sp-rng-cur sp-tgl): the chosen one glows (is-on), the others are dimmed */
 .sp-tgl { font-size: 26px; }
 /* IMPACT WORD: a key word (a planet) in the Impact-like font, never bold. Size = 20/14 of the text around it. Add .is-current for the CURRENT colour. */
