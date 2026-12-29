@@ -1,0 +1,34 @@
+# ℹ️ Fuki-Symbols.txt
+# ℹ️ Go5.SHARED  —  the ONE place where the symbol (emoji) in front of a planet, a sign or a house class is defined.
+#   🟨 Whatever way a term is typed in any txt file or comes from the sheet (Jupiter, ♃Jupiter, jupiter, LEO, ♌ Leo …) every Fuki app shows it the same way:  symbol, space, English name  →  ♃ Jupiter,  ♌ Leo.
+#   🟨 Houses are the same: 1st house, house 1, H1, 🏡 1 are all shown as 🏡1 (this rule is in the code; nothing to fill in).
+#   🟨 Line:   kind | key | symbol | English name        kind = planet, sign or class.   key = the name in small letters (do not change).
+#   🟨 Change a symbol here and it changes everywhere. # = a note.
+#
+# kind | key | symbol | English name
+planet | sun | ☉ | Sun
+planet | moon | ☽ | Moon
+planet | mars | ♂️ | Mars
+planet | mercury | ☿ | Mercury
+planet | jupiter | ♃ | Jupiter
+planet | venus | ♀️ | Venus
+planet | saturn | 🪐 ♄ | Saturn
+planet | rahu | ☊ | Rahu
+planet | ketu | ☋ | Ketu
+sign | aries | ♈ | Aries
+sign | taurus | ♉ | Taurus
+sign | gemini | ♊ | Gemini
+sign | cancer | ♋ | Cancer
+sign | leo | ♌ | Leo
+sign | virgo | ♍ | Virgo
+sign | libra | ♎ | Libra
+sign | scorpio | ♏ | Scorpio
+sign | sagittarius | ♐ | Sagittarius
+sign | capricorn | ♑ | Capricorn
+sign | aquarius | ♒ | Aquarius
+sign | pisces | ♓ | Pisces
+class | trikona | 🔺 | Trikona (Trine)
+class | kendra | 🧭 | Kendra (Angular)
+class | dusthana | ⚠️ | Dusthana (Bad)
+class | moksha | 🕉️ | Moksha
+class | upachaya | 🌱 | Upachaya (Growth)

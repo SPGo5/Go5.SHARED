@@ -1,0 +1,26 @@
+# ℹ️ Fuki-Signs.txt
+# ℹ️ Go5.SHARED  —  the 12 zodiac signs, used by every Fuki app. Press a sign anywhere = the Info Box with these lines.
+#
+#   One line per sign:   key | Sanskrit | roman spelling | tagline | link | degrees
+#   🟨 key      = the sign's English name in small letters (aries … pisces). Do not change.
+#   🟨 Sanskrit = Devanagari name (aquamarine).   roman = its roman spelling (with the marks).
+#   🟨 tagline  = a few key words (Satisfy). EMPTY = no tagline line (fill in when you like).
+#   🟨 link     = the page for more details (the Fuki logo link at the bottom of the box). EMPTY = the link is shown greyed out.
+#   🟨 degrees  = the part of the zodiac circle the sign covers.
+#   🟨 The LORD of the sign is NOT here: it comes from Fuki-Sign-Lords.txt (one source only).
+#   🟨 The symbol in front of the name (♈ Aries …) comes from Fuki-Symbols.txt, so it is always shown the same way, however you write the name.
+#   🟨 # = a note. Keep the | between the parts.
+#
+# key | Sanskrit | roman | tagline | link | degrees
+aries | मेष | Meṣa |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/000-aeries-%E0%A4%AE%E0%A4%B7-me%E1%B9%A3a | 0°–30°
+taurus | वृषभ | Vṛṣabha |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/030-taurus-%E0%A4%B5%E0%A4%B7%E0%A4%AD-v%E1%B9%9B%E1%B9%A3abha | 30°–60°
+gemini | मिथुन | Mithuna |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/060-gemini-%E0%A4%AE%E0%A4%A5%E0%A4%A8-mithuna | 60°–90°
+cancer | कर्कट | Karkaṭa |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/090-cancer-%E0%A4%95%E0%A4%B0%E0%A4%95%E0%A4%9F-karka%E1%B9%ADa | 90°–120°
+leo | सिंह | Siṁha |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/120-leo-%E0%A4%B8%E0%A4%B9-si%E1%B9%81ha | 120°–150°
+virgo | कन्या | Kanyā |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/150-virgo-%E0%A4%95%E0%A4%A8%E0%A4%AF-kany%C4%81 | 150°–180°
+libra | तुला | Tulā |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/180-libra-%E0%A4%A4%E0%A4%B2-tul%C4%81 | 180°–210°
+scorpio | वृश्चिक | Vṛścika |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/210-scorpio-%E0%A4%B5%E0%A4%B6%E0%A4%9A%E0%A4%95-v%E1%B9%9B%C5%9Bcika | 210°–240°
+sagittarius | धनु | Dhanu |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/240-sagittarius-%E0%A4%A7%E0%A4%A8-dhanu | 240°–270°
+capricorn | मकर | Makara |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/270-capricorn-%E0%A4%AE%E0%A4%95%E0%A4%B0-makara | 270°–300°
+aquarius | कुम्भ | Kumbha |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/300-aquarius-%E0%A4%95%E0%A4%AE%E0%A4%AD-kumbha | 300°–330°
+pisces | मीन | Mīna |  | https://sites.google.com/view/vaifuki/zodiac-signs/list-of-12-signs/330-pisces-%E0%A4%AE%E0%A4%A8-m%C4%ABna | 330°–360°

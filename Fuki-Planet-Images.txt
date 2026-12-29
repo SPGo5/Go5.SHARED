@@ -1,0 +1,16 @@
+# ℹ️ Fuki-Planet-Images.txt
+# ℹ️ Go5.SHARED  —  a small picture of each planet, shown in front of the planet's name (Mahadasha / Antardasha) in every Fuki app.
+#   🟨 One line per planet:   key | picture link.   key = sun, moon, mars, mercury, jupiter, venus, saturn, rahu, ketu (do not change).
+#   🟨 EMPTY link = no picture for that planet (the name is shown alone). The picture is scaled to the height of the planet's name.
+#   🟨 # = a note. Keep the | between the parts.
+#
+# key | link
+sun | https://i.postimg.cc/LsSjs7QV/Sun-logo.png
+moon | 
+mars | https://i.postimg.cc/8Cydn4wz/Mars-logo.png
+mercury | https://i.postimg.cc/52Lwb1gd/Mercury-logo.png
+jupiter | https://i.postimg.cc/FKv0KqCK/Jupiter-logo.png
+venus | https://i.postimg.cc/XYdw43Lj/Venus.png
+saturn | https://i.postimg.cc/MpVyqxDh/Saturn-logo.png
+rahu | 
+ketu | 
