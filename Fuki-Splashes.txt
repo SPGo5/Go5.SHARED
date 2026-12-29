@@ -1,0 +1,4 @@
+# Go5.SHARED/Fuki-Splashes.txt  -  splash pictures shared by DSS Fuki and Fuki Charts (Go5.FukiChartData).
+# One picture per line:  image link | credit text (optional). Lines starting with # are ignored. Order does not matter (they play in random order).
+# If this file has no picture line, each app falls back to its own splashes.txt.
+# Paste the lines that are now in Go5.DSSFuki/splashes.txt below:
