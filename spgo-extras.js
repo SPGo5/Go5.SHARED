@@ -824,12 +824,12 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'For more details (opens a web page)'); } else a.className += ' is-off';
     return a;
   };
-  // ── VEDIC TERMS (planets now; houses, signs later): one txt per kind in Go5.SHARED (planets.txt, houses.txt, signs.txt), same columns:  key | Sanskrit | roman spelling | tagline | link ──
+  // ── VEDIC TERMS (planets now; houses, signs later): one txt per kind in Go5.SHARED, named Fuki-<Kind>.txt (Fuki-Planets.txt, Fuki-Houses.txt, Fuki-Signs.txt), same columns:  key | Sanskrit | roman spelling | tagline | link ──
   var vedicP = {}, vedicMap = {};
   window.SPGo.vedicLoad = function (kind) {            // Promise: the file is read once per page visit
     if (vedicP[kind]) return vedicP[kind];
     vedicMap[kind] = {};
-    return (vedicP[kind] = window.__spTxt('/Go5.SHARED/' + kind + '.txt').then(function (t) {
+    return (vedicP[kind] = window.__spTxt('/Go5.SHARED/Fuki-' + kind.charAt(0).toUpperCase() + kind.slice(1) + '.txt').then(function (t) {
       String(t || '').split(/\r?\n/).forEach(function (ln) {
         ln = ln.trim(); if (!ln || ln.charAt(0) === '#') return;
         var c = ln.split('|').map(function (x) { return x.trim(); }); if (!c[0]) return;
@@ -843,6 +843,41 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     if (m[k]) return m[k];
     var hit = Object.keys(m).filter(function (x) { return k.length >= 3 && x.slice(0, 3) === k.slice(0, 3); })[0];
     return hit ? m[hit] : null;
+  };
+  // ── SIGN LORDS (Go5.SHARED/Fuki-Sign-Lords.txt: sign | first lord | second lord): SPGo.signLordsLoad() Promise, then SPGo.signLords("♌ Leo") -> ["☉ Sun"]  (two lords = two items; none = []) ──
+  var lordsP = null, lordsMap = {};
+  window.SPGo.signLordsLoad = function () {
+    return lordsP || (lordsP = window.__spTxt('/Go5.SHARED/Fuki-Sign-Lords.txt').then(function (t) {
+      String(t || '').split(/\r?\n/).forEach(function (ln) {
+        ln = ln.trim(); if (!ln || ln.charAt(0) === '#') return;
+        var c = ln.split('|').map(function (x) { return x.trim(); }); if (!c[0]) return;
+        lordsMap[c[0].toLowerCase()] = [c[1], c[2]].filter(function (x) { return x && x !== '-'; });
+      });
+      return lordsMap;
+    }).catch(function () { return lordsMap; }));
+  };
+  window.SPGo.signLords = function (sign) { return lordsMap[String(sign || '').replace(/[^A-Za-z]/g, '').toLowerCase()] || []; };
+  // ── KEY | LINK files (Fuki-Dasha-Links.txt): SPGo.keyLinksLoad(file) Promise, then SPGo.keyLink(file, key) -> link or '' ──
+  var klP = {}, klMap = {};
+  window.SPGo.keyLinksLoad = function (file) {
+    if (klP[file]) return klP[file];
+    klMap[file] = {};
+    return (klP[file] = window.__spTxt('/Go5.SHARED/' + file).then(function (t) {
+      String(t || '').split(/\r?\n/).forEach(function (ln) {
+        ln = ln.trim(); if (!ln || ln.charAt(0) === '#') return;
+        var i = ln.indexOf('|'); if (i < 0) return;
+        klMap[file][ln.slice(0, i).trim().toLowerCase()] = ln.slice(i + 1).trim();
+      });
+      return klMap[file];
+    }).catch(function () { return klMap[file]; }));
+  };
+  window.SPGo.keyLink = function (file, key) { return ((klMap[file] || {})[String(key).toLowerCase()]) || ''; };
+  // ── PLANET LINK (small): SPGo.planetLink("☉ Sun") -> the name as a pressable link + 🔗 (planet page from Fuki-Planets.txt); no link = plain text. For tables / lists, where the full SPGo.planet block is too big. ──
+  window.SPGo.planetLink = function (label) {
+    var r = window.SPGo.vedicTerm('planets', label), e = r && r.link ? mkEl('a', 'sp-planet-link sp-tappable') : mkEl('span', 'sp-planet-link is-plain');
+    e.appendChild(document.createTextNode(label));
+    if (r && r.link) { e.href = r.link; e.target = '_blank'; e.rel = 'noopener'; e.setAttribute('aria-label', label + ' (opens a web page)'); e.appendChild(mkEl('span', 'sp-link-emoji', '\uD83D\uDD17')); }
+    return e;
   };
   // ── PLANET: SPGo.planet(label, { current: true|false }) -> <div class="sp-planet">  L1 name (+🔗 link)  L2 Sanskrit  L3 tagline. Call SPGo.vedicLoad('planets') first (the page waits for it). ──
   window.SPGo.planet = function (label, opt) {
