@@ -8,7 +8,7 @@
                 An app may add its own small <style> only for what exists in that app alone.
    NOTE       : this note is only a comment. It does nothing and can be left as it is.
    ========================================================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&family=Anton&family=JetBrains+Mono:wght@400&family=Noto+Serif+Devanagari:wght@400&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
+@import url('https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=EB+Garamond:wght@400;500&family=Love+Ya+Like+A+Sister&family=New+Tegomin&family=Satisfy&family=Grey+Qo&family=Anton&family=JetBrains+Mono:wght@400&family=Noto+Serif+Devanagari:wght@400&family=Cormorant+Garamond:wght@500;700&display=swap');   /* Quattrocento Sans = UI instructional text, EB Garamond = UI status text (must stay the first rule) */
 /* Global touch feedback — every button gets a press feel */
 button:active, a.card:active, [onclick]:active {
   opacity: 0.75 !important;
@@ -1313,10 +1313,9 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-impact.sp-planet-name.is-current { color: var(--status-color); }
 .sp-planet .sp-sa, .sp-planet .sp-tagline { display: block; }
 /* PLANET LINK (small, .sp-planet-link, built by SPGo.planetLink): a planet's name inside a table / list: #00CCFF (--color-planet), pressable, 🔗 after it. Text font stays the one around it. */
-.sp-planet-link { color: var(--color-planet); text-decoration: none; cursor: pointer; display: inline-block; }
+.sp-planet-link, .sp-term-link { color: var(--color-planet); text-decoration: none; cursor: pointer; display: inline-block; }
 .sp-planet-link.is-plain { cursor: default; }
 .sp-block > .sp-ext { margin-bottom: 0; }   /* inside a block the block's own gap is enough */
-.sp-planet .sp-tagline { margin-top: 2px; }
 
 /* ── HIGHLIGHTED PANEL (.result-box.sp-panel-hl): a result box on a PALE YELLOW surface that tells "this is the best". --top = #ffffb3 (excellent, 6/6), --high = #ffffe7 (5/6). The text roles switch to dark ones (navy text, dark Han Viet / English lines). ── */
 .result-box.sp-panel-hl { position: relative; color: #000073; --color-gloss-hv: #7a00cc; --color-gloss-en: rgba(0,0,115,0.7); }
@@ -1356,16 +1355,14 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 
 /* ── COMMENT TEXT (DG's comments in Kosame, the verse in GYO …): one look for a text in 3 languages, inside a result-box. Put class sp-comment on the box and every
    line in its own div: English = no class (info font Inter, 16 px); Chinese = sp-py (New Tegomin, red anchor #980000, 21 px); Han Viet / Vietnamese = sp-hv (New Tegomin, purple anchor #9900ff, 17 px).
-   The red / purple are ANCHORS: unchanged on a light screen; on a dark screen the same hue mixed with white (--on-dark-mix) so it reads. Apps never restyle these. ── */
+   The red / purple are ANCHORS: the same on every screen (never a lighter shade); the Chinese / Han Viet lines glow #ffccff. English verse lines = class sp-en (Cormorant Garamond). Apps never restyle these. ── */
 .sp-comment { text-align: left; white-space: pre-line; font-family: var(--info-font, 'Inter', sans-serif), var(--font-han), sans-serif; font-size: 16px; line-height: 1.6; color: #f5f0e8; }
 .sp-comment .sp-py { font-size: 21px; line-height: 1.6; }
 .sp-comment .sp-hv { font-size: 17px; line-height: 1.6; }
-@media (prefers-color-scheme: dark) {
-  @supports (color: color-mix(in oklch, red, white)) {
-    .sp-comment .sp-py { color: color-mix(in oklch, var(--color-pinyin), white var(--on-dark-mix)) !important; }
-    .sp-comment .sp-hv { color: color-mix(in oklch, var(--color-hv), white var(--on-dark-mix)) !important; }
-  }
-}
+/* Chinese / Han Viet lines keep their own anchor colour on every screen (no lighter shade) and GLOW #ffccff so they can be read on the dark box (a holy text, so a soft pink glow). */
+.sp-comment .sp-py, .sp-comment .sp-hv { text-shadow: 0 0 3px #ffccff, 0 0 8px #ffccff, 0 0 14px rgba(255,204,255,.65); }
+/* ENGLISH VERSE (.sp-en, on the English lines of a verse): Cormorant Garamond, a little bigger (the face is small). Never on a footnote / link line of the box. */
+.sp-comment .sp-en { font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 19px; line-height: 1.5; }
 
 /* ── 60 Jiazi name inside a text (e.g. 丙午, Bính Ngọ): a character border like Word's — white background, grey line, navy text (the info-text navy).
    Added by SPGo.markJiazi(element, dict, day). Kept small (88 %, line-height 1) so it never makes the line taller. .is-day = the date's own day: the CURRENT colour (--status-color) as background. ── */
@@ -1399,7 +1396,7 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 .sp-star-dash { color: var(--info-dash, #8a8a99) !important; font-family: inherit !important; }
 @keyframes spStarGlow { 0%,100% { filter: drop-shadow(0 0 3px rgba(204,255,0,.55)); } 50% { filter: drop-shadow(0 0 4px rgba(204,255,0,.95)) drop-shadow(0 0 9px rgba(204,255,0,.7)); } }
 /* Star message (column C, Satisfy font): same light blue as the question recap in GYO (--hand-color); the font stays. */
-.sp-tagline { color: var(--hand-color) !important; }   /* TAGLINE (use with .sp-satisfy): a star's / planet's short motto in Satisfy, light blue */
+.sp-tagline { color: var(--hand-color) !important; display: block; margin-top: .5em; }   /* every tagline sits a little lower than whatever is above it */   /* TAGLINE (use with .sp-satisfy): a star's / planet's short motto in Satisfy, light blue */
 /* FOOTNOTE (shared): notes under the divider of an info box are 8/11 of the normal info text (11 px text -> 8 px footnote). */
 .sp-footnote, .sp-star-note { font-size: calc(var(--info-note-ratio, 0.7273) * 16px); line-height: 1.5; color: var(--info-color, #000073); }
 
@@ -1501,3 +1498,13 @@ html:has(.screen.active[id$="-splash"]), html:has(.screen.active[id$="-splash"])
   background: rgba(8,10,70,0.85) !important; border: 1.5px solid rgba(0,191,255,0.85) !important; box-shadow: 0 0 8px rgba(0,191,255,0.55); }
 .sp-chev-btn .sp-chevrons { margin: 0; width: 16px; height: 16px; animation: none; stroke-width: 2.4; transition: transform .25s ease; }
 .sp-chev-btn[aria-expanded="true"] .sp-chevrons { transform: rotate(180deg); }
+
+/* PLANET PICTURE (.sp-planet-img): the small picture in front of a planet's name (Fuki-Planet-Images.txt), as tall as the name's Impact letters. */
+.sp-planet-img { height: .85em; width: auto; vertical-align: -.1em; margin-right: .3em; display: inline-block; }
+/* INFO BOX OF A VEDIC TERM (SPGo.vedicInfo): extra lines (degrees, Lord, house classes) under the Sanskrit name, before the tagline */
+.sp-vinfo { margin: 0; }
+.sp-vinfo .sp-impact.sp-planet-name { color: var(--info-color, #000073); }   /* the name inside the (light) Info Box: the info navy, not #00CCFF */
+.sp-vinfo .sp-vinfo-line { display: block; font-size: 15px; line-height: 1.45; margin-top: 4px; color: var(--info-color, #000073); }
+.sp-vinfo .sp-detail-line { margin: 12px 0 4px; }
+/* NUMBER TEXT (.sp-num): the font of the lot number in GYO (Cormorant Garamond, bold) for every button that shows only a number: day, year (date picker and its lists). Slightly larger (the face is small). */
+.sp-num { font-family: 'Cormorant Garamond', serif !important; font-weight: 700 !important; font-size: 1.25em; }
