@@ -465,7 +465,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var root = document.createElement('div'); root.className = 'sp-dp';
     root.innerHTML = (opt.label ? '<label class="sp-dp-label"></label>' : '') +
       '<div class="sp-dp-row"><button class="sp-dp-icon" type="button" aria-label="Open calendar"><img alt="" data-link="calendar-icon"></button>' +
-      '<button class="sp-btn sp-dp-btn sp-dp-day" type="button" data-f="d" aria-label="Day"></button><button class="sp-btn sp-dp-btn sp-dp-month" type="button" data-f="m" aria-label="Month"></button><button class="sp-btn sp-dp-btn sp-dp-year" type="button" data-f="y" aria-label="Year"></button>' +
+      '<button class="sp-btn sp-dp-btn sp-dp-day sp-num" type="button" data-f="d" aria-label="Day"></button><button class="sp-btn sp-dp-btn sp-dp-month" type="button" data-f="m" aria-label="Month"></button><button class="sp-btn sp-dp-btn sp-dp-year sp-num" type="button" data-f="y" aria-label="Year"></button>' +
       (opt.onLookup ? '<button class="sp-dp-go" type="button" aria-label="Look up"><span>\uD83D\uDD0D</span></button>' : '') + '</div>';
     if (opt.label) root.querySelector('.sp-dp-label').textContent = opt.label;
     SPGo.applyLinks(root);   // the calendar picture comes from links.txt (name: calendar-icon)
@@ -501,7 +501,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     var gTitle = gp.querySelector('.sp-pop-title'), gGrid = gp.querySelector('.sp-dp-grid'), gScroll = gp.querySelector('.sp-dp-scroll'),
         gRefRow = gp.querySelector('.sp-dp-refrow'), gRef = gp.querySelector('.sp-dp-refresh'), gStat = gp.querySelector('.sp-dp-status'), gMore = gp.querySelector('.sp-dp-more'), curField = '';
     function cell(txt, val, cls, off, note) {
-      return '<div class="sp-dp-cell"><button type="button" class="sp-btn sp-choice sp-dp-pick ' + cls + '" data-v="' + val + '"' + (off ? ' disabled' : '') + '>' + txt + '</button>' + (note ? '<span class="sp-hint sp-dp-note">' + note + '</span>' : '') + '</div>';
+      return '<div class="sp-dp-cell"><button type="button" class="sp-btn sp-choice sp-dp-pick ' + cls + (typeof txt === 'number' ? ' sp-num' : '') + '" data-v="' + val + '"' + (off ? ' disabled' : '') + '>' + txt + '</button>' + (note ? '<span class="sp-hint sp-dp-note">' + note + '</span>' : '') + '</div>';
     }
     function yearList() {
       var a = [], y;
@@ -838,9 +838,12 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       String(t || '').split(/\r?\n/).forEach(function (ln) {
         ln = ln.trim(); if (!ln || ln.charAt(0) === '#') return;
         var c = ln.split('|').map(function (x) { return x.trim(); }); if (!c[0]) return;
-        vedicMap[kind][c[0].toLowerCase()] = { sa: c[1] || '', ro: c[2] || '', tag: c[3] || '', link: c[4] || '' };
+        vedicMap[kind][c[0].toLowerCase()] = { sa: c[1] || '', ro: c[2] || '', tag: c[3] || '', link: c[4] || '', x: c[5] || '' };   // x = the 6th column (signs: degrees · houses: classes)
       });
       return vedicMap[kind];
+    }).then(function (m) {
+      if (kind !== 'planets') return m;                // the small planet pictures (Fuki-Planet-Images.txt: key | link) are attached to each planet row as .img
+      return window.SPGo.keyLinksLoad('Fuki-Planet-Images.txt').then(function (im) { Object.keys(m).forEach(function (k) { m[k].img = im[k] || ''; }); return m; });
     }).catch(function () { return vedicMap[kind]; }));
   };
   window.SPGo.vedicTerm = function (kind, label) {     // the file's row for a name ("♃ Jupiter", "Jupiter", "Jup"): letters only, then the first 3 letters; null if not found / not loaded yet
@@ -877,23 +880,94 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     }).catch(function () { return klMap[file]; }));
   };
   window.SPGo.keyLink = function (file, key) { return ((klMap[file] || {})[String(key).toLowerCase()]) || ''; };
-  // ── PLANET LINK (small): SPGo.planetLink("☉ Sun") -> the name as a pressable link + 🔗 (planet page from Fuki-Planets.txt); no link = plain text. For tables / lists, where the full SPGo.planet block is too big. ──
-  window.SPGo.planetLink = function (label) {
-    var r = window.SPGo.vedicTerm('planets', label), e = r && r.link ? mkEl('a', 'sp-planet-link sp-tappable') : mkEl('span', 'sp-planet-link is-plain');
-    e.appendChild(document.createTextNode(label));
-    if (r && r.link) { e.href = r.link; e.target = '_blank'; e.rel = 'noopener'; e.setAttribute('aria-label', label + ' (opens a web page)'); e.appendChild(mkEl('span', 'sp-link-emoji', '\uD83D\uDD17')); }
+  // ── SYMBOLS (Fuki-Symbols.txt: kind | key | symbol | English name). ONE rule for every Fuki app: a planet or a sign is ALWAYS shown as  symbol + space + English name (♃ Jupiter, ♌ Leo), and a house ALWAYS as 🏡n,
+  // however it was typed in a txt file or came from the sheet.  SPGo.symbolsLoad() Promise, then SPGo.sym("jupiter") -> "♃ Jupiter" ·  SPGo.sym("Leo is strong in 1st house") -> "♌ Leo is strong in 🏡1" ──
+  var symP = null, symList = [];
+  window.SPGo.symbolsLoad = function () {
+    return symP || (symP = window.__spTxt('/Go5.SHARED/Fuki-Symbols.txt').then(function (t) {
+      String(t || '').split(/\r?\n/).forEach(function (ln) {
+        ln = ln.trim(); if (!ln || ln.charAt(0) === '#') return;
+        var c = ln.split('|').map(function (x) { return x.trim(); }); if (c.length < 4 || !c[1]) return;
+        symList.push({ kind: c[0].toLowerCase(), key: c[1].toLowerCase(), sym: c[2], name: c[3] });
+      });
+      return symList;
+    }).catch(function () { return symList; }));
+  };
+  function symEsc(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  var SYM_LEAD = '(?:[^A-Za-z0-9\\s.,;:!?()\\x27"\\u2019\\u2014-]+\\s*)*';     // symbols / emoji typed in front of a name: swallowed, then replaced by the right ones
+  window.SPGo.houseSym = function (text) {
+    return String(text == null ? '' : text)
+      .replace(/(?:\uD83C\uDFE1\uFE0F?\s*)?\b(\d{1,2})(?:st|nd|rd|th)\s+house\b/gi, '\uD83C\uDFE1$1')
+      .replace(/(?:\uD83C\uDFE1\uFE0F?\s*)?\bhouses?\s*(?:no\.?\s*|number\s*)?(\d{1,2})\b/gi, '\uD83C\uDFE1$1')
+      .replace(/\bH\s?(\d{1,2})\b/g, '\uD83C\uDFE1$1')
+      .replace(/\uD83C\uDFE1\uFE0F?\s+(\d{1,2})\b/g, '\uD83C\uDFE1$1');
+  };
+  window.SPGo.sym = function (text) {
+    var out = window.SPGo.houseSym(text);
+    symList.forEach(function (e) {
+      if (e.kind === 'class') return;
+      out = out.replace(new RegExp(SYM_LEAD + '\\b' + symEsc(e.name) + '\\b', 'gi'), e.sym + ' ' + e.name);
+    });
+    return out;
+  };
+  function symOf(kind, label) {                          // the Symbols row of a name (letters only, case ignored)
+    var k = String(label || '').replace(/[^A-Za-z]/g, '').toLowerCase(), r = null;
+    symList.forEach(function (e) { if (e.kind === kind && e.key === k) r = e; });
+    return r;
+  }
+  // ── PLANET LINK / TERM LINK (small): SPGo.planetLink("☉ Sun") · SPGo.termLink('signs', "♌ Leo") · SPGo.termLink('houses', "🏡5") -> the name as a pressable word (#00CCFF) that opens THE Info Box
+  // (SPGo.vedicInfo). The outside link is INSIDE that box (bottom). No row for the name in the file = plain text. Call SPGo.vedicLoad(kind) + SPGo.symbolsLoad() first. ──
+  window.SPGo.termLink = function (kind, label) {
+    var shown = window.SPGo.sym(label), r = vedicRow(kind, label), e = r ? mkEl('a', 'sp-planet-link sp-tappable') : mkEl('span', 'sp-planet-link is-plain');
+    e.appendChild(document.createTextNode(shown));
+    if (r) { e.setAttribute('role', 'button'); e.tabIndex = 0; e.onclick = function (ev) { ev.preventDefault(); window.SPGo.vedicInfo(kind, label); }; }
     return e;
   };
-  // ── PLANET: SPGo.planet(label, { current: true|false }) -> <div class="sp-planet">  L1 name (+🔗 link)  L2 Sanskrit  L3 tagline. Call SPGo.vedicLoad('planets') first (the page waits for it). ──
+  window.SPGo.planetLink = function (label) { return window.SPGo.termLink('planets', label); };
+  function vedicRow(kind, label) {                       // the file's row: houses by their number, planets / signs by name
+    if (kind === 'houses') { var m = /(\d{1,2})/.exec(window.SPGo.houseSym(label)); return m ? ((vedicMap.houses || {})[String(parseInt(m[1], 10))] || null) : null; }
+    return window.SPGo.vedicTerm(kind, label);
+  }
+  // ── PLANET: SPGo.planet(label, { current: true|false }) -> <div class="sp-planet">  L1 [small picture] name (+🔗 link)  L2 Sanskrit  L3 tagline. Call SPGo.vedicLoad('planets') first (the page waits for it). ──
   window.SPGo.planet = function (label, opt) {
     var r = window.SPGo.vedicTerm('planets', label), box = mkEl('div', 'sp-planet'), cls = 'sp-impact sp-planet-name' + (opt && opt.current ? ' is-current' : '');
     var name = r && r.link ? mkEl('a', cls + ' sp-tappable') : mkEl('span', cls);
-    name.appendChild(document.createTextNode(label));
+    if (r && r.img) { var im = mkEl('img', 'sp-planet-img'); im.alt = ''; im.src = r.img; name.appendChild(im); }
+    name.appendChild(document.createTextNode(window.SPGo.sym(label)));
     if (r && r.link) { name.href = r.link; name.target = '_blank'; name.rel = 'noopener'; name.setAttribute('aria-label', label + ' (opens a web page)'); name.appendChild(mkEl('span', 'sp-link-emoji', '\uD83D\uDD17')); }
     box.appendChild(name);
     if (r && (r.sa || r.ro)) box.appendChild(mkEl('span', 'sp-sa', (r.sa + ' ' + r.ro).trim()));
-    if (r && r.tag) box.appendChild(mkEl('span', 'sp-satisfy sp-tagline', r.tag));
+    if (r && r.tag) box.appendChild(mkEl('span', 'sp-satisfy sp-tagline', window.SPGo.sym(r.tag)));
     return box;
+  };
+  // ── THE INFO BOX of a Vedic term (planet · sign · house): SPGo.vedicInfo('planets'|'signs'|'houses', label) -> SPGo.info with  name (+picture) · Sanskrit · [house: classes / sign: degrees, Lord] · tagline · "for more details ↗" (Fuki logo link).
+  // Same box for every term, every Fuki app. All words come from Fuki-Planets / Fuki-Signs / Fuki-Houses / Fuki-Symbols / Fuki-Sign-Lords .txt ──
+  window.SPGo.vedicInfo = function (kind, label) {
+    return Promise.all([window.SPGo.vedicLoad(kind), window.SPGo.symbolsLoad(), window.SPGo.signLordsLoad(), window.SPGo.links()]).then(function (res) {
+      var r = vedicRow(kind, label); if (!r) return null;
+      var links = res[3], node = mkEl('div', 'sp-planet sp-vinfo'), shown, nm;
+      if (kind === 'houses') shown = window.SPGo.houseSym(label).replace(/^.*?(\uD83C\uDFE1\d{1,2}).*$/, '$1'); else shown = window.SPGo.sym(label);
+      nm = mkEl('span', 'sp-impact sp-planet-name');
+      if (r.img) { var im = mkEl('img', 'sp-planet-img'); im.alt = ''; im.src = r.img; nm.appendChild(im); }
+      nm.appendChild(document.createTextNode(shown)); node.appendChild(nm);
+      if (r.sa || r.ro) node.appendChild(mkEl('span', 'sp-sa', (r.sa + ' ' + r.ro).trim()));
+      if (kind === 'signs') {
+        if (r.x) node.appendChild(mkEl('span', 'sp-vinfo-line', r.x));
+        var ls = window.SPGo.signLords(label); if (ls.length) node.appendChild(mkEl('span', 'sp-vinfo-line', (ls.length > 1 ? 'Lords: ' : 'Lord: ') + ls.map(function (l) { return window.SPGo.sym(l); }).join(', ')));
+      }
+      if (kind === 'houses' && r.x) {                              // the classes come BEFORE the tagline; a house may have several
+        r.x.split(',').forEach(function (c) {
+          var m = /^\s*([A-Za-z]+)\s*(?:\(([^)]*)\))?\s*$/.exec(c); if (!m) return;
+          var e = symOf('class', m[1]); if (!e) return;
+          var lab = m[2] ? e.name.replace(/\s*\(.*\)\s*$/, '') + ' (' + m[2] + ')' : e.name;
+          node.appendChild(mkEl('span', 'sp-vinfo-line', e.sym + ' ' + lab));
+        });
+      }
+      if (r.tag) node.appendChild(mkEl('span', 'sp-satisfy sp-tagline', window.SPGo.sym(r.tag)));
+      var line = mkEl('div', 'sp-detail-line sp-noshot'); line.appendChild(window.SPGo.detailLink(links['logo-fuki'] || '', r.link, shown));
+      node.appendChild(line);
+      return window.SPGo.info({ node: node });
+    });
   };
   window.SPGo.starInfoPreload = function () { starLoad(); };
   var starMapNow = null;
