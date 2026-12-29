@@ -12,9 +12,9 @@ sun |
 moon | 
 mars | 
 mercury | 
-jupiter | 
+jupiter | https://sites.google.com/view/vaifuki/dasa-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/jupiter-in-dasas
 venus | 
-saturn | 
+saturn | https://sites.google.com/view/vaifuki/dasa-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/saturn-in-dasha
 rahu | 
 ketu | 
 house-1 | 
@@ -28,4 +28,4 @@ house-8 |
 house-9 | 
 house-10 | 
 house-11 | 
-house-12 | 
+house-12 |
