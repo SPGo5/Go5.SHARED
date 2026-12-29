@@ -719,6 +719,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     'settings.title': 'Settings ⚙️', 'settings.pic': 'Saved pictures', 'settings.pic.info.title': 'Saved pictures', 'settings.pic.info.text': 'The format of the picture saved by the camera button. Your choice is kept on this device and on your account, so it comes back even after you clear the browser.', 'settings.pic.png.info.title': 'PNG', 'settings.pic.png.info.text': 'A perfect copy of the screen. The file is large (about 1.4 MB). This is the standard.', 'settings.pic.jpg.info.title': 'JPEG 75%', 'settings.pic.jpg.info.text': 'Small: about a tenth of the size. It looks almost the same on a phone; on a large screen you may notice a little softness around small text and glows.', 'settings.refresh': 'Reload text files', 'settings.version': 'Version info', 'version.title': 'Version info', 'version.info.title': 'Version info', 'version.info.text': 'Press the button to see when this app was last updated. If you just uploaded a new version, check that the time here has changed.', 'version.none': 'Last Updated: not available',
     'settings.info.title': 'Reload text files',
     'settings.info.text': 'To open pages faster, every app keeps its wording, links and settings (the text files) on your device for 7 days.\nPress this button to fetch the newest versions right now. The page reloads once.',
+    'dg.claude.note': 'This translation was done by Claude without review by SPGo. Use at your discretion.',
+    'dg.mark.excl': 'The rating is for certain functions only (e.g. burial only). It is not universal.',
+    'dg.mark.q': 'The rating is based on stars that are not found in classic DS texts such as 協紀 and 通書. They can be either lost arts or baseless. Use with caution.',
     'star.denote.p': 'Personal', 'star.denote.α': 'Annual', 'star.denote.σ': 'Seasonal', 'star.denote.λ': 'Lunar', 'star.denote.ς': '28 constellation-based', 'star.denote.卦': 'Bagua-based', 'star.denote.υ': 'Uncertain', 'star.denote.β': 'beta/testing',
     'tip.camera': 'Save a picture of this screen', 'tip.fullscreen': 'Full screen on / off', 'tip.reload': 'Reload the text files (after you edit a txt file)', 'tip.more': 'Scroll down to see more', 'tip.splash-prev': 'Play this picture again · press twice: previous picture', 'tip.splash-pp': 'Pause / play the picture show', 'tip.splash-next': 'Next picture', 'tip.calendar': 'Open the monthly calendar', 'tip.refresh-years': 'Check again which years are available', 'tip.cal-prev-year': 'Previous year', 'tip.cal-prev-month': 'Previous month', 'tip.cal-next-month': 'Next month', 'tip.cal-next-year': 'Next year', 'tip.rng': 'Randomness method: click to change', 'tip.zoom-in': 'Zoom in', 'tip.zoom-out': 'Zoom out', 'tip.fit': 'Fit the whole diagram to the screen', 'tip.open-all': 'Open every box', 'tip.close-all': 'Back to the starting view', 'tip.quick-m1': 'Yesterday', 'tip.quick-p1': 'Tomorrow', 'tip.quick-p2': 'The day after tomorrow', 'tip.wake': 'Keep the screen awake on / off', 'ghost.dont': "Don't show this again", 'ghost.structure': 'Scroll up to zoom in, scroll down to zoom out — or use the buttons on the right.\nDrag the diagram to move it.',
     'splash.info.title': 'About this splash screen',
@@ -894,8 +897,28 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
   var starMapNow = null;
   window.SPGo.starReady = function () { return starLoad().then(function (m) { starMapNow = m; return Object.keys(m).length > 0; }); };      // true = the star sheet was read
   window.SPGo.starLookup = function (name) { var r = starMapNow ? starFind(starMapNow, name) : null; return r && r.n ? r : null; };            // the sheet's row for a star name, or null
+  // ── TEXT COLOUR RULES (Go5.SHARED/textcolors.txt:  term | colour). ONE reader for every app: SPGo.textColorsLoad() Promise, then SPGo.textColor(text) -> colour or ''.
+  // A text that CONTAINS a term gets its colour; top to bottom, the first match wins. Compared in a normalised form (compatibility characters, invisible marks and a BOM are ignored). ──
+  var TC_BUILTIN = [['中宮', '#000000'], ['Y.G.', '#ff5f15'], ['轉', '#ff0000'], ['廢', '#ff0000'], ['閉', '#ff6161'], ['破', '#ff6161']], tcRules = TC_BUILTIN.slice(), tcP = null;
+  function tcNorm(x) { return String(x).replace(/^\uFEFF/, '').normalize('NFKC').replace(/[\u200B-\u200D\uFE0E\uFE0F\uFEFF]/g, ''); }
+  window.SPGo.textColorsLoad = function () {
+    return tcP || (tcP = window.__spTxt('/Go5.SHARED/textcolors.txt').then(function (t) {
+      var rules = [];
+      String(t || '').split(/\r?\n/).forEach(function (l) {
+        l = l.trim(); if (!l || l.charAt(0) === '#') return;
+        var p = l.split('|').map(function (x) { return x.trim(); });
+        if (p[0] && /^#[0-9a-fA-F]{3,8}$/.test(p[1] || '')) rules.push([p[0], p[1]]);
+      });
+      if (rules.length) tcRules = rules;
+    }).catch(function () {}));
+  };
+  window.SPGo.textColor = function (text) {
+    var t = tcNorm(text);
+    for (var i = 0; i < tcRules.length; i++) if (t.indexOf(tcNorm(tcRules[i][0])) !== -1) return tcRules[i][1];
+    return '';
+  };
   window.SPGo.starInfo = function (name) {
-    return Promise.all([starLoad(), uiLoad(), SPGo.links()]).then(function (r) {
+    return Promise.all([starLoad(), uiLoad(), SPGo.links(), window.SPGo.textColorsLoad()]).then(function (r) {
       var row = starFind(r[0], name), links = r[2], node = mkEl('div', 'sp-star'), nm = name || row.n;   // the heading is the star exactly as the result page shows it (the sheet row only supplies the other lines)
       function line(txt, cls, pre) {                                  // an empty value stays an empty row; a lone dash is plain grey, never coloured
         var dash = /^[\p{Pd}\u2015\u2212\u30FC\u2500\u2501_~\s]+$/u.test(String(txt || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()) && String(txt || '').replace(/[\u200B-\u200D\uFEFF\s]/g, '') !== '';
@@ -906,7 +929,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       line(row.g, 'sp-hv');
       line(row.h, '', '(JY) ');                                 // JY's English translation of the name
       line(row.i, '', '(VN) ');                                 // VN's own English translation of the name (same footing as JY's; plain, not a comment)
-      line(row.c, 'sp-satisfy sp-tagline sp-star-c');                                 // column C: the star's name in Satisfy (1.4 x the size of the lines above)
+      line(row.c, 'sp-satisfy sp-tagline sp-star-c');
+      var tc = window.SPGo.textColor(nm + ' ' + (row.f || ''));                // the tagline takes the star's colour from textcolors.txt; no rule = the usual tagline colour
+      if (tc && node.lastChild && !/sp-star-dash/.test(node.lastChild.className)) node.lastChild.style.setProperty('color', tc, 'important');                                 // column C: the star's name in Satisfy (1.4 x the size of the lines above)
       var sl = mkEl('div', 'sp-star-soraline sp-noshot');
       sl.appendChild(window.SPGo.detailLink(links['sora-icon'], row.j, 'Sora'));                      // [Sora logo] for more details. ↗   (no link in the sheet = dimmed)
       sl.appendChild(mkEl('sub', 'sp-star-lock', '\uD83D\uDD12'));      // subscription only
@@ -919,9 +944,9 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       return window.SPGo.info({ node: node });
     });
   };
-  // ── Language flags (🇺🇸 🇨🇳 🇻🇳) above a comment box: SPGo.langFlags(function (k) {…}) -> element; k = 'en' | 'zh' | 'vn'. el.set(k) shows the flag as chosen. ──
+  // ── Language flags (🇺🇸 🇨🇳 🇻🇳) above a comment box: SPGo.langFlags(function (k) {…}) -> element; k = 'en' | 'zh' | 'vn' (| 'ai' = the Claude button, when opt.ai). el.set(k) shows the flag as chosen. ──
   // ONE look everywhere (class sp-lang-flags / sp-flag in spgo-core.css): emoji-icon buttons like the randomness row, aligned left, directly on top of the box. The box = .result-box.sp-comment.
-  window.SPGo.langFlags = function (onPick) {
+  window.SPGo.langFlags = function (onPick, opt) {
     var el = mkEl('div', 'sp-lang-flags sp-noshot'), TW = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/';
     [['en', '1f1fa-1f1f8', '\uD83C\uDDFA\uD83C\uDDF8', 'English'], ['zh', '1f1e8-1f1f3', '\uD83C\uDDE8\uD83C\uDDF3', '\u4E2D\u6587'], ['vn', '1f1fb-1f1f3', '\uD83C\uDDFB\uD83C\uDDF3', 'Ti\u1EBFng Vi\u1EC7t']].forEach(function (f, i) {
       var b = mkEl('button', 'sp-rng-cur sp-flag' + (i ? '' : ' is-on')), im = document.createElement('img');
@@ -930,6 +955,13 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       b.addEventListener('click', function () { el.set(f[0]); if (onPick) onPick(f[0]); });
       el.appendChild(b);
     });
+    if (opt && opt.ai) {                                          // + the Claude button (translation by Claude): picture from links.txt (logo-claude); no link yet = the emoji
+      var ab = mkEl('button', 'sp-rng-cur sp-flag sp-flag--ai'), ai = document.createElement('img');
+      ab.type = 'button'; ab.setAttribute('data-k', 'ai'); ab.setAttribute('aria-label', 'Translation by Claude');
+      ai.setAttribute('data-link', 'logo-claude'); ai.setAttribute('data-alt-emoji', '\u2733\uFE0F'); ai.alt = ''; ab.appendChild(ai);
+      ab.addEventListener('click', function () { el.set('ai'); if (onPick) onPick('ai'); });
+      el.appendChild(ab); window.SPGo.applyLinks(ab);
+    }
     el.set = function (k) { Array.prototype.forEach.call(el.children, function (b) { b.classList.toggle('is-on', b.getAttribute('data-k') === k); }); };
     return el;
   };
