@@ -820,9 +820,11 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
     return out;
   }
   // ── MORE-DETAILS LINK: SPGo.detailLink(logoUrl, href, altText) -> <a class="sp-detail">[logo] for more details. ↗</a> (no href = dimmed). Look: spgo-core.css (.sp-detail) ──
-  window.SPGo.detailLink = function (logo, href, alt) {
-    var a = mkEl('a', 'sp-detail'), img = document.createElement('img');
-    img.alt = alt || ''; img.src = logo || ''; a.appendChild(img);
+  window.SPGo.detailLink = function (logo, href, alt, lock) {          // lock = true: the 🔒 (subscription only) sits ON the logo, bottom right
+    var a = mkEl('a', 'sp-detail'), img = document.createElement('img'), lg = mkEl('span', 'sp-detail-logo');
+    img.alt = alt || ''; img.src = logo || ''; lg.appendChild(img);
+    if (lock) lg.appendChild(mkEl('span', 'sp-star-lock', '\uD83D\uDD12'));
+    a.appendChild(lg);
     a.appendChild(mkEl('span', 'sp-detail-text', 'for more details.')); a.appendChild(mkEl('sub', 'sp-outarrow', '\u2197'));
     if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'For more details (opens a web page)'); } else a.className += ' is-off';
     return a;
@@ -933,8 +935,7 @@ window.__spTxt = window.__spTxt || (function () { var m = {}; return function (u
       var tc = window.SPGo.textColor(nm + ' ' + (row.f || ''));                // the tagline takes the star's colour from textcolors.txt; no rule = the usual tagline colour
       if (tc && node.lastChild && !/sp-star-dash/.test(node.lastChild.className)) node.lastChild.style.setProperty('color', tc, 'important');                                 // column C: the star's name in Satisfy (1.4 x the size of the lines above)
       var sl = mkEl('div', 'sp-star-soraline sp-noshot');
-      sl.appendChild(window.SPGo.detailLink(links['sora-icon'], row.j, 'Sora'));                      // [Sora logo] for more details. ↗   (no link in the sheet = dimmed)
-      sl.appendChild(mkEl('sub', 'sp-star-lock', '\uD83D\uDD12'));      // subscription only
+      sl.appendChild(window.SPGo.detailLink(links['sora-icon'], row.j, 'Sora', true));                // [Sora logo with 🔒 on it] for more details. ↗   (no link in the sheet = dimmed)
       node.appendChild(sl);
       var marks = starMarks(nm);
       if (marks.length) {
