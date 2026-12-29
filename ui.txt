@@ -13,11 +13,13 @@ menu.profile | Profile 📝
 menu.settings | Settings ⚙️
 profile.title | Profile 📝
 settings.title | Settings ⚙️
-settings.pic | Saved picture
-settings.pic.png | PNG · perfect copy (about 1.4 MB)
-settings.pic.jpg | JPEG 75% · small (about a tenth of the size)
-settings.pic.info.title | Saved picture
-settings.pic.info.text | The picture saved by the camera button.\nPNG is a perfect copy of the screen, but a large file (about 1.4 MB).\nJPEG 75% is about a tenth of that size and looks almost the same on a phone; on a large screen you may notice a little softness around small text and glows.\nYour choice is kept on this device and on your account, so it comes back even after you clear the browser.
+settings.pic | Saved pictures
+settings.pic.info.title | Saved pictures
+settings.pic.info.text | The format of the picture saved by the camera button. Your choice is kept on this device and on your account, so it comes back even after you clear the browser.
+settings.pic.png.info.title | PNG
+settings.pic.png.info.text | A perfect copy of the screen. The file is large (about 1.4 MB). This is the standard.
+settings.pic.jpg.info.title | JPEG 75%
+settings.pic.jpg.info.text | Small: about a tenth of the size. It looks almost the same on a phone; on a large screen you may notice a little softness around small text and glows.
 settings.refresh | Reload text files
 settings.version | Version info
 version.title | Version info
@@ -37,6 +39,11 @@ footer.home-url | /Go5/
 --ftr-compact-logo-height | 30px
 --ftr-compact-size | 10px
 
+
+# ── DG page (Kosame): the Claude translation note and the two rating marks ──
+dg.claude.note | This translation was done by Claude without review by SPGo. Use at your discretion.
+dg.mark.excl | The rating is for certain functions only (e.g. burial only). It is not universal.
+dg.mark.q | The rating is based on stars that are not found in classic DS texts such as 協紀 and 通書. They can be either lost arts or baseless. Use with caution.
 
 # ── Star info box (press a star): what the marks in the star names mean. Only the marks found in the pressed name are shown. ──
 star.denote.p | Personal
