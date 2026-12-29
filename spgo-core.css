@@ -1306,12 +1306,16 @@ html:not(.sp-brand-ready) .screen[id$="-splash"] .brand { visibility: hidden; }
 /* ── SIGNS OF A LINK ──  🔗 (.sp-link-emoji) = next to TEXT that is a link;  ↗ (.sp-outarrow, above) = next to a PICTURE that is a link. Both in a plain system font (--font-symbol), regular size, never the font of the text beside them. ── */
 .sp-link-emoji { font-family: var(--font-symbol); font-size: 16px; font-weight: 400; font-style: normal; letter-spacing: 0; line-height: 1; margin-left: 6px; vertical-align: 0.05em; }
 /* ── PLANET (.sp-planet, built by SPGo.planet): L1 name in the Impact font (.sp-impact, never bold; lime when it is the CURRENT one, otherwise #00CCFF) + 🔗 when a link exists (name + 🔗 = ONE pressable link);
-   L2 Sanskrit (.sp-sa); L3 tagline (Satisfy, .sp-satisfy .sp-tagline). Data: Go5.SHARED/planets.txt ── */
+   L2 Sanskrit (.sp-sa); L3 tagline (Satisfy, .sp-satisfy .sp-tagline). Data: Go5.SHARED/Fuki-Planets.txt ── */
 .sp-planet { display: block; margin: 2px 0 8px; font-size: 16px; line-height: 1.35; text-align: left; white-space: normal; }
 .sp-planet .sp-planet-name { display: inline-block; text-decoration: none; }
 .sp-impact.sp-planet-name { color: var(--color-planet); }
 .sp-impact.sp-planet-name.is-current { color: var(--status-color); }
 .sp-planet .sp-sa, .sp-planet .sp-tagline { display: block; }
+/* PLANET LINK (small, .sp-planet-link, built by SPGo.planetLink): a planet's name inside a table / list: #00CCFF (--color-planet), pressable, 🔗 after it. Text font stays the one around it. */
+.sp-planet-link { color: var(--color-planet); text-decoration: none; cursor: pointer; display: inline-block; }
+.sp-planet-link.is-plain { cursor: default; }
+.sp-block > .sp-ext { margin-bottom: 0; }   /* inside a block the block's own gap is enough */
 .sp-planet .sp-tagline { margin-top: 2px; }
 
 /* ── COPY ICON ROW (.sp-icon-row): the copy emoji button(s) for a text / result. Always ABOVE the box it copies, icons on the RIGHT, the confirmation ("Copied!", .sp-icon-msg) on the left.
