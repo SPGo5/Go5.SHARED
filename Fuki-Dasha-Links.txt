@@ -8,24 +8,30 @@
 #   🟨 Do not change the keys. # = a note.
 #
 # key | link
-sun | 
-moon | 
-mars | 
-mercury | 
+#
+# Planets in Dashas
+#
+sun | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/sun-in-dashas
+moon | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/moon-in-dashas
+mars | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/mars-in-dashas
+mercury | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/mercury-in-dashas
 jupiter | https://sites.google.com/view/vaifuki/dasa-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/jupiter-in-dasas
-venus | 
+venus | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/venus-in-dashas
 saturn | https://sites.google.com/view/vaifuki/dasa-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/saturn-in-dasha
-rahu | 
-ketu | 
-house-1 | 
-house-2 | 
-house-3 | 
-house-4 | 
-house-5 | 
-house-6 | 
-house-7 | 
-house-8 | 
-house-9 | 
-house-10 | 
-house-11 | 
-house-12 |
+rahu | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/rahu-in-dashas
+ketu | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/ketu-in-dashas
+#
+# Houses in Dashas
+#
+house-1 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h1-lagna-lord
+house-2 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h2-lord-in-dashas
+house-3 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h3-lord-in-dashas
+house-4 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h4-lord-in-dashas
+house-5 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h5-lord-in-dashas
+house-6 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h6-lord-in-dashas
+house-7 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h7-lord-in-dashas
+house-8 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h8-lord-in-dashas
+house-9 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h9-lord-in-dashas
+house-10 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h10-lord-in-dashas
+house-11 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h11-lord-in-dashas
+house-12 | https://sites.google.com/view/vaifuki/dashas-periods/%E0%A4%B5%E0%A4%B6%E0%A4%A4%E0%A4%A4%E0%A4%B0-vimsottari-120/h12-lord-in-dashas
