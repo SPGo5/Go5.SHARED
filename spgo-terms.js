@@ -131,7 +131,7 @@
   window.SPGo.sym = function (text) {
     var out = window.SPGo.houseSym(text);
     symList.forEach(function (e) {
-      if (e.kind === 'class' || e.kind === 'label') return;     // classes and wording labels are not symbols to put in front of a name
+      if (e.kind === 'class') return;
       out = out.replace(new RegExp(SYM_LEAD + '\\b' + symEsc(e.name) + '\\b', 'gi'), e.sym + ' ' + e.name);
     });
     return out;
@@ -177,9 +177,10 @@
       if (r.img) { var im = mkEl('img', 'sp-planet-img'); im.alt = ''; im.src = r.img; nm.appendChild(im); }
       nm.appendChild(document.createTextNode(shown)); node.appendChild(nm);
       if (r.sa || (r.ro && kind !== 'houses')) node.appendChild(mkEl('span', 'sp-sa', (kind === 'houses' ? r.sa : (r.sa + ' ' + r.ro).trim())));   // houses: the 3rd column is the Bhava Karaka (planets), not a spelling
-      if (kind === 'houses' && r.ro) {                             // Bhava Karaka: Jupiter, Sun …  (each planet pressable); the words come from Fuki-Symbols.txt  (label | karaka | | Bhava Karaka)
-        var kl = mkEl('span', 'sp-vinfo-line'), ke = symOf('label', 'karaka'); kl.appendChild(document.createTextNode((ke ? ke.name : 'Bhava Karaka') + ': '));
-        r.ro.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean).forEach(function (pl, i) { if (i) kl.appendChild(document.createTextNode(', ')); kl.appendChild(window.SPGo.planetLink(pl.charAt(0).toUpperCase() + pl.slice(1).toLowerCase())); });
+      if (kind === 'houses' && r.ro) {                             // Bhava Karaka: Jupiter, Sun …  as written in the houses file: the words before the colon are shown as they are, each planet after it is pressable
+        var km = /^([^:]*):\s*(.*)$/.exec(r.ro), kl = mkEl('span', 'sp-vinfo-line');
+        kl.appendChild(document.createTextNode((km ? km[1].trim() : 'Bhava Karaka') + ': '));
+        (km ? km[2] : r.ro).split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean).forEach(function (pl, i) { if (i) kl.appendChild(document.createTextNode(', ')); kl.appendChild(window.SPGo.planetLink(pl.charAt(0).toUpperCase() + pl.slice(1).toLowerCase())); });
         node.appendChild(kl);
       }
       if (kind === 'signs') {
