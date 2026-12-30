@@ -131,7 +131,7 @@
   window.SPGo.sym = function (text) {
     var out = window.SPGo.houseSym(text);
     symList.forEach(function (e) {
-      if (e.kind === 'class') return;
+      if (e.kind === 'class' || e.kind === 'label') return;     // classes and wording labels are not symbols to put in front of a name
       out = out.replace(new RegExp(SYM_LEAD + '\\b' + symEsc(e.name) + '\\b', 'gi'), e.sym + ' ' + e.name);
     });
     return out;
@@ -169,17 +169,23 @@
   // ── THE INFO BOX of a Vedic term (planet · sign · house): SPGo.vedicInfo('planets'|'signs'|'houses', label) -> SPGo.info with  name (+picture) · Sanskrit · [house: classes / sign: degrees, Lord] · tagline · "for more details ↗" (Fuki logo link).
   // Same box for every term, every Fuki app. All words come from Fuki-Planets / Fuki-Signs / Fuki-Houses / Fuki-Symbols / Fuki-Sign-Lords .txt ──
   window.SPGo.vedicInfo = function (kind, label) {
-    return Promise.all([window.SPGo.vedicLoad(kind), window.SPGo.symbolsLoad(), window.SPGo.signLordsLoad(), window.SPGo.links()]).then(function (res) {
+    return Promise.all([window.SPGo.vedicLoad(kind), window.SPGo.symbolsLoad(), window.SPGo.signLordsLoad(), window.SPGo.links(), window.SPGo.vedicLoad('planets')]).then(function (res) {   // planets are loaded too: the Lord / Bhava Karaka inside the box are pressable planets
       var r = vedicRow(kind, label); if (!r) return null;
       var links = res[3], node = mkEl('div', 'sp-planet sp-vinfo'), shown, nm;
       if (kind === 'houses') shown = window.SPGo.houseSym(label).replace(/^.*?(\uD83C\uDFE1\d{1,2}).*$/, '$1'); else shown = window.SPGo.sym(label);
       nm = mkEl('span', 'sp-impact sp-planet-name');
       if (r.img) { var im = mkEl('img', 'sp-planet-img'); im.alt = ''; im.src = r.img; nm.appendChild(im); }
       nm.appendChild(document.createTextNode(shown)); node.appendChild(nm);
-      if (r.sa || r.ro) node.appendChild(mkEl('span', 'sp-sa', (r.sa + ' ' + r.ro).trim()));
+      if (r.sa || (r.ro && kind !== 'houses')) node.appendChild(mkEl('span', 'sp-sa', (kind === 'houses' ? r.sa : (r.sa + ' ' + r.ro).trim())));   // houses: the 3rd column is the Bhava Karaka (planets), not a spelling
+      if (kind === 'houses' && r.ro) {                             // Bhava Karaka: Jupiter, Sun …  (each planet pressable); the words come from Fuki-Symbols.txt  (label | karaka | | Bhava Karaka)
+        var kl = mkEl('span', 'sp-vinfo-line'), ke = symOf('label', 'karaka'); kl.appendChild(document.createTextNode((ke ? ke.name : 'Bhava Karaka') + ': '));
+        r.ro.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean).forEach(function (pl, i) { if (i) kl.appendChild(document.createTextNode(', ')); kl.appendChild(window.SPGo.planetLink(pl.charAt(0).toUpperCase() + pl.slice(1).toLowerCase())); });
+        node.appendChild(kl);
+      }
       if (kind === 'signs') {
         if (r.x) node.appendChild(mkEl('span', 'sp-vinfo-line', r.x));
-        var ls = window.SPGo.signLords(label); if (ls.length) node.appendChild(mkEl('span', 'sp-vinfo-line', (ls.length > 1 ? 'Lords: ' : 'Lord: ') + ls.map(function (l) { return window.SPGo.sym(l); }).join(', ')));
+        var ls = window.SPGo.signLords(label);
+        if (ls.length) { var ll = mkEl('span', 'sp-vinfo-line', ls.length > 1 ? 'Lords: ' : 'Lord: '); ls.forEach(function (l, i) { if (i) ll.appendChild(document.createTextNode(', ')); ll.appendChild(window.SPGo.planetLink(l)); }); node.appendChild(ll); }
       }
       if (kind === 'houses' && r.x) {                              // the classes come BEFORE the tagline; a house may have several
         r.x.split(',').forEach(function (c) {

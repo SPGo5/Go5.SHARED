@@ -22,9 +22,11 @@
   //                                     available: function (force) { return Promise → [years that exist] }, cacheKey: 'x', note: 'n.a.y' } })
   //   onPick   = a day chosen in the calendar.     dp.get() = {y,m,d}.     dp.set(y,m,d)     dp.close()
   //   years.mode 'current' (default): the Year grid starts with this year (top left, lime) and goes back to years.min; scroll for more.
+  //                  FUTURE years (the data reaches next year or later): next year is leftmost of its row, this year right beside it; the row above ends with next year +1;
+  //                  the default view shows that row first, scroll up for the rest.
   //   years.mode 'center': years.min … years.max, opened with years.center in the middle of the 5x5 window (used by 2Hs: 1984, 1900–2099).
-  //   years.available (optional): years not in the returned list are disabled with the note under them. The answer is saved (localStorage, cacheKey) and only
-  //   asked again when the ⟳ button above the year grid is pressed ("Checking for available years. Please wait…").
+  //   years.available (optional): years not in the returned list are disabled with the note under them. The answer is saved (localStorage, cacheKey), asked again at most once a day
+  //   and at once when the ⟳ button above the year grid is pressed ("Checking for available years. Please wait…").
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var ARROWS = {
     yy_l: '<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>', m_l: '<path d="m15 18-6-6 6-6"/>',
@@ -87,11 +89,13 @@
     function cell(txt, val, cls, off, note) {
       return '<div class="sp-dp-cell"><button type="button" class="sp-btn sp-choice sp-dp-pick ' + cls + (typeof txt === 'number' ? ' sp-num' : '') + '" data-v="' + val + '"' + (off ? ' disabled' : '') + '>' + txt + '</button>' + (note ? '<span class="sp-hint sp-dp-note">' + note + '</span>' : '') + '</div>';
     }
+    function yearTop() { var t = yMax; if (yMode === 'current' && avail) avail.forEach(function (y) { if (y > t) t = y; }); return t; }   // the newest year that can be shown (data may reach next year)
     function yearList() {
-      var a = [], y;
-      if (yMode === 'center') { for (y = yMin; y <= yMax; y++) a.push(y); } else { for (y = yMax; y >= yMin; y--) a.push(y); }
+      var a = [], y, top = yearTop();
+      if (yMode === 'center') { for (y = yMin; y <= yMax; y++) a.push(y); } else { for (y = top; y >= yMin; y--) a.push(y); }
       return a;
     }
+    function futurePad() { var top = yearTop(); return (yMode === 'current' && top > thisYear) ? (5 - ((top - (thisYear + 1)) % 5)) % 5 : 0; }   // future years exist: next year starts a row (leftmost), this year right beside it
     function drawGrid(field) {
       var h = '', i;
       gGrid.className = 'sp-dp-grid' + (field === 'm' ? ' sp-dp-grid--4' : '');
@@ -103,6 +107,7 @@
       } else {
         var ys = yearList(), pad = 0;
         if (yMode === 'center') pad = ((2 - ((yCenter - yMin) % 5)) % 5 + 5) % 5;   // the centre year sits in the middle column
+        else pad = futurePad();                                                        // current mode with future years: blank cells in front so that next year is leftmost of its row
         for (i = 0; i < pad; i++) h += '<div class="sp-dp-cell"></div>';
         ys.forEach(function (y) {
           var off = avail ? avail.indexOf(y) < 0 : false;
@@ -123,9 +128,18 @@
       if (field === 'y') {
         var tgt = gGrid.querySelector('.is-on') || gGrid.querySelector('.is-now');
         if (yMode === 'center' && !touched) tgt = gGrid.querySelector('[data-v="' + yCenter + '"]') || tgt;   // not chosen yet: the centre year (1984 in 2Hs) in the middle
-        gScroll.scrollTop = 0;
-        if (tgt) { var ce = tgt.parentNode, rowH = ce.offsetHeight + 8; gScroll.scrollTop = Math.max(0, ce.getBoundingClientRect().top - gScroll.getBoundingClientRect().top - 2 * rowH); }   // the chosen / centre year in the middle row of the 5 rows
+        scrollYears(tgt);
       }
+    }
+    function scrollYears(tgt) {
+      gScroll.scrollTop = 0;
+      if (!tgt) return;
+      var ce = tgt.parentNode, rowH = ce.offsetHeight + 8;
+      if (yMode === 'current' && yearTop() > thisYear && vy === thisYear) {                  // default view with future years: first row = the future years ending at next year +1, second row = next year, this year, …
+        var nx = gGrid.querySelector('[data-v="' + (thisYear + 1) + '"]');
+        if (nx) { gScroll.scrollTop = Math.max(0, nx.parentNode.getBoundingClientRect().top - gScroll.getBoundingClientRect().top - rowH); return; }
+      }
+      gScroll.scrollTop = Math.max(0, ce.getBoundingClientRect().top - gScroll.getBoundingClientRect().top - 2 * rowH);   // the chosen / centre year in the middle row of the 5 rows
     }
     function closeList() { gp.style.display = 'none'; if (needMonth) { needMonth = false; vd = Math.min(vd, dim(vy, vm)); paint(); } }   // closed without choosing the month: back to a date that exists
     function loadYears(force) {
@@ -137,7 +151,7 @@
         gStat.style.display = 'none';
       }).catch(function () { if (force) { gStat.textContent = 'Could not check the years. Please try again.'; } }).then(function () {
         loading = false; gGrid.style.opacity = ''; gRef.disabled = false;
-        if (gp.style.display === 'flex' && curField === 'y') { var keep = gScroll.scrollTop; drawGrid('y'); gScroll.scrollTop = keep; }
+        if (gp.style.display === 'flex' && curField === 'y') { var keep = gScroll.scrollTop; drawGrid('y'); gScroll.scrollTop = keep; if (!touched) scrollYears(gGrid.querySelector('.is-on') || gGrid.querySelector('.is-now')); }
       });
     }
     gRef.addEventListener('click', function () { loadYears(true); });
@@ -163,7 +177,9 @@
       if (opt.yearOnly && f === 'y' && opt.onLookup) opt.onLookup(vy, vm, vd);     // year-only picker: choosing the year IS the look-up (no 🔍 to press). A Y/M/D picker still needs its 🔍.
     });
     [bD, bM, bY].forEach(function (b) { b.addEventListener('click', function () { openList(b.getAttribute('data-f')); }); });
-    if (YO.available && !avail) loadYears(false);                        // first time ever: ask once, then remember
+    var ckT = ck ? ck + '_t' : '', lastAsk = 0;
+    if (ckT) { try { lastAsk = parseInt(localStorage.getItem(ckT) || '0', 10) || 0; } catch (e) {} }
+    if (YO.available && (!avail || Date.now() - lastAsk > 864e5)) { if (ckT) { try { localStorage.setItem(ckT, String(Date.now())); } catch (e) {} } loadYears(false); }   // first time ever, then at most once a day (a new year tab appears by itself); the ⟳ button asks at once
 
     // calendar pop-up (built once; no onclick attributes on the overlay, so touching it never shrinks it)
     var pop = document.createElement('div'); pop.className = 'sp-pop';
