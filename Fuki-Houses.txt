@@ -4,7 +4,7 @@
 #   One line per house:   key | name | Bhava Karaka | tagline | link | classes
 #   🟨 key           = the house number 1 … 12. Do not change.
 #   🟨 name          = the house's name in Sanskrit and roman together (aquamarine), e.g.  तनु भाव Tanu Bhava
-#   🟨 Bhava Karaka  = the planet(s) that signify the house, separated by commas:  Jupiter, Sun   (each planet is pressable in the box; the words "Bhava Karaka:" come from Fuki-Symbols.txt)
+#   🟨 Bhava Karaka  = written as you like, e.g.  Bhava Karaka: Jupiter, Sun   The words before the colon are shown as they are; each planet after it is pressable in the box.
 #   🟨 tagline       = what the house stands for (Satisfy). Shown AFTER the classes.
 #   🟨 link          = the page for more details (Fuki logo link at the bottom of the box). EMPTY = greyed out.
 #   🟨 classes       = the groups the house belongs to, separated by commas: trikona, kendra, dusthana, moksha, upachaya (a house may belong to several; all are shown, in this order).
@@ -13,16 +13,16 @@
 #   🟨 However you write a house (1st house, H1, house 1) it is always shown as 🏡1.
 #   🟨 # = a note. Keep the | between the parts.
 #
-# key | name | Bhava Karaka | tagline | link | classes
-1 | तनु भाव Tanu Bhava | Sun | Self, body, personality, life vitality | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/1st-self-kendra-angular-trikona-trine | trikona, kendra
-2 | धन भाव Dhana Bhava | Jupiter | Wealth, speech, family, early education | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/2nd-wealth | moksha
-3 | सहज भाव Sahaja Bhava | Mars | Courage, (younger) siblings, communication, short trips | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/3rd-siblings-courage-upachaya-growth | dusthana (8th from 8th), upachaya
-4 | सुख भाव Sukha Bhava | Moon, Venus, Mercury, Mars | Home, mother, emotions, property, vehicles | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/4th-mother-kendra-angular-moksha | kendra
-5 | पुत्र भाव Putra Bhava | Jupiter | Creativity, children, love affairs, intelligence | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/5th-trikona-trine | trikona
-6 | रिपु भाव Ripu Bhava | Mars, Saturn | Health, debts, enemies, service | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/6th-enemies-dusthana-trik-upachaya-growth | dusthana, upachaya
-7 | कलत्र भाव Kalatra Bhava | Venus | Marriage, partnerships, business relations | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/7th-spouse-kendra-angular | kendra
-8 | मृत्यु भाव Mrityu Bhava | Saturn | Longevity, occult, transformations, inheritance | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/8th-death-dusthana-trik | dusthana, moksha
-9 | भाग्य भाव Bhagya Bhava | Jupiter, Sun | Fortune, spirituality, guru, long journeys | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/9th-fortune-trikona-trine | trikona, moksha
-10 | कर्म भाव Karma Bhava | Mercury, Sun, Saturn, Jupiter | Career, fame, authority figures, life purpose | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/10th-career-kendra-angular-upachaya-growth | kendra, upachaya
-11 | लाभ भाव Labha Bhava | Jupiter | Gains, income, elder siblings, friendships, aspirations | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/11th-upachaya-growth | upachaya
-12 | व्यय भाव Vyaya Bhava | Saturn | Losses, isolation, spirituality, foreign lands | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/12th-dusthana-trik-moksha | dusthana, moksha
+# key | name | Bhava Karaka: planets | tagline | link | classes
+1 | तनु भाव Tanu Bhava | Bhava Karaka: Sun  | Self, body, personality, life vitality | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/1st-self-kendra-angular-trikona-trine | trikona, kendra
+2 | धन भाव Dhana Bhava | Bhava Karaka: Jupiter | Wealth, speech, family, early education | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/2nd-wealth | moksha
+3 | सहज भाव Sahaja Bhava | Bhava Karaka: Mars | Courage, (younger) siblings, communication, short trips | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/3rd-siblings-courage-upachaya-growth | dusthana (8th from 8th), upachaya
+4 | सुख भाव Sukha Bhava | Bhava Karaka: Moon, Venus, Mercury, Mars | Home, mother, emotions, property, vehicles | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/4th-mother-kendra-angular-moksha | kendra
+5 | पुत्र भाव Putra Bhava | Bhava Karaka: Jupiter | Creativity, children, love affairs, intelligence | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/5th-trikona-trine | trikona
+6 | रिपु भाव Ripu Bhava | Bhava Karaka: Mars & Saturn | Health, debts, enemies, service | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/6th-enemies-dusthana-trik-upachaya-growth | dusthana, upachaya
+7 | कलत्र भाव Kalatra Bhava | Bhava Karaka: venus | Marriage, partnerships, business relations | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/7th-spouse-kendra-angular | kendra
+8 | मृत्यु भाव Mrityu Bhava | Bhava Karaka: Saturn | Longevity, occult, transformations, inheritance | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/8th-death-dusthana-trik | dusthana, moksha
+9 | भाग्य भाव Bhagya Bhava | Bhava Karaka: Jupiter, Sun | Fortune, spirituality, guru, long journeys | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/9th-fortune-trikona-trine | trikona, moksha
+10 | कर्म भाव Karma Bhava | Bhava Karaka: Mercury, Sun, Saturn, Jupiter | Career, fame, authority figures, life purpose | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/10th-career-kendra-angular-upachaya-growth | kendra, upachaya
+11 | लाभ भाव Labha Bhava | Bhava Karaka: Jupiter | Gains, income, elder siblings, friendships, aspirations | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/11th-upachaya-growth | upachaya
+12 | व्यय भाव Vyaya Bhava | Bhava Karaka: Saturn | Losses, isolation, spirituality, foreign lands | https://sites.google.com/view/vaifuki/%E0%A4%AD%E0%A4%B5-bhava-houses/12-houses/12-houses-details/12th-dusthana-trik-moksha | dusthana, moksha
