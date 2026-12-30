@@ -27,8 +27,8 @@ sign | sagittarius | ♐ | Sagittarius
 sign | capricorn | ♑ | Capricorn
 sign | aquarius | ♒ | Aquarius
 sign | pisces | ♓ | Pisces
-class | trikona | 🔺 | Trikona (Trine)
-class | kendra | 🧭 | Kendra (Angular)
-class | dusthana | ⚠️ | Dusthana (Bad)
-class | moksha | 🕉️ | Moksha
+class | trikona | ❶❺❾ | Trikona (Trine)
+class | kendra | ❶❹❼❿ | Kendra (Angular)
+class | dusthana | 🚨 | Dusthana (Bad)
+class | moksha | 📿 | Moksha
 class | upachaya | 🌱 | Upachaya (Growth)
