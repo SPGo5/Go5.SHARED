@@ -3,6 +3,8 @@
    WHAT IT IS : SPGo.splash(): the random splash picture, the dimmed copy behind inner screens, no navy band above the keyboard.
    ORDER      : after kit   (the list and the order are in spgo-extras.js)
    TO CHANGE  : pictures -> splashes.txt / Fuki-Splashes.txt; behaviour -> this file.
+   ADMIN      : ONLY for the e-mail in ADMIN_EMAIL below (read from the saved sign-in): a small note on the splash shows the link of the picture on screen, its size and the links that failed to load (tap = copy). Nobody else sees or gets it.
+   USED BY    : every app that calls SPGo.splash.   IF DELETED: no splash pictures.
    NOTE       : the names this module lends to other modules and borrows from them are listed right below. Nothing else is shared.
    ========================================================================================================== */
 (function () {
@@ -14,6 +16,26 @@
   var PAN_SPEED = KIT.PAN_SPEED;
   // ── lent to other modules ──
   KIT.clean = clean;
+
+  // ── ADMIN NOTE (only for ADMIN_EMAIL) ──
+  var ADMIN_EMAIL = 'superportalgo@gmail.com';
+  var adminBox = null, adminBroken = [];
+  function isAdmin() { try { var s = JSON.parse(localStorage.getItem('go_saved_user') || 'null'); return !!(s && String(s.email || '').toLowerCase() === ADMIN_EMAIL); } catch (e) { return false; } }
+  function adminCopy(t) { try { navigator.clipboard.writeText(t); } catch (e) { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e2) {} a.remove(); } }
+  function adminShow(screen, cur, info) {                                 // info = the picture on screen {raw,w,h,n,total}; adminBroken = links that failed
+    if (!isAdmin()) { if (adminBox) adminBox.style.display = 'none'; return; }
+    if (!adminBox) {
+      if (!document.getElementById('sp-splash-admin-css')) { var st = document.createElement('style'); st.id = 'sp-splash-admin-css'; st.textContent = '.sp-splash-admin{position:absolute;left:8px;right:8px;bottom:calc(var(--space-edge,16px) + 44px + env(safe-area-inset-bottom,0px));z-index:7;max-height:30%;overflow:auto;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;line-height:1.3;word-break:break-all;text-align:left;cursor:pointer}.sp-splash-admin b{color:#ffd24d}.sp-splash-admin .bad{color:#ff8a80}'; document.head.appendChild(st); }
+      adminBox = document.createElement('div'); adminBox.className = 'sp-splash-admin sp-noshot'; adminBox.setAttribute('data-nocap', '1');
+      adminBox.addEventListener('click', function (e) { e.stopPropagation(); var t = adminBox.getAttribute('data-copy') || ''; adminCopy(t); adminBox.firstChild.textContent = 'Copied. '; });
+      screen.appendChild(adminBox);
+    }
+    adminBox.style.display = '';
+    var small = info && info.w && info.h && (info.w < 300 || info.h < 300);
+    var h = '<span>ADMIN </span><b>' + (info ? info.n + '/' + info.total + ' · ' + info.w + '×' + info.h + (small ? ' · SMALL: maybe a "removed" picture' : '') : '') + '</b><br>' + (info ? info.raw.replace(/</g, '&lt;') : '') + '<br>tap = copy this link';
+    if (adminBroken.length) h += '<br><span class="bad">Failed to load (' + adminBroken.length + '):</span><br>' + adminBroken.map(function (u) { return u.replace(/</g, '&lt;'); }).join('<br>');
+    adminBox.innerHTML = h; adminBox.setAttribute('data-copy', info ? info.raw + (adminBroken.length ? '\n\nFAILED:\n' + adminBroken.join('\n') : '') : adminBroken.join('\n'));
+  }
 
   // ── 3. Splash pool ──
   // SPGo.splash({ list: 'splashes.txt', fallback: ['https://…'], key: 'gyo_last_splash', splash: 'element-id' })
@@ -73,7 +95,7 @@
         var u = clean(raw), img = new Image();
         var done = function () { res({ raw: raw, u: u, w: img.naturalWidth, h: img.naturalHeight }); };
         img.onload = function () { if (img.decode) img.decode().then(done, done); else done(); };      // fully downloaded AND decoded before the picture is shown, so it never appears half-sharpened
-        img.onerror = function () { res(null); };
+        img.onerror = function () { if (adminBroken.indexOf(raw) < 0) adminBroken.push(raw); res(null); };
         img.src = u;
       });
     }
@@ -132,8 +154,8 @@
       pictureAt(i, i >= pos ? 1 : -1).then(function (img) {
         if (t !== token) return;
         var el = bg(); if (!el) return;
-        if (!img) { el.classList.add('sp-ready'); return; }
-        pos = i; setImage(img); updateCtl(); showCredit(img.raw);
+        if (!img) { el.classList.add('sp-ready'); adminShow(el.parentNode, null, null); return; }
+        pos = i; setImage(img); updateCtl(); showCredit(img.raw); adminShow(el.parentNode, img, { raw: img.raw, w: img.w, h: img.h, n: (list.indexOf(img.raw) + 1), total: list.length });
         try { if (order[i + 1] === undefined && list.length) order = order.concat(shuffle(list, order[i] || '')); var nx = new Image(); nx.src = clean(order[i + 1]); } catch (e) {}      // the next picture downloads while this one plays
         el.classList.remove('sp-pan');
         var pan = panInfo();
