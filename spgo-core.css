@@ -62,6 +62,20 @@ button:active, a.card:active, [onclick]:active {
   white-space: nowrap;
 }
 
+/* PHONE MENU (html.sp-compact = touch screen or window <= 480 px; set by spgo-menu.js): only the profile picture shows top right (in the exit slot);
+   ID / tier, Screenshot and Exit are inside the menu that opens when it is pressed. The red Exit button comes back where there is no profile picture (login page). */
+.sp-compact-only { display: none !important; }
+html.sp-compact .sp-compact-only { display: block !important; }
+html.sp-compact #logout-popup button.sp-compact-only { display: block !important; }
+html.sp-compact #profile-corner { top: var(--space-edge); right: var(--space-edge); width: 34px; }
+html.sp-compact #profile-corner img { width: 34px; height: 34px; }
+html.sp-compact #profile-corner img.flower-pic { width: 38px; height: 38px; margin: -2px; }
+html.sp-compact #profile-corner-code { display: none; }
+html.sp-compact #profile-corner.sp-guest #profile-corner-code { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 0; border-radius: 50%; border: 2px solid rgba(0,191,255,0.5); font-size: 8px; text-align: center; line-height: 1.1; }
+html.sp-compact #logout-popup { top: calc(var(--space-edge) + 34px + 8px); right: var(--space-edge); }
+.sp-menu-id { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.08em; color: rgba(0,191,255,0.8); text-align: center; line-height: 1.4; padding-bottom: 8px; border-bottom: 1px solid rgba(0,191,255,0.25); }
+#logout-popup button.sp-menu-exit { background: #d62828; border-color: rgba(255,255,255,0.7); color: #ffffff; }   /* red = Exit only (same rule as .sp-exit) */
+
 /* Logout popup */
 #logout-popup {
   position: fixed;
