@@ -3,6 +3,10 @@
    WHAT IT IS : the RIGHT-HAND MENU: exit, profile, camera, reload, full-screen; the app trail at the top; tooltips on icon-only buttons.
    ORDER      : after kit, nav, datepicker   (the list and the order are in spgo-extras.js)
    TO CHANGE  : looks -> spgo-core.css; behaviour -> this file.
+   PHONE MENU : on a phone (touch screen) or a window up to 480 px wide, <html> gets the class sp-compact: ONLY the profile picture shows top right (the exit slot);
+                the ID / tier, Screenshot and Exit move INTO the menu that opens when the picture is pressed. On a computer with a mouse nothing changes. Looks: spgo-core.css (html.sp-compact).
+                Where there is no profile picture (login page) the red ✕ Exit stays in its place.
+   USED BY    : every app (spgo-extras.js).   IF DELETED: no right-hand menu, no exit button, no tooltips, no app trail.
    NOTE       : the names this module lends to other modules and borrows from them are listed right below. Nothing else is shared.
    ========================================================================================================== */
 (function () {
@@ -58,9 +62,14 @@
     rfB.style.display = splashShown() ? 'flex' : 'none';
     rfB.style.bottom = (fsB && fsB.style.display !== 'none' && getComputedStyle(fsB).display !== 'none') ? 'calc(var(--space-edge) + 38px + 8px + env(safe-area-inset-bottom, 0px))' : 'calc(var(--space-edge) + env(safe-area-inset-bottom, 0px))';
   }
+  function isCompact() { return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth <= 480; }
   function placeRail() {
     placeRf();
+    var cmp = isCompact(); document.documentElement.classList.toggle('sp-compact', cmp);
     var E = edgePx(), pc = document.getElementById('profile-corner'), vis = pc && getComputedStyle(pc).display !== 'none';
+    if (pc) { var pi = pc.querySelector('img'); pc.classList.toggle('sp-guest', !!(pi && getComputedStyle(pi).display === 'none')); }
+    exitB.style.display = (cmp && vis) ? 'none' : '';                                 // phone: the profile picture takes the exit slot; the menu has Exit
+    if (cmp) { camB.style.display = 'none'; return; }
     exitB.style.top = E + 'px'; exitB.style.right = E + 'px'; camB.style.right = E + 'px';                 // exit and camera: distance from the edge = --space-edge
     if (!vis && document.body && document.body.hasAttribute('data-rail-solo')) {    // page without a profile (public page, e.g. Structure): exit on top, camera right below it
       camB.style.top = (E + 34 + GAP) + 'px'; camB.style.display = 'flex'; return;
@@ -91,7 +100,18 @@
     document.body.appendChild(exitB); document.body.appendChild(camB); document.body.appendChild(fsB); document.body.appendChild(rfB); document.body.appendChild(pop);
     document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
     fsIcon(); placeRail(); setInterval(placeRail, 400); window.addEventListener('resize', placeRail);
-    profileMenu();
+    profileMenu(); compactItems(); document.addEventListener('click', function (e) { var lp = document.getElementById('logout-popup'); if (lp && e.target.closest && e.target.closest('#profile-corner')) fillId(lp); }, true);
+  }
+  // the phone menu: ID line on top, Screenshot and Exit before Log out (they show only under html.sp-compact; see spgo-core.css)
+  function fillId(lp) { var c = document.getElementById('profile-corner-code'), l = lp.querySelector('.sp-menu-id'); if (c && l) l.innerHTML = c.innerHTML; }
+  function compactItems() {
+    var lp = document.getElementById('logout-popup'); if (!lp || !lp.getAttribute('data-sp-menu') || lp.getAttribute('data-sp-compact')) return;
+    lp.setAttribute('data-sp-compact', '1');
+    var btns = lp.querySelectorAll('button'), out = btns[btns.length - 1];
+    var id = mkEl('div', 'sp-menu-id sp-compact-only'); lp.insertBefore(id, lp.firstChild);
+    function item(cls, key, fn) { var b = mkEl('button', cls + ' sp-compact-only', say(key)); b.type = 'button'; b.onclick = function (e) { e.stopPropagation(); lp.style.display = 'none'; setTimeout(fn, 60); }; lp.insertBefore(b, out); uiLoad().then(function () { b.textContent = say(key); }); }
+    item('btn-blue sp-menu-item', 'menu.screenshot', function () { window.SPGo.screenshot(); });
+    item('sp-menu-exit', 'menu.exit', function () { exitB.click(); });
   }
 
 
