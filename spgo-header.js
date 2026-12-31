@@ -18,6 +18,7 @@
   // APP HEADER  (Header_App.txt:  name | …   logo | https://…png   sub | …   logo-scale | 1)
   //   • dormant: only the app logo, small, floating at the top centre of every page (tap = the app's home page)
   //   • full (logo + name + sub-line) on the login page, and on every loading / busy screen: centred in the upper half, the status text on the middle line
+  //   • a sub-line can have 2+ lines: type \n (backslash and the letter n) where the line breaks:   sub | DS (iii) Ajisai\nVA (i) Fuki   (works in Header_SubApp.txt too)
   // SUB-APP HEADER = PAGE HEADER  (Header_SubApp.txt:  page-key | title | image link | subtitle   — page-key = the id of the screen)
   //   • every <div class="sp-header"> inside a page shows ITS page's title / picture / subtitle. A missing line or an empty part shows "—" (the space is kept).
   //   • optional line  scale | 0.7  = size of ALL page pictures (1 = 110 px high, allowed 0.2 to 5, anything outside is moved to the nearest limit; no limit of 1/5 of the screen).
@@ -87,6 +88,10 @@
     }
     upd(); if (!d._t) d._t = setInterval(upd, 1000);
   }
+  // sub-line: type \n (backslash + n) inside the text for a new line   e.g.  DS (iii) Ajisai\nVA (i) Fuki
+  function subText(el, t) {
+    el.textContent = ''; String(t).split(/\\n/).forEach(function (part, i) { if (i) el.appendChild(document.createElement('br')); el.appendChild(document.createTextNode(part.trim())); });
+  }
   function buildHeader(el, name, logo, sub, scale, isPage) {
     el.innerHTML = '';
     if (isBlank(name)) name = ''; if (isBlank(logo)) logo = ''; if (isBlank(sub)) sub = '';
@@ -98,7 +103,7 @@
     el.classList.toggle('sp-header--noname', !name);
     if (name) { var n = document.createElement('div'); n.className = 'sp-header-name'; mixText(n, name); el.appendChild(n); }
     if (logo) { var im = document.createElement('img'); im.className = 'sp-header-logo'; im.alt = ''; im.crossOrigin = 'anonymous'; im.addEventListener('error', function () { if (im.crossOrigin) { im.removeAttribute('crossorigin'); im.src = clean(logo); } }); im.addEventListener('load', function () { trimLogo(im); fitLogo(im); }); im.src = clean(logo); el.appendChild(im); }
-    if (sub) { var sb = document.createElement('div'); sb.className = 'sp-header-sub'; sb.textContent = sub; el.appendChild(sb); }
+    if (sub) { var sb = document.createElement('div'); sb.className = 'sp-header-sub'; subText(sb, sub); el.appendChild(sb); }
     watchGlow(el);
   }
   function screenOf(el) { var e = el; while (e && !(e.classList && e.classList.contains('screen'))) e = e.parentElement; return e; }
@@ -108,7 +113,7 @@
     if (!host || host.querySelector(':scope > .sp-apphdr-full')) return;
     var d = document.createElement('div'); d.className = 'sp-apphdr-full';
     d.innerHTML = '<div class="sp-header-name"></div>' + (appHdr.logo ? '<img class="sp-apphdr-logo" alt="">' : '') + '<div class="sp-header-sub"></div>';
-    mixText(d.querySelector('.sp-header-name'), appHdr.name); d.querySelector('.sp-header-sub').textContent = appHdr.sub;
+    mixText(d.querySelector('.sp-header-name'), appHdr.name); subText(d.querySelector('.sp-header-sub'), appHdr.sub);
     if (appHdr.logo) d.querySelector('img').src = clean(appHdr.logo);
     host.classList.add('sp-apphdr-host'); host.insertBefore(d, host.firstChild);
   }
@@ -174,7 +179,7 @@
       var t = b.querySelector('.brand-title'), l = b.querySelector('.brand-logo'), u = b.querySelector('.brand-sub');
       if (t && appHdr.name) mixText(t, appHdr.name);
       if (l && appHdr.logo) l.src = clean(appHdr.logo);
-      if (u && appHdr.sub) u.textContent = appHdr.sub;
+      if (u && appHdr.sub) subText(u, appHdr.sub);
     });
     if (appHdr.logo) Array.prototype.forEach.call(document.querySelectorAll('img.sp-loading-img'), function (im) { im.src = clean(appHdr.logo); });
   }
