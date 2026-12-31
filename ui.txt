@@ -11,6 +11,8 @@ google-font | Inter:wght@400;500;600
 # ── the menu that opens when the profile picture is pressed ──
 menu.profile | Profile 📝
 menu.settings | Settings ⚙️
+menu.screenshot | Screenshot 📷
+menu.exit | Exit ✕
 profile.title | Profile 📝
 settings.title | Settings ⚙️
 settings.pic | Saved pictures
