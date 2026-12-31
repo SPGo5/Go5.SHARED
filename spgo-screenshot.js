@@ -105,6 +105,7 @@
           cc.removeAttribute('id');
           cc.style.cssText = 'font-family:' + cs2.fontFamily + ';font-size:' + cs2.fontSize + ';letter-spacing:' + cs2.letterSpacing + ';color:' + cs2.color + ';margin-top:3px;max-width:50px;text-align:center;overflow:hidden;white-space:nowrap;';
         }
+        if (document.documentElement.classList.contains('sp-compact')) { var cc3 = p.querySelector('#profile-corner-code, div'); if (cc3 && !p.querySelector('img[style*="display: none"]')) cc3.remove(); }   // phone: only the picture
         clone.appendChild(p);
       }
       var al = document.getElementById('sp-app-logo');                         // the floating app logo is part of the screen: it stays in the picture
