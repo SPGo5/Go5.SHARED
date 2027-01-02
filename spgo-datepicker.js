@@ -36,9 +36,9 @@
   var SYNC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a8 8 0 0 1 13.6-3.6L20 8.8"/><path d="M20 4.5v4.3h-4.3"/><path d="M19.5 13.5a8 8 0 0 1-13.6 3.6L4 15.2"/><path d="M4 19.5v-4.3h4.3"/></svg>';
   // The years that have data (one tab per year in the spreadsheet, via the backend action kosameYears). Use:  years: SPGo.yearsOpt()
   window.SPGo.yearsOpt = function (kind) {
-    // kind: 'kosame' (default, spreadsheet KOSAME_SHEET_ID) · 'hours' (Jikan, HOURS_SHEET_ID) · 'kami' (no backend: from 2022 to next year) · 'botanY' (DSS Botan Y charts, BOTAN_Y_SHEET_ID, action botanYears)
+    // kind: 'kosame' (default, spreadsheet KOSAME_SHEET_ID) · 'hours' (Jikan, HOURS_SHEET_ID) · 'kami' (no backend: from 2022 to next year) · 'botanY' | 'botanM' | 'botanD3' | 'botanD5' | 'botanH' (DSS Botan charts, action botanYears&chart=Y|M|D3|D5|H)
     if (kind === 'kami') return { mode: 'current', min: 2022, max: new Date().getFullYear() + 1, note: 'n.a.y' };
-    var act = kind === 'hours' ? 'hoursYears' : kind === 'botanY' ? 'botanYears&chart=Y' : 'kosameYears', key = kind === 'hours' ? 'hours' : kind === 'botanY' ? 'botanY' : 'kosame';
+    var bt = /^botan(Y|M|D3|D5|H)$/.exec(kind || ''), act = kind === 'hours' ? 'hoursYears' : bt ? 'botanYears&chart=' + bt[1] : 'kosameYears', key = kind === 'hours' ? 'hours' : bt ? kind : 'kosame';
     return { mode: 'current', min: 1900, cacheKey: key, note: 'n.a.y', available: function () { return new Promise(function (ok, no) { window.gasJsonp('action=' + act, function (d) { if (d && d.years) ok(d.years); else no(); }, no, 20000); }); } };
   };
   // Chinese Metaphysics: the day begins at 23:00 of the previous date. cmToday() = the CM date right now (a real Date at local midnight).
@@ -288,6 +288,30 @@
     main.appendChild(up); main.appendChild(low); b.appendChild(main);
     b.appendChild(mk('div', 'sp-hour-side'));          // right 1/5: marks, filled by the app with SPGo.hourMarks(button, ['🍀', ...]) (stacked from the bottom up)
     return b;
+  };
+  // ── 13. Chinese calendar lists, ONE copy for every app ──
+  // SPGo.solarTermList()  -> Promise of the 24 solar terms [{ no, zh, m, d }] (no 1 = 立春 ... 24 = 大寒; m/d = the AVERAGE Gregorian month/day; the exact date and time of a year come from the 24JQs lookup)
+  //                          from Go5.SHARED/solar-terms.txt.   The 12 JIE terms (odd numbers) start the 12 solar months: month n (1 = 寅 ... 12 = 丑) starts with term 2n-1.
+  // SPGo.solarTermText(t) -> "about 4 Feb".        SPGo.solarTermBuiltin() -> the same list at once (used until the txt has loaded).
+  // SPGo.baguaList()      -> Promise of the 8 trigrams [{ dir, zh, en }] (NW 乾, N 坎, NE 艮, E 震, SE 巽, S 離, SW 坤, W 兌) from Go5.SHARED/bagua.txt.   SPGo.baguaBuiltin() -> at once.
+  var TERMS_BUILTIN = [[1,'立春',2,4],[2,'雨水',2,19],[3,'驚蟄',3,5],[4,'春分',3,20],[5,'清明',4,5],[6,'穀雨',4,20],[7,'立夏',5,5],[8,'小滿',5,21],[9,'芒種',6,5],[10,'夏至',6,21],[11,'小暑',7,7],[12,'大暑',7,22],
+    [13,'立秋',8,7],[14,'處暑',8,23],[15,'白露',9,7],[16,'秋分',9,23],[17,'寒露',10,8],[18,'霜降',10,23],[19,'立冬',11,7],[20,'小雪',11,22],[21,'大雪',12,7],[22,'冬至',12,21],[23,'小寒',1,5],[24,'大寒',1,20]];
+  var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  window.SPGo.solarTermBuiltin = function () { return TERMS_BUILTIN.map(function (r) { return { no: r[0], zh: r[1], m: r[2], d: r[3] }; }); };
+  window.SPGo.solarTermList = function () {
+    return window.__spTxt('/Go5.SHARED/solar-terms.txt').then(function (t) {
+      var rows = txtLines(t == null ? '' : t).filter(function (p) { return p[0] && p[1] && p[2] && p[3]; }).map(function (p) { return { no: parseInt(p[0], 10), zh: p[1], m: parseInt(p[2], 10), d: parseInt(p[3], 10) }; });
+      return rows.length === 24 ? rows : window.SPGo.solarTermBuiltin();
+    });
+  };
+  window.SPGo.solarTermText = function (t) { return 'about ' + t.d + ' ' + MON3[t.m - 1]; };
+  var BAGUA_BUILTIN = [['NW', '乾', 'Heaven'], ['N', '坎', 'Water'], ['NE', '艮', 'Mountain'], ['E', '震', 'Thunder'], ['SE', '巽', 'Wind'], ['S', '離', 'Fire'], ['SW', '坤', 'Earth'], ['W', '兌', 'Lake']];
+  window.SPGo.baguaBuiltin = function () { return BAGUA_BUILTIN.map(function (r) { return { dir: r[0], zh: r[1], en: r[2] }; }); };
+  window.SPGo.baguaList = function () {
+    return window.__spTxt('/Go5.SHARED/bagua.txt').then(function (t) {
+      var rows = txtLines(t == null ? '' : t).filter(function (p) { return p[0] && p[1]; }).map(function (p) { return { dir: p[0], zh: p[1], en: p[2] || '' }; });
+      return rows.length === 8 ? rows : window.SPGo.baguaBuiltin();
+    });
   };
   window.SPGo.hourMarks = function (btn, marks) {
     var side = btn.querySelector('.sp-hour-side'); if (!side) return;
