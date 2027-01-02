@@ -1,0 +1,15 @@
+# FILE: bagua.txt  |  REPO: Go5.SHARED  |  upload it as "bagua.txt" in that repo
+# WHAT IT IS : the 8 trigrams (bagua) and the compass direction of each.
+# USED BY    : SPGo.baguaList() in spgo-datepicker.js -> Go5.DSSBotan (ring 2 of the chart); any app that shows the bagua.
+# NEEDS      : nothing.
+# IF DELETED : the built-in copy inside spgo-datepicker.js is used.
+
+# direction | Chinese | English
+NW | 乾 | Heaven
+N | 坎 | Water
+NE | 艮 | Mountain
+E | 震 | Thunder
+SE | 巽 | Wind
+S | 離 | Fire
+SW | 坤 | Earth
+W | 兌 | Lake
