@@ -1,3 +1,9 @@
+# FILE: links.txt  |  REPO: Go5.SHARED  |  upload it as "links.txt" in that repo
+# WHAT IT IS : every outside link (pictures, scripts, fonts) used by the shared parts and by all apps, by name.
+# USED BY    : spgo-kit.js (SPGo.links / applyLinks) and through it EVERY app.
+# NEEDS      : nothing.
+# IF DELETED : the built-in addresses inside spgo-kit.js are used; a picture without a built-in address shows its emoji.
+
 # External links used by the shared parts of every app.   Format:   name | link
 # - Change a link here and it changes everywhere (no code change). Pictures must be DIRECT image links.
 # - An EMPTY link (nothing after the | ) = no picture; the emoji is shown instead.
@@ -24,6 +30,7 @@ logo-lot | https://i.postimg.cc/kgmb9JGx/tsutsuji_1_no_leave_2.png
 logo-stylebook | https://i.postimg.cc/xdMpQc0x/1000081369.png
 logo-googlesheets | https://i.postimg.cc/W4S5FrTz/Google-sheets-logo.png
 logo-personalportal | https://i.postimg.cc/0NBPGzCG/Kuchinashi-personal_Portal.png
+logo-sorrydog | https://i.postimg.cc/59K6qJkw/sorry-dog-with-sorry.png
 logo-botan | https://i.postimg.cc/SRYGBpwy/QMDJ-i-Botan.png
 
 # Scripts (libraries)
