@@ -1,4 +1,9 @@
-# ui.txt (Go5.SHARED) — wording and looks shared by ALL apps for: the INFO BOX (every ℹ️ message), the profile menu (Profile / Settings) and the splash ℹ️.
+# FILE: ui.txt  |  REPO: Go5.SHARED  |  upload it as "ui.txt" in that repo
+# WHAT IT IS : the wording and looks shared by all apps: the info box (every ℹ️), the profile menu, the splash ℹ️, the DG texts.
+# USED BY    : spgo-kit.js (SPGo.say / infoKey) and through it EVERY app.
+# NEEDS      : nothing.
+# IF DELETED : the built-in texts inside spgo-kit.js are used.
+
 # Format:   name | text      (\n = new paragraph;  # = comment).  A missing line = the built-in text.   Do not change the names on the left.
 
 # ── INFO BOX look (every ℹ️ pop-up in every app): light grey box, navy text, Inter font; ℹ️ top left, ✕ top right ──
