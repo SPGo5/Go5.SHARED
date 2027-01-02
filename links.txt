@@ -22,6 +22,9 @@ logo-lot | https://i.postimg.cc/kgmb9JGx/tsutsuji_1_no_leave_2.png
 
 # Logo shown before the title of the Style Book (Go5.StyleBook2)
 logo-stylebook | https://i.postimg.cc/xdMpQc0x/1000081369.png
+logo-googlesheets | https://i.postimg.cc/W4S5FrTz/Google-sheets-logo.png
+logo-personalportal | https://i.postimg.cc/0NBPGzCG/Kuchinashi-personal_Portal.png
+logo-botan | https://i.postimg.cc/SRYGBpwy/QMDJ-i-Botan.png
 
 # Scripts (libraries)
 html2canvas | https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
