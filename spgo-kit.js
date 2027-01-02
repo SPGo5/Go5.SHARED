@@ -150,6 +150,13 @@
     });
   };
 
+  // ── the Sorry dog in front of every "🔒 For current DST users only" note:  <img class="sp-lock-dog" data-link="logo-sorrydog" data-alt-emoji="🐶" alt="">  (picture = links.txt  logo-sorrydog) ──
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.sp-lock-dog { height: 32px; width: auto; vertical-align: middle; margin-right: 8px; }';
+    document.head.appendChild(st);
+  })();
+
   // ── lent to other modules (values) ──
   KIT.LINKS_BUILTIN = LINKS_BUILTIN;
   KIT.RESUME_MS = RESUME_MS;
