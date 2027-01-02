@@ -36,9 +36,9 @@
   var SYNC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a8 8 0 0 1 13.6-3.6L20 8.8"/><path d="M20 4.5v4.3h-4.3"/><path d="M19.5 13.5a8 8 0 0 1-13.6 3.6L4 15.2"/><path d="M4 19.5v-4.3h4.3"/></svg>';
   // The years that have data (one tab per year in the spreadsheet, via the backend action kosameYears). Use:  years: SPGo.yearsOpt()
   window.SPGo.yearsOpt = function (kind) {
-    // kind: 'kosame' (default, spreadsheet KOSAME_SHEET_ID) · 'hours' (Jikan, HOURS_SHEET_ID) · 'kami' (no backend: from 2022 to next year)
+    // kind: 'kosame' (default, spreadsheet KOSAME_SHEET_ID) · 'hours' (Jikan, HOURS_SHEET_ID) · 'kami' (no backend: from 2022 to next year) · 'botanY' (DSS Botan Y charts, BOTAN_Y_SHEET_ID, action botanYears)
     if (kind === 'kami') return { mode: 'current', min: 2022, max: new Date().getFullYear() + 1, note: 'n.a.y' };
-    var act = kind === 'hours' ? 'hoursYears' : 'kosameYears', key = kind === 'hours' ? 'hours' : 'kosame';
+    var act = kind === 'hours' ? 'hoursYears' : kind === 'botanY' ? 'botanYears&chart=Y' : 'kosameYears', key = kind === 'hours' ? 'hours' : kind === 'botanY' ? 'botanY' : 'kosame';
     return { mode: 'current', min: 1900, cacheKey: key, note: 'n.a.y', available: function () { return new Promise(function (ok, no) { window.gasJsonp('action=' + act, function (d) { if (d && d.years) ok(d.years); else no(); }, no, 20000); }); } };
   };
   // Chinese Metaphysics: the day begins at 23:00 of the previous date. cmToday() = the CM date right now (a real Date at local midnight).
