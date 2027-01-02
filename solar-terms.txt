@@ -1,0 +1,31 @@
+# FILE: solar-terms.txt  |  REPO: Go5.SHARED  |  upload it as "solar-terms.txt" in that repo
+# WHAT IT IS : the 24 solar terms (節氣) in order, with the AVERAGE Gregorian date of each (about; the real date and time change by year: the 24JQs lookup has them). Term 1 = 立春. The 12 odd-numbered terms (Jie) start the 12 solar months (寅 month = term 1, 卯 = 3, 辰 = 5 ...).
+# USED BY    : SPGo.solarTermList() in spgo-datepicker.js -> Go5.24JQs (the term grid), Go5.DSSBotan (the month buttons); any app with a solar-term list.
+# NEEDS      : nothing.
+# IF DELETED : the built-in copy inside spgo-datepicker.js is used.
+
+# no | Chinese | average month | average day
+1 | 立春 | 2 | 4
+2 | 雨水 | 2 | 19
+3 | 驚蟄 | 3 | 5
+4 | 春分 | 3 | 20
+5 | 清明 | 4 | 5
+6 | 穀雨 | 4 | 20
+7 | 立夏 | 5 | 5
+8 | 小滿 | 5 | 21
+9 | 芒種 | 6 | 5
+10 | 夏至 | 6 | 21
+11 | 小暑 | 7 | 7
+12 | 大暑 | 7 | 22
+13 | 立秋 | 8 | 7
+14 | 處暑 | 8 | 23
+15 | 白露 | 9 | 7
+16 | 秋分 | 9 | 23
+17 | 寒露 | 10 | 8
+18 | 霜降 | 10 | 23
+19 | 立冬 | 11 | 7
+20 | 小雪 | 11 | 22
+21 | 大雪 | 12 | 7
+22 | 冬至 | 12 | 21
+23 | 小寒 | 1 | 5
+24 | 大寒 | 1 | 20
